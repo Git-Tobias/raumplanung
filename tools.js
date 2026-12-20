@@ -170,7 +170,7 @@ function overview(){
  zoom=1.5*900/Math.max(w,h)
  refresh()
 }
-function walk(n){keys={};
+function walk(n){resetInput();walkZoom=1
  const i=n<0?0:n;zone=i;three=true;v=2;selected=-1;mark=[];measuring=false;part=-1
  const starts=[[381,585],[758,421],[586,549],[955,545],[763,842],[553,819]]
  const [u,b]=starts[i]
@@ -179,15 +179,16 @@ function walk(n){keys={};
 }
 $('walk').onclick=()=>walk(zone)
 let pending=false,last=0
-function wake(){if(!pending&&v===2){pending=true;requestAnimationFrame(step)}}
+function wake(){if(v===2)requestView()}
 function free(x,z){const u=x*px+144,b=z*px+121
  return (zones.some(zone=>inside(u,b,zone.parts))||doors.some(([p,q,w,h])=>inside(u,b,[[Math.min(p,p+w)-12,Math.min(q,q+h)-12,Math.abs(w)+24,Math.abs(h)+24]])))&&!walls.some(p=>overlap([u-4,b-4,8,8],p))}
 function step(now){
  pending=false
  const dt=Math.min(.05,(now-last)/1000)*135;last=now
- if(v!==2)return
+ if(!three)return
+ if(v!==2){drawFlat();return}
  const f=(keys.w||keys.arrowup||0)-(keys.s||keys.arrowdown||0),r=(keys.d||keys.arrowright||0)-(keys.a||keys.arrowleft||0)
- if(!f&&!r)return
+ if(!f&&!r){drawFlat();return}
  
  const nx=x+dt*(r*C(yaw)-f*S(yaw)),nz=z-dt*(f*C(yaw)+r*S(yaw))
  if(free(nx,z))x=nx
@@ -195,11 +196,12 @@ function step(now){
  drawFlat();wake()
 }
 window.onkeydown=e=>{
+ if(e.key==='Escape'&&full){setFull(false);requestView();return}
  if(v!==2||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||document.querySelector('dialog[open]'))return
  if(/^(w|a|s|d|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/i.test(e.key)){e.preventDefault();keys[e.key.toLowerCase()]=1;wake()}
 }
 window.onkeyup=e=>delete keys[e.key.toLowerCase()]
-window.onblur=()=>keys={}
+window.onblur=resetInput
 for(const b of $('pad').children){
  b.onpointerdown=e=>{e.stopPropagation();b.setPointerCapture(e.pointerId);keys[b.dataset.key]=1;wake()}
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>delete keys[b.dataset.key]

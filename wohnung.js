@@ -89,6 +89,7 @@ function warnings(){
 }
 function refresh(){
  if(!three)v=1
+ syncCameraLayout()
  dirty=true
  updateControls()
  $('level').value=zone;$('zone').textContent=zone<0?'Gesamte Wohnung':zones[zone].name+' · '+zones[zone].area+' m²'
@@ -103,7 +104,7 @@ function refresh(){
  $('warning').textContent=warnings()
  $('count').textContent='Entfernte Möbel ('+items.filter(a=>a.off).length+')'
  $('removed').innerHTML=items.map((a,i)=>a.off?'<button data-restore="'+i+'">+ '+safe(a.name)+'</button>':'').join('')
- $('plan').setAttribute('aria-pressed',String(!three));$('space').setAttribute('aria-pressed',String(three))
+ $('plan').setAttribute('aria-pressed',String(!three));$('space').setAttribute('aria-pressed',String(three&&v===1))
  $('tip').textContent=three?'Zum Drehen ziehen · Zoomen mit Mausrad oder zwei Fingern':'Raum antippen zum Vergrößern · Möbel ziehen oder antippen'
  if(v===2)$('tip').textContent='Ziehen zum Umsehen · Pfeile oder WASD zum Gehen · Startpunkt über Raumwahl'
  if(measuring)$('tip').textContent='Zwei Punkte im Plan antippen · Erneut tippen für neue Messung'
@@ -171,8 +172,8 @@ const c=$('soft'),ctx=c.getContext('2d')
 let v=1,x=0,z=0,lookX=W/2,lookZ=D/2+14
 let triangles=[],origin=null
 function drawFlat(){
- const width=$('stage').clientWidth,height=$('stage').clientHeight
- if(!width||!height)return
+ const width=stage.clientWidth,height=stage.clientHeight
+ if(!three||!width||!height)return
  if(dirty){
   const shapes=apartmentGraph(items,$('high').checked||v===2,$('finish').selectedIndex,v===2)
   if(gpu){
@@ -192,30 +193,95 @@ function drawFlat(){
  }
  c.hidden=!!gpu;$('gl').hidden=!gpu
  if(gpu){
-  try{gpu.draw({w:width,h:height,walk:v===2,x,z,yaw,pitch,zoom:zoom*.76,W,D,lookX,lookZ})}
-  catch{gpu=null;dirty=true;drawFlat()}
+  try{gpu.draw({w:width,h:height,walk:v===2,x,z,yaw,pitch,zoom:zoom*.76,walkZoom,W,D,lookX,lookZ})}
+  catch{gpu.dispose();gpu=null;dirty=true;drawFlat()}
  }else{
-  if(c.width!==width||c.height!==height){c.width=width;c.height=height}
+  const scale=Math.min(1,Math.sqrt(360000/(width*height)))
+  const w=Math.round(width*scale),h=Math.round(height*scale)
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   render()
  }
 }
 const pointers=new Map(),stage=$('stage')
+let walkZoom=1,full=false,previousView=0
+function resetInput(){
+ pointers.clear();keys={}
+}
+function setFull(enabled){
+ full=enabled;resetInput()
+ stage.setAttribute('data-full',full?'yes':'no')
+ document.documentElement?.classList.toggle('roomOpen',full)
+ $('expand').textContent=full?'Fertig':'Vollbild'
+ $('expand').setAttribute('aria-pressed',String(full))
+}
+function syncCameraLayout(){
+ const mode=three?v:0
+ if(previousView!==mode){
+  resetInput()
+  if(!mode)setFull(false)
+  else if(window.matchMedia?.('(pointer: coarse), (max-width: 820px)').matches)setFull(true)
+  previousView=mode
+ }
+ stage.setAttribute('data-camera',three?'yes':'no')
+ $('cameraBar').hidden=$('zoomBar').hidden=!three
+ $('cameraRoom').value=zone
+ $('switchMode').textContent=v===2?'3D':'Begehen'
+}
+function requestView(){
+ if(!three||pending)return
+ pending=true;requestAnimationFrame(step)
+}
+function zoomBy(factor){
+ if(v===2)walkZoom=Math.max(.75,Math.min(3,walkZoom*factor))
+ else zoom=Math.max(.5,Math.min(7,zoom*factor))
+ requestView()
+}
+$('expand').onclick=()=>{setFull(!full);requestView()}
+$('zoomIn').onclick=()=>zoomBy(1.25)
+$('zoomOut').onclick=()=>zoomBy(.8)
+$('recenter').onclick=()=>{
+ if(v===2)walk(zone)
+ else{pitch=zone===1?.75:1.04;yaw=zone===1?-.54:.03;overview()}
+}
+$('switchMode').onclick=()=>v===2?overview():walk(zone)
+$('cameraRoom').onchange=e=>{
+ const n=+e.target.value
+ if(v===2&&n>=0)walk(n)
+ else{zone=n;selected=-1;overview()}
+}
+function preventPageGesture(e){
+ if(three&&e.cancelable&&!e.target.closest('select'))e.preventDefault()
+}
+for(const name of ['gesturestart','gesturechange','gestureend','touchmove'])
+ stage.addEventListener(name,preventPageGesture,{passive:false})
+stage.addEventListener('contextmenu',preventPageGesture)
 function span(){const [a,b]=[...pointers.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])}
 stage.onpointerdown=e=>{
- if(!three)return
- stage.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY])
+ if(!three||e.target.closest('button,select,#pad,#zoomBar')||pointers.size>=2||e.button!==0)return
+ e.preventDefault()
+ stage.setPointerCapture(e.pointerId)
+ pointers.set(e.pointerId,[e.clientX,e.clientY])
 }
 stage.onpointermove=e=>{
  const p=pointers.get(e.pointerId);if(!three||!p)return
+ if(e.cancelable)e.preventDefault()
  const distance=pointers.size===2?span():0
  pointers.set(e.pointerId,[e.clientX,e.clientY])
- if(distance)zoom=Math.max(.5,Math.min(7,zoom*span()/distance))
- else{yaw-=(e.clientX-p[0])*.009;pitch=Math.max(v===2?-1.35:.16,Math.min(1.55,pitch+(e.clientY-p[1])*.007))}
- drawFlat()
+ if(pointers.size===2){
+  const next=span()
+  if(distance>5&&next>5)zoomBy(next/distance)
+  return
+ }
+ yaw-=(e.clientX-p[0])*.009
+ pitch=Math.max(v===2?-1.35:.16,Math.min(1.55,pitch+(e.clientY-p[1])*.007))
+ requestView()
 }
 stage.onlostpointercapture=stage.onpointerup=stage.onpointercancel=e=>pointers.delete(e.pointerId)
-stage.onwheel=e=>{if(three){e.preventDefault();zoom=Math.max(.5,Math.min(7,zoom-e.deltaY*.001));drawFlat()}}
-window.onresize=()=>{if(three)drawFlat()}
+stage.addEventListener('wheel',e=>{if(three){e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015))}},{passive:false})
+window.onresize=requestView
+window.visualViewport?.addEventListener('resize',requestView)
+if(window.ResizeObserver)new ResizeObserver(requestView).observe(stage)
+document.addEventListener?.('visibilitychange',()=>{resetInput();if(!document.hidden)requestView()})
 window.addEventListener('pagehide',e=>{if(!e.persisted)gpu?.dispose()})
 async function loadView(){
  if(!window.WebGL2RenderingContext)return
@@ -226,6 +292,7 @@ async function loadView(){
 }
 const choices=zones.map((r,i)=>option(i,r.name)).join('')
 $('level').innerHTML=option(-1,'Ganze Wohnung')+choices
+$('cameraRoom').innerHTML=$('level').innerHTML
 $('move').innerHTML=option(-1,'Außerhalb')+choices
 $('level').onchange=e=>{const n=+e.target.value;if(v===2)walk(n);else focus(n)}
 $('all').onclick=()=>focus(-1)

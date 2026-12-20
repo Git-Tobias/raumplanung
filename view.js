@@ -2,6 +2,7 @@
 function createView(T,RoundedBoxGeometry,canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})
  renderer.shadowMap.enabled=true
+ renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.toneMappingExposure=1.1
@@ -51,6 +52,7 @@ function createView(T,RoundedBoxGeometry,canvas){
   woods.set(color,t);return t
  }
  function update(shapes,room){
+  renderer.shadowMap.needsUpdate=true
   const groups=new Map(),used=new Set()
   for(const s of shapes){
    const key=[s.axis,s.w,s.h,s.d,s.surface.color].join('/')
@@ -99,9 +101,9 @@ function createView(T,RoundedBoxGeometry,canvas){
   scene.environmentIntensity=.38+.52*height
  }
  const dir=new T.Vector3(),look=new T.Vector3()
- function draw({w,h,walk,x,z,yaw,pitch,zoom,W,D,lookX,lookZ}){
+ function draw({w,h,walk,x,z,yaw,pitch,zoom,walkZoom=1,W,D,lookX,lookZ}){
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
-  camera.aspect=w/h;camera.fov=walk?68:34;camera.updateProjectionMatrix()
+  camera.aspect=w/h;camera.fov=walk?68:34;camera.zoom=walk?walkZoom:1;camera.updateProjectionMatrix()
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
   if(walk)camera.position.set(x/100,1.62,z/100)
   else camera.position.set(lookX/100,.92,lookZ/100).addScaledVector(dir,(Math.max(W,D+48)*.023)/(Math.min(1,camera.aspect)*zoom))
