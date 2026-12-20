@@ -68,6 +68,11 @@ function apartmentGraph(items:Furn[],high:boolean,finish=3,walkMode=false):Shape
   shapes.push({device,x:(x-144)/px/100,z:(z-121)/px/100,y:y/100,w:w/100,d:d/100,h:h/100,roll:0,tilt:0,axis,angle,surface:{color,roughness:.72,metalness:.06}})
  }
  for(const zone of zones)for(const [x,z,w,d] of zone.parts)block(x+w/2,z+d/2,-3,w/px,d/px,6,zone===zones[1]?0x59666c:zone===zones[3]?0xbbcfd1:([0xdebd8d,0x936548,0xb6b8b6][finish]??parseInt(zone.color.slice(1),16)))
+ // Narrow seams in the rubber gym floor.
+ for(const [x,z,w,d] of zones[1].parts){
+  for(let u=50*px;u<w;u+=50*px)block(x+u,z+d/2,.05,.45,d/px,.1,0x3e4b51)
+  for(let u=50*px;u<d;u+=50*px)block(x+w/2,z+u,.05,w/px,.45,.1,0x3e4b51)
+ }
  if(walkMode)block(590,529,293,892/px,816/px,6,0xf7f4ed)
  const H=high?290:44
  for(const [x,z,w,d] of walls){
@@ -145,17 +150,17 @@ function apartmentGraph(items:Furn[],high:boolean,finish=3,walkMode=false):Shape
   block(x+u/2,z+v/2,high?100:14,w/px,d/px,high?200:28,0xc79967)
  }
  const equipment=gymArray(items)
- for(const shape of graph({W:362,D:324,H:290,A:equipment,rowing:equipment[4].assembled===true},1,0,new Set<number>())){
+ const rowing=equipment[4].assembled===true
+ const models=equipment.map((a,i)=>i===5||i===9?a:{...a,w:i===4&&rowing?61:data[i][3],d:i===4&&rowing?244:data[i][4]})
+ for(const shape of graph({W:362,D:324,H:290,A:models,rowing},1,0,new Set<number>())){
   if(shape.device<0)continue
   const source=items.find(a=>a.gym===shape.device)!
-  const base=data[shape.device],rot=source.r%2
-  const mx=source.gym===4&&source.assembled?61:base[3],mz=source.gym===4&&source.assembled?244:base[4]
-  if(shape.surface.color!==0x435155&&shape.surface.color!==0xba5434&&[0,1,6,7,8].includes(shape.device)){
-   const a=equipment[shape.device]
-   const sx=a.w/mx,sz=a.d/mz
+  const a=equipment[shape.device],model=models[shape.device],rot=source.r%2
+  if(a.w!==model.w||a.d!==model.d){
+   const sx=a.w/model.w,sz=a.d/model.d
    shape.x=a.x/100+(shape.x-a.x/100)*(rot?sz:sx)
    shape.z=a.z/100+(shape.z-a.z/100)*(rot?sx:sz)
-   if(shape.axis===-1){shape.w*=sx;shape.d*=sz}
+   if(shape.axis===-1||shape.axis===3){shape.w*=sx;shape.d*=sz}
    else if(shape.axis===0)shape.h*=sx
    else if(shape.axis===1)shape.h*=sz
   }
@@ -185,7 +190,7 @@ function stock(n=0):Device[]{
  return arr
 }
 function asFurniture(o:Device,i:number):Furn{
- return {...makeItem(34,713+o.x*px,141+o.z*px),name:o.name,gym:i,w:o.w,d:o.d,r:o.r,h:[195,45,140,130,o.assembled?55:145,33,185,66,56,33][i],color:'#396c69',off:o.off,assembled:o.assembled===true}
+ return {...makeItem(34,713+o.x*px,141+o.z*px),name:o.name,gym:i,w:o.w,d:o.d,r:o.r,h:[195,45,140,130,o.assembled?103:148,33,185,66,56,33][i],color:'#396c69',off:o.off,assembled:o.assembled===true}
 }
 function gymArray(list:Furn[]):Device[]{
  return stock().map((d,i)=>{

@@ -69,7 +69,7 @@ $('erg').onclick=()=>change(()=>{
  const a=erg(),open=!a.assembled
  selected=items.indexOf(a)
  if(open)a.fold=[a.x,a.z,a.w,a.d]
- Object.assign(a,{assembled:open,off:false,w:open?61:64,d:open?244:84,h:open?55:145})
+ Object.assign(a,{assembled:open,off:false,w:open?61:64,d:open?244:84,h:open?103:148})
  if(!open&&Array.isArray(a.fold)&&a.fold.length===4&&a.fold.every(Number.isFinite)&&a.fold.slice(2).every(m=>m>0&&m<1200)){
   ;[a.x,a.z,a.w,a.d]=a.fold
  }

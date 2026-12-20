@@ -49,9 +49,49 @@ function symbol(a,i){
  if(k==='plant'||k==='lamp')patch(.08,.08,.84,.84,'#ffffff55',50)
  if(a.gym!==undefined){
   const short=['Rack','Bank','Echo','Zwift','RowErg','14 KB','Ablage','Hop-Sport','Lüfter','5 KB'][a.gym]
-  if(a.gym===0)patch((1-220/a.w)/2,.29,220/a.w,.04,'#f8ce78')
-  if(a.gym===7)patch(.32,.33,.36,.15,'#cb3342')
-  out+='<text x="'+w/2+'" y="'+(d/2+3)+'" font-size="'+Math.min(11,w/short.length*1.6)+'" font-weight="600" text-anchor="middle" fill="white">'+short+'</text>'
+  const g=a.gym,ink='#233138',metal='#8a9da6',gold='#e9ae42'
+  out=rectSvg(0,0,w,d,'#30505a12',4,'stroke="#43595c66" stroke-dasharray="3 2"')
+  if(g===0){
+   for(const x of [.02,.92])patch(x,0,.06,1,ink)
+   for(const y of [.05,.88])patch(.06,y,.88,.04,metal)
+   patch((1-220/a.w)/2,.29,220/a.w,.04,gold)
+   for(const x of [-.5,.5])patch(.5+(x*182-19)/a.w,.28,38/a.w,.06,metal)
+  }else if(g===1){
+   patch(.08,.07,.84,.05,metal);patch(.23,.89,.54,.05,metal)
+   patch(.26,0,.48,.67,ink);patch(.29,.69,.42,.3,ink)
+  }else if(g===2||g===3){
+   const bike=g===2?ink:'#f7f6ec'
+   for(const y of [.1,.91])patch(.05,y,.9,.05,ink)
+   patch(.36,g===2?.01:.74,.28,g===2?.46:.26,ink,10)
+   patch(.44,.12,.12,.83,bike);patch(.14,.28,.72,.045,ink)
+   for(const x of [.1,.8])patch(x,.22,.1,.18,ink)
+   patch(.31,.71,.38,.16,ink,8);patch(.44,.69,.12,.06,g===2?metal:'#f06524')
+  }else if(g===4){
+   patch(.01,.06,.98,.05,ink);patch(.32,0,.36,a.assembled?.21:.55,ink,7)
+   patch(.43,.17,.14,.8,metal);patch(.2,.93,.6,.05,ink)
+   patch(.26,a.assembled?.45:.74,.48,.12,ink)
+   patch(.14,a.assembled?.26:.64,.72,.035,ink)
+  }else if(g===5||g===9){
+   const cols=g===5?7:(a.w<100||erg().assembled?3:5),count=g===5?14:5,rows=Math.ceil(count/cols)
+   const r=.43*Math.min(w/cols,d/rows)
+   for(let j=0;j<count;j++){
+    const row=Math.floor(j/cols),num=Math.min(cols,count-row*cols)
+    const x=w*(.5+(j%cols-(num-1)/2)/cols),y=d*(row+.5)/rows
+    out+=rectSvg(x-r,y-r,2*r,2*r,g===5&&j<3?[metal,'#457bc1','#c3403b'][j]:ink,r)+rectSvg(x-r*.85,y-1,r*1.7,2,metal,1)
+   }
+  }else if(g===6){
+   patch(.04,.04,.92,.92,metal)
+   for(let j=0;j<7;j++)patch(.06+j*.13,.14,.11,.72,ink)
+  }else if(g===7){
+   for(const x of [.18,.77])patch(x,0,.05,1,ink)
+   patch(0,.39,1,.08,ink);patch(.32,.33,.36,.15,'#cb3342');patch(.23,.64,.54,.29,ink)
+  }else if(g===8){
+   patch(.04,.12,.92,.68,tone,9);patch(0,.79,1,.12,tone)
+   for(let j=1;j<10;j++)patch(j*.09+.04,.18,.018,.55,'#455156')
+  }
+  const label=Math.min(w,short.length*6+8),labelX=g===0?w*.14:w/2,labelY=g===7?d*.76:d/2
+  out+=rectSvg(labelX-label/2,labelY-7,label,14,'#142229ea',5)
+  out+='<text x="'+labelX+'" y="'+(labelY+3)+'" font-size="'+Math.min(11,w/short.length*1.6)+'" font-weight="600" text-anchor="middle" fill="white">'+short+'</text>'
  }
  if(i===selected)out+=rectSvg(-3,-3,w+6,d+6,'none',5,'stroke="#007c62" stroke-width="3" vector-effect="non-scaling-stroke"')
  return '<g data-i="'+i+'" transform="translate('+a.x+' '+a.z+') rotate('+90*a.r+') translate('+(-w/2)+' '+(-d/2)+')"><title>'+safe(a.name)+'</title>'+out+'</g>'
@@ -183,8 +223,9 @@ function drawFlat(){
   if(!gpu){
    triangles=[]
    for(const s of shapes){
-    origin={x:s.x*100,y:s.y*100,z:s.z*100,r:-s.angle*2/pi,roll:0,tilt:s.axis===2?pi/2:0}
-    if(s.axis<0)B(0,s.y*100,0,s.w*100,s.h*100,s.d*100,s.surface.color)
+    origin={x:s.x*100,y:s.y*100,z:s.z*100,r:-s.angle*2/pi,roll:s.roll,tilt:s.axis===2?pi/2:s.tilt}
+    if(s.axis>=3)curvedPart(s)
+    else if(s.axis<0)B(0,s.y*100,0,s.w*100,s.h*100,s.d*100,s.surface.color)
     else wheel(0,s.y*100,0,s.w*50,s.h*100,s.surface.color,s.axis)
    }
    origin=null

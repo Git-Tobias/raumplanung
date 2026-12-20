@@ -55,7 +55,8 @@ function createView(T,RoundedBoxGeometry,canvas){
   renderer.shadowMap.needsUpdate=true
   const groups=new Map(),used=new Set()
   for(const s of shapes){
-   const key=[s.axis,s.w,s.h,s.d,s.surface.color].join('/')
+   const sizes=s.axis===3?[]:s.axis===6||s.axis>=0&&s.axis<=2?[s.w<.05]:[s.w,s.h,s.d]
+   const key=[s.axis,...sizes,s.surface.color].join('/')
    if(!groups.has(key))groups.set(key,[])
    groups.get(key).push(s)
   }
@@ -70,14 +71,21 @@ function createView(T,RoundedBoxGeometry,canvas){
     const floor=color===0x59666c
     const map=floor?rubber:[0xdebd8d,0x936548,0xb6b8b6,0xcda373,0xc79c70,0xbf9d72,0xba9166].includes(color)?grainMap(color):null
     if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({...surface,...(map?{map,roughnessMap:map,bumpMap:map,bumpScale:.001}:{}),...(color===0xc0eaff?{transparent:true,opacity:.27,depthWrite:false}:{})}))
-    const geo=axis<0?new RoundedBoxGeometry(w,h,d,1,Math.min(.004,w/5,h/5,d/5)):new T.CylinderGeometry(w/2,w/2,h,24)
+    let geo
+    if(axis===3)geo=new T.SphereGeometry(.5,20,12)
+    else if(axis===4||axis===5||axis===7)geo=new T.TorusGeometry(w/2,h/2,8,axis===7?16:36,axis===7?Math.PI:Math.PI*2)
+    else if(axis>=0)geo=new T.CylinderGeometry(.5,.5,1,w<.05?12:28)
+    else if(Math.min(w,h,d)<.012)geo=new T.BoxGeometry(w,h,d)
+    else geo=new RoundedBoxGeometry(w,h,d,1,Math.min(.005,w/5,h/5,d/5))
     mesh=new T.InstancedMesh(geo,materials.get(color),list.length)
     mesh.castShadow=color!==0xc0eaff&&h>.003&&(list[0].device>=0||color===0xe2dbcf);mesh.receiveShadow=true
     scene.add(mesh);cache.set(key,mesh)
    }
    mesh.count=list.length
    list.forEach((s,i)=>{
-    dummy.position.set(s.x,s.y,s.z);dummy.rotation.set(s.tilt,s.angle,s.roll,'YXZ')
+    dummy.position.set(s.x,s.y,s.z);dummy.rotation.set(s.tilt,s.angle+(axis===5?Math.PI/2:0),s.roll,'YXZ')
+    if(axis===6||axis>=0&&axis<=3)dummy.scale.set(s.w,s.h,s.d)
+    else dummy.scale.set(1,1,1)
     if(axis===0)dummy.rotateZ(Math.PI/2)
     if(axis===1)dummy.rotateX(Math.PI/2)
     dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)
