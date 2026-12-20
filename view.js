@@ -80,12 +80,12 @@ function createView(T,RoundedBoxGeometry,canvas){
   sun.position.copy(sun.target.position).add(new T.Vector3(-3,6,-5))
  }
  const dir=new T.Vector3(),look=new T.Vector3()
- function draw({w,h,walk,x,z,yaw,pitch,zoom,W,D,rackOnly}){
+ function draw({w,h,walk,x,z,yaw,pitch,zoom,W,D}){
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
   camera.aspect=w/h;camera.fov=walk?68:34;camera.updateProjectionMatrix()
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
   if(walk)camera.position.set(x/100,1.62,z/100)
-  else camera.position.set(W/200,rackOnly?.33:.92,D/200+.14).addScaledVector(dir,(rackOnly?1.98:Math.max(W,D+48)*.023)/(Math.min(1,camera.aspect)*zoom))
+  else camera.position.set(W/200,.92,D/200+.14).addScaledVector(dir,(Math.max(W,D+48)*.023)/(Math.min(1,camera.aspect)*zoom))
   camera.lookAt(look.copy(camera.position).sub(dir));renderer.render(scene,camera)
  }
  function dispose(){

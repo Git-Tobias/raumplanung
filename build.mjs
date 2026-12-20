@@ -11,3 +11,13 @@ for(const [id,source] of [['MODEL',stripTypeScriptTypes(read('room.ts'),{mode:'t
 }
 new Function(html.split('<script>')[1].split('</script>')[0])
 writeFileSync(entry,html)
+const flat=read('wohnung.html')
+const between=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)))
+const sources=[
+ between('function bounds(', 'function hit('),
+ stripTypeScriptTypes(read('wohnung.ts'),{mode:'transform'}),
+ read('view.js'),between('function pt(', 'let gpu='),between('function render(){let w=c.width','function draw(){'),
+ read('wohnung.js')
+].join('\n')
+new Function(sources)
+writeFileSync('wohnung.html',flat.slice(0,flat.indexOf('// START FLAT'))+'// START FLAT\n'+sources+'\n'+flat.slice(flat.indexOf('// END FLAT')))
