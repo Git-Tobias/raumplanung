@@ -36,6 +36,20 @@ function createView(T,RoundedBoxGeometry,canvas){
  const patch=new T.PlaneGeometry(1,1),soft=new T.MeshBasicMaterial({map:shadow,color:0x101612,transparent:true,depthWrite:false})
  const cache=new Map(),materials=new Map(),dummy=new T.Object3D()
  let contacts
+ const woods=new Map()
+ function grainMap(color){
+  if(woods.has(color))return woods.get(color)
+  const a=new Uint8Array(256*256*4)
+  for(let i=0;i<256;i++)for(let j=0;j<256;j++){
+   const k=4*(i*256+j),floor=color===0xdebd8d||color===0x936548
+   const wave=Math.sin(i*1.6+Math.sin(j*.08+i*.13)+Math.sin(j*.018)*3)
+   const n=floor&&i%32===0?153:Math.min(255,217+grain[k%grain.length]/12+(color===0xb6b8b6?0:wave*14))
+   a.set([n,n,n,255],k)
+  }
+  const t=new T.DataTexture(a,256,256);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2)
+  t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true
+  woods.set(color,t);return t
+ }
  function update(shapes,room){
   const groups=new Map(),used=new Set()
   for(const s of shapes){
@@ -52,10 +66,11 @@ function createView(T,RoundedBoxGeometry,canvas){
    let mesh=cache.get(key)
    if(!mesh){
     const floor=color===0x59666c
-    if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({...surface,...(floor?{map:rubber,roughnessMap:rubber,bumpMap:rubber,bumpScale:.001}:{}),...(color===0xc0eaff?{transparent:true,opacity:.27,depthWrite:false}:{})}))
+    const map=floor?rubber:[0xdebd8d,0x936548,0xb6b8b6,0xcda373,0xc79c70,0xbf9d72,0xba9166].includes(color)?grainMap(color):null
+    if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({...surface,...(map?{map,roughnessMap:map,bumpMap:map,bumpScale:.001}:{}),...(color===0xc0eaff?{transparent:true,opacity:.27,depthWrite:false}:{})}))
     const geo=axis<0?new RoundedBoxGeometry(w,h,d,1,Math.min(.004,w/5,h/5,d/5)):new T.CylinderGeometry(w/2,w/2,h,24)
     mesh=new T.InstancedMesh(geo,materials.get(color),list.length)
-    mesh.castShadow=list[0].device>=0&&h>.003;mesh.receiveShadow=true
+    mesh.castShadow=color!==0xc0eaff&&h>.003&&(list[0].device>=0||color===0xe2dbcf);mesh.receiveShadow=true
     scene.add(mesh);cache.set(key,mesh)
    }
    mesh.count=list.length
@@ -77,21 +92,25 @@ function createView(T,RoundedBoxGeometry,canvas){
   }
   dummy.scale.set(1,1,1);contacts.instanceMatrix.needsUpdate=true;scene.add(contacts)
   sun.target.position.set(room.W/200,0,room.D/200)
-  sun.position.copy(sun.target.position).add(new T.Vector3(-3,6,-5))
+  const [north,hour]=room.light||[0,13]
+  const day=(hour-6)/14,azimuth=Math.PI*(day+north/2),height=Math.max(.035,Math.sin(day*Math.PI))
+  sun.position.copy(sun.target.position).add(new T.Vector3(7*Math.cos(azimuth),9*height,7*Math.sin(azimuth)))
+  sun.intensity=2.8*height;sun.color.setRGB(1,.62+.34*height,.34+.53*height)
+  scene.environmentIntensity=.38+.52*height
  }
  const dir=new T.Vector3(),look=new T.Vector3()
- function draw({w,h,walk,x,z,yaw,pitch,zoom,W,D}){
+ function draw({w,h,walk,x,z,yaw,pitch,zoom,W,D,lookX,lookZ}){
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
   camera.aspect=w/h;camera.fov=walk?68:34;camera.updateProjectionMatrix()
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
   if(walk)camera.position.set(x/100,1.62,z/100)
-  else camera.position.set(W/200,.92,D/200+.14).addScaledVector(dir,(Math.max(W,D+48)*.023)/(Math.min(1,camera.aspect)*zoom))
+  else camera.position.set(lookX/100,.92,lookZ/100).addScaledVector(dir,(Math.max(W,D+48)*.023)/(Math.min(1,camera.aspect)*zoom))
   camera.lookAt(look.copy(camera.position).sub(dir));renderer.render(scene,camera)
  }
  function dispose(){
   for(const m of cache.values()){m.geometry.dispose();m.dispose()}
   for(const m of materials.values())m.dispose()
-  contacts?.dispose();patch.dispose();soft.dispose();sun.shadow.dispose();target.dispose();rubber.dispose();shadow.dispose();renderer.dispose()
+  for(const t of woods.values())t.dispose();contacts?.dispose();patch.dispose();soft.dispose();sun.shadow.dispose();target.dispose();rubber.dispose();shadow.dispose();renderer.dispose()
  }
  return {update,draw,dispose}
 }

@@ -1,8 +1,8 @@
 # Raumplaner
 
 - Git-Tobias/raumplanung veröffentlicht index.html aus main unter https://git-tobias.github.io/raumplanung/. Bei Veröffentlichung Live-Version prüfen.
-- Homegym in index.html und room.ts, Wohnung in wohnung.html, wohnung.ts und wohnung.js. WebGL in view.js. Generierte Blöcke nie direkt ändern. Prüfen mit tsc -p tsconfig.json, node build.mjs und node test.cjs.
-- Beide Profile, alte Speicherstände und Offline-Betrieb erhalten. Wechsel, Neuladen und alle Ansichten testen.
+- Ein Einstieg über index.html, wohnung.html leitet weiter. Nur planner.html, room.ts, wohnung.ts, view.js, canvas.js, wohnung.js, tools.js und sync.js ändern, index.html mit node build.mjs erzeugen. tsc -p tsconfig.json und node test.cjs prüfen.
+- Lokale Entwürfe ohne Profilwahl. Alte Speicherstände migrieren. Nur explizit geteilte Entwürfe synchronisieren. Rundgang, Links, Varianten und Offline-Modus erhalten.
 
 - Nur relevanten Code lesen und gezielt ändern. Bestehendes wiederverwenden. Betroffene Funktionen prüfen. Ergebnis und offene Punkte knapp nennen, keinen Code wiederholen.
 - Mobile First, besonders iPhone/Safari. TypeScript strict für Raumobjekte, Maße und Materialien. 1 Einheit = 1 m, Y oben.

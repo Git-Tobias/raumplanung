@@ -1,70 +1,78 @@
-const entry=require('fs').existsSync('index.html')?'index.html':'Homegym.html'
-const vm=require("vm"),src=require("fs").readFileSync(entry,"utf8").split("<script>")[1].split("</script>")[0]
-const db=new Map,noop=()=>{}
-function run(test,source=src){
-const els={},ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8Array(w*h*4)})},{get:(o,k)=>o[k]||noop})
-const env={localStorage:{getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)},window:{addEventListener:noop},requestAnimationFrame:noop,document:{querySelectorAll:()=>[],createElement:()=>({}),getElementById:k=>els[k]??={style:{},addEventListener:noop,selectedIndex:0,clientWidth:375,clientHeight:320,getContext:()=>ctx,setAttribute:noop,append:noop,appendChild:noop,showModal:noop,close:noop}},assert:require('assert'),console}
-vm.runInNewContext(source+'\n'+test,env)
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict')
+const html=fs.readFileSync('index.html','utf8'),src=html.split('<script>')[1].split('</script>')[0]
+const db=new Map(),noop=()=>{}
+function run(test,preview=false){
+const els={},ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8Array(w*h*4)}),putImageData:g=>{if(preview)fs.writeFileSync('check.rgba',g.data)}},{get:(o,k)=>o[k]||noop})
+for(const m of html.matchAll(/\bid=(?:"([^"]+)"|([a-zA-Z0-9]+))/g)){
+ const id=m[1]||m[2]
+ els[id]={style:{setProperty:noop},children:[],dataset:{},addEventListener:noop,selectedIndex:0,clientWidth:preview?650:375,clientHeight:preview?650:310,getContext:()=>ctx,setAttribute:noop,showModal:noop,close:noop,value:id==='hour'?13:1}
 }
-run("assert(active===0&&valid(snapshot()));obj().x=112;W=432;edit();activate(1);assert(W===362&&active===1);$('layout').selectedIndex=1;preset();D=510;obj().z=123;edit();settingsOpen();$('n1').value='Test';$('names').onsubmit({preventDefault(){}});activate(0);assert(W===432&&obj().x===112&&D===324);activate(1);assert(obj().z===123&&D===510&&W===362)")
-run("assert(active===1&&D===510&&obj().z===123&&labels[1]==='Test');activate(0);assert(W===432&&obj().x===112);mode(0);mode(1);mode(2);assert(!valid([]));assert(valid(JSON.parse(JSON.stringify(snapshot()))))")
-db.set('tobiGym02',db.get('gym.profiles.0'));db.delete('gym.profiles.0')
-run('assert(W===432&&obj().x===112)')
-run("for(let i=0;i<3;i++){ $('layout').selectedIndex=i;preset();for(let j of [1,2]){mode(j);for(let y of [-2,-1,1,2]){yaw=y;draw();assert(shapes.length>10);assert(shapes.every(s=>[s.w,s.h,s.d,s.x,s.y,s.z,s.surface.color].every(Number.isFinite)))}}}assert(snapCm(18,5)===20)")
+els.pad.children=[...'wasd'].map(key=>({dataset:{key}}));els.presets.children=[{},{},{}]
+const env={localStorage:{getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)},window:{addEventListener:noop},requestAnimationFrame:noop,document:{querySelectorAll:()=>[],querySelector:()=>null,createElement:()=>({}),getElementById:k=>{assert(els[k],k);return els[k]}},location:{href:'https://example.test/',hash:''},assert,console,structuredClone,TextEncoder,TextDecoder,Response,Blob,CompressionStream,DecompressionStream,atob,btoa,alert:console.log,setInterval:noop,clearInterval:noop,setTimeout:noop,clearTimeout:noop}
+return vm.runInNewContext(src+';\n'+test,env)
+}
+async function test(){
 run(`
-$('layout').selectedIndex=0;preset()
-for(let r=0;r<4;r++){
- A[7].r=r;mode(1)
- const points=triangles.slice(-shapes.filter(s=>s.device>=7).reduce((n,s)=>n+(s.axis<0?6:60),0))
- const rack=points.slice(0,shapes.filter(s=>s.device===7).reduce((n,s)=>n+(s.axis<0?6:60),0)).flatMap(t=>t[0])
- const expected=bounds(A[7])
- for(const [axis,min,len] of [[0,expected[0],expected[2]],[1,0,66],[2,expected[1],expected[3]]]){
-  const coord=rack.map(p=>p[axis])
-  assert(Math.abs(Math.min(...coord)-min)<1e-6&&Math.abs(Math.max(...coord)-min-len)<1e-6)
+assert(checkPlan(JSON.parse(state())))
+assert.equal(items.filter(o=>!o.off&&o.gym!==undefined).length,10)
+assert.equal(items.filter(o=>!o.off&&whichRoom(o)===1&&o.gym===undefined).length,0)
+assert(!map.innerHTML.includes('NaN'));assert(map.innerHTML.includes('RowErg'))
+$('gym').onclick();assert.equal(zone,1);$('erg').onclick();assert(erg().assembled)
+$('space').onclick();assert(triangles.length>2000);$('walk').onclick();assert.equal(v,2)
+const targets=[]
+for(let i=0;i<6;i++){walk(i);targets.push([x,z]);assert(free(x,z),'Startpunkt '+i)}
+const visited=new Set(),queue=[[380,584]]
+for(let n=0;n<queue.length;n++){
+ const [u,b]=queue[n]
+ for(const [i,j] of [[4,0],[0,4],[-4,0],[0,-4]]){
+  const k=(u+i)*2000+b+j;if(visited.has(k))continue
+  if(free((u+i-144)/px,(b+j-121)/px)){visited.add(k);queue.push([u+i,b+j])}
  }
 }
+for(const [i,[u,b]] of targets.entries())assert(queue.some(([a,c])=>Math.abs(a-144-u*px)<5&&Math.abs(c-121-b*px)<5),'Raum '+i+' nicht erreichbar')
+$('plan').onclick();$('ruler').onclick();mark=[[0,0],[82.5,0]];assert(overlays().includes('100,0 cm'))
+$('morePart').onclick();$('rotatePart').onclick();$('dropPart').onclick()
+$('plan').onclick();focus(4);choose(9);assert.equal(whichRoom(get()),4)
+$('turn').onclick();assert.equal(get().r,1)
+$('move').onchange({target:{value:'0'}});assert.equal(whichRoom(get()),0)
+$('remove').onclick();assert(items.at(-1).off)
+$('removed').onclick({target:{closest:()=>({dataset:{restore:String(items.length-1)}})}});assert(!get().off)
+$('undo').onclick();assert(items.at(-1).off)
+duplicate('Test',JSON.parse(state()));$('erg').onclick();assert(!erg().assembled)
+switchProfile(0,0);assert(erg().assembled)
+for(let k=0;k<catalog.length;k++)choose(k)
+assert(checkPlan(JSON.parse(state())))
+assert(apartmentGraph(items,true).every(s=>[s.w,s.h,s.d,s.x,s.y,s.z,s.angle].every(Number.isFinite)))
 `)
-run(`
-let renders=0,released=0,allocated=0
+await run(`(async()=>{
+assert(erg().assembled)
+const a=JSON.parse(state()),b=JSON.parse(state()),c=JSON.parse(state())
+b.items[0].x++;c.items[1].z++;assert.equal(combine(a,b,c).items[0].x,b.items[0].x)
+c.items[0].x--;assert.equal(combine(a,b,c),null)
+const link=await encodePlan(state());assert(checkPlan(await decodePlan(link)));console.log('Link chars',link.length)
+})()`)
+db.clear()
+run(`const old=stock(1);old[0].x=232;storeLocal(prefix+1,[old,362,324,290,1]);storeLocal('flat.v1.0',furnished());storeLocal(prefix+'active',1)`)
+run(`assert.equal(versions().length,2);assert.equal(variant,1);assert(erg().assembled);assert(Math.abs(gymArray(items)[0].x-232)<1e-6)`)
+run(`let renders=0,released=0,allocated=0
 class Mock{
  constructor(geometry,material,count){
   allocated++
   this.geometry=geometry;this.material=material;this.instanceMatrix={count}
-  this.position=this.rotation=this.scale=this.target=this
+  this.color=this.repeat=this.position=this.rotation=this.scale=this.target=this
   this.shadowMap={};this.shadow={camera:this,mapSize:this,dispose:()=>{}}
  }
- set(){return this} copy(){return this} add(){return this} sub(){return this}
+ setRGB(){} set(){return this} copy(){return this} add(){return this} sub(){return this}
  addScaledVector(){return this} rotateX(){} rotateZ(){} updateMatrix(){} setMatrixAt(){}
  computeBoundingSphere(){} updateProjectionMatrix(){} remove(){} lookAt(){} setSize(){}
  fromEquirectangular(){return this} render(){renders++} dispose(){released++}
 }
 const mock=new Proxy({},{get:()=>Mock})
-gpu=createView(mock,Mock,$('gl'));wallKey='';mode(1);assert(gpu&&renders)
-const baseline=allocated
-for(let i=0;i<5;i++)draw()
-assert.equal(allocated,baseline)
-switchRenderer();assert(basic&&triangles.length);switchRenderer();assert(!basic&&gpu)
-mode(2);activate(1);assert(gpu);const before=released;fallback()
-assert(!gpu&&released>before&&triangles.length>0)
+
+gpu=createView(mock,Mock,$('gl'));overview();assert(gpu&&renders)
+const allocatedBefore=allocated;drawFlat();assert.equal(allocatedBefore,allocated)
+walk(1);assert(gpu);gpu.dispose();assert(released>5)
 `)
-console.log('Profilwechsel, Migration, Geometrie, Canvas und WebGL-Adapter (Mock) OK')
-
-run("assert($('startup').hidden);$('p1').onclick();assert(active===1&&$('p1').textContent==='Test');$('p0').onclick();assert(active===0&&$('p0').textContent==='Tobi');const saved=JSON.stringify(snapshot());assemble();assert(row()&&A[4].d===244);assert(A[3].off===JSON.parse(saved)[0][3].off);activate(1);activate(0);assert(row());assemble();assert(!row()&&A[4].d===84)")
-
-const flat=require('fs').readFileSync('wohnung.html','utf8').split('<script>')[1].split('</script>')[0]
-run(`
-switchProfile(0);assert(validItems(items)&&items.length===31&&catalog.length===38)
-assert(zones.every((z,i)=>items.some(a=>whichRoom(a)===i)))
-assert(!map.innerHTML.includes('NaN'))
-$('space').onclick();assert(triangles.length>200)
-$('plan').onclick();focus(1);choose(9);assert(whichRoom(get())===1)
-$('turn').onclick();assert(get().r===1)
-$('move').onchange({target:{value:'4'}});assert(whichRoom(get())===4)
-$('remove').onclick();assert(items[31].off)
-$('removed').onclick({target:{closest:()=>({dataset:{restore:'31'}})}});assert(!get().off)
-$('undo').onclick();assert(items[31].off)
-switchProfile(1);assert(items.length===31);switchProfile(0);assert(items[31].off)
-for(let k=0;k<catalog.length;k++)choose(k)
-assert(validItems(items));assert(apartmentGraph(items,true).every(s=>[s.w,s.h,s.d,s.x,s.y,s.z,s.angle].every(Number.isFinite)))
-console.log('Wohnung OK')
-`,flat)
+console.log('OK · Grundriss, Geräte, 3D, Rundgang, Bauteile, Varianten, Migration, Link, Konflikte')
+}
+test().catch(e=>{console.error(e);process.exitCode=1})

@@ -4,7 +4,7 @@ type Region=[number,number,number,number]
 type Zone={name:string,area:string,parts:Region[],label:[number,number],color:string}
 const zones:Zone[]=[
  {name:'Wohn- & Esszimmer',area:'32,50',parts:[[165,171,333,360],[198,531,300,50],[176,581,322,276]],label:[350,498],color:'#f4ead8'},
- {name:'Kinderzimmer',area:'12,26',parts:[[713,141,300,268],[713,409,94,41]],label:[850,254],color:'#e4eee6'},
+ {name:'Sportzimmer',area:'12,26',parts:[[713,141,300,268],[713,409,94,41]],label:[850,254],color:'#e4eee6'},
  {name:'Flur',area:'6,43',parts:[[498,459,309,116],[498,575,164,63],[526,449,66,10],[722,449,68,10]],label:[591,558],color:'#f3f0e9'},
  {name:'Bad',area:'3,32',parts:[[817,460,199,115]],label:[908,516],color:'#deeef1'},
  {name:'Schlafzimmer',area:'16,53',parts:[[673,585,343,332],[717,575,69,10]],label:[749,738],color:'#ede8f1'},
@@ -28,7 +28,7 @@ const catalog:Spec[]=[
  ['Teppich','rug',200,140,2,'#d4ab93'],['Pflanze','plant',42,42,98,'#67997c'],['Freies Möbel','cab',80,50,80,'#b1a3b7'],['Stehlampe','lamp',38,38,155,'#e1b45c'],['Hocker','pad',42,42,45,'#be997d'],['Wickeltisch','cab',95,77,97,'#bcac97']
 ]
 const suggestions=[[0,1,2,3,4,5,6,7,8],[9,11,14,15,16,37,6],[17,18,19,13],[20,21,22,23,24,25],[10,12,11,13,9],[26,27,28,29,30,31,7,8]]
-type Furn={name:string,k:number,x:number,z:number,w:number,d:number,h:number,r:number,color:string,off:boolean}
+type Furn={gym?:number,assembled?:boolean,price?:number,product?:string,name:string,k:number,x:number,z:number,w:number,d:number,h:number,r:number,color:string,off:boolean}
 function makeItem(k:number,x:number,z:number):Furn{
  const [name,,w,d,h,color]=catalog[k]
  return {k,name,x,z,w,d,h,color,r:0,off:false}
@@ -61,23 +61,32 @@ function validItems(items:Furn[]){
  return Array.isArray(items)&&items.length<=500&&items.every(a=>a&&Number.isInteger(a.k)&&catalog[a.k]&&typeof a.name==='string'&&a.name.length<=60&&typeof a.off==='boolean'&&/^#[a-f0-9]{6}$/i.test(a.color)&&[0,1,2,3].includes(a.r)&&[a.w,a.d,a.h].every(n=>Number.isFinite(n)&&n>0&&n<=1200)&&[a.x,a.z].every(n=>Number.isFinite(n)&&Math.abs(n)<5000))
 }
 
-function apartmentGraph(items:Furn[],high:boolean):Shape[]{
+function apartmentGraph(items:Furn[],high:boolean,finish=3,walkMode=false):Shape[]{
  const shapes:Shape[]=[]
  let device=-1
  function block(x:number,z:number,y:number,w:number,d:number,h:number,color:number,angle=0,axis=-1){
   shapes.push({device,x:(x-144)/px/100,z:(z-121)/px/100,y:y/100,w:w/100,d:d/100,h:h/100,roll:0,tilt:0,axis,angle,surface:{color,roughness:.72,metalness:.06}})
  }
- for(const zone of zones)for(const [x,z,w,d] of zone.parts)block(x+w/2,z+d/2,-3,w/px,d/px,6,parseInt(zone.color.slice(1),16))
+ for(const zone of zones)for(const [x,z,w,d] of zone.parts)block(x+w/2,z+d/2,-3,w/px,d/px,6,zone===zones[1]?0x59666c:zone===zones[3]?0xbbcfd1:([0xdebd8d,0x936548,0xb6b8b6][finish]??parseInt(zone.color.slice(1),16)))
+ if(walkMode)block(590,529,293,892/px,816/px,6,0xf7f4ed)
  const H=high?290:44
- for(const [x,z,w,d] of walls)block(x+w/2,z+d/2,H/2,w/px,d/px,H,0xe2dbcf)
+ for(const [x,z,w,d] of walls){
+  block(x+w/2,z+d/2,H/2,w/px,d/px,H,0xe2dbcf)
+  block(x+w/2,z+d/2,4,w/px+2,d/px+2,8,0xf6f1e7)
+  if(high)block(x+w/2,z+d/2,286,w/px+1,d/px+1,7,0xf8f4ec)
+ }
  for(const [x,z,w,d] of windows2){
   const Y=high?90:26
   block(x+w/2,z+d/2,Y/2,w/px,d/px,Y,0xaabdc1)
   block(x+w/2,z+d/2,Y,w/px+4,d/px+4,3,0xf5f2ea)
-  if(high)block(x+w/2,z+d/2,179,w/px,d/px,175,0xc0eaff)
+  if(high){
+   block(x+w/2,z+d/2,179,w/px,d/px,175,0xc0eaff)
+   block(x+w/2,z+d/2,278,w/px,d/px,24,0xe2dbcf)
+   for(const q of [0,.5,1])block(x+(w>d?w*q:w/2),z+(w>d?d/2:d*q),179,w>d?5:12,w>d?12:5,176,0xfffcf4)
+  }
  }
  items.forEach((a,i)=>{
-  if(a.off)return
+  if(a.off||a.gym!==undefined)return
   device=i
   const {w,d,h}=a,u=a.r*Math.PI/2,col=parseInt(a.color.slice(1),16),kind=catalog[a.k][1],wood=0x9b7856,trim=0x41494b,white=0xf5f1e9
   function b(x:number,y:number,z:number,bw:number,bh:number,bd:number,c=col,axis=-1){
@@ -88,13 +97,20 @@ function apartmentGraph(items:Furn[],high:boolean):Shape[]{
    b(0,h*.66,d*.125,w*.97,h*.13,d*.68)
    for(const q of [-1,1])b(q*w*.23,h*.71,-d*.32,w*.42,h*.16,d*.17,white)
   }else if(kind==='sofa'){
-   b(0,h*.26,0,w,h*.52,d);b(0,h*.73,-d*.38,w,h*.54,d*.24)
+   b(0,h*.22,0,w*.97,h*.35,d*.95);b(0,h*.65,-d*.42,w,h*.68,d*.16)
+   const seats=Math.max(1,Math.min(5,Math.round(w/76)))
+   for(let j=0;j<seats;j++){
+    const mid=((j+.5)/seats-.5)*w*.78
+    b(mid,h*.48,d*.11,w*.758/seats,h*.21,d*.75)
+    b(mid,h*.78,-d*.27,w*.755/seats,h*.42,d*.18)
+   }
+   for(const q of [-1,1])for(const p of [-1,1])b(q*w*.42,h*.05,p*d*.4,5,h*.1,5,wood)
    for(const q of [-1,1])b(q*w*.445,h*.61,0,w*.11,h*.24,d)
   }else if(kind==='table'||kind==='chair'){
    const H=kind==='chair'?h*.53:h
    b(0,H*.94,0,w,H*.12,d)
    for(const q of [-1,1])for(const p of [-1,1])b(q*w*.42,H*.45,p*d*.42,Math.min(w*.1,6),H*.9,Math.min(d*.1,6),wood)
-   if(kind==='chair')b(0,h*.75,-d*.45,w,h*.5,d*.1)
+   if(kind==='chair'){b(0,h*.83,-d*.45,w,h*.34,d*.1);for(const q of [-1,1])b(w*.4*q,h*.62,-d*.45,3,h*.3,3,wood)}
   }else if(kind==='lamp'||kind==='plant'){
    const diameter=Math.min(w,d)
    b(0,h*.15,0,diameter*.7,h*.3,diameter*.7,wood,2)
@@ -103,12 +119,90 @@ function apartmentGraph(items:Furn[],high:boolean):Shape[]{
   }else{
    b(0,h/2,0,w,h,d)
    if(kind==='tv'){b(0,h+w*.22,0,w*.8,w*.44,4,trim);b(0,h+w*.22,2.1,w*.75,w*.4,1,0x263645)}
-   if(kind==='sink'||kind==='wc')b(0,h,0,w*.73,2,d*.68,white)
+   if(kind==='sink'||kind==='wc'){
+    b(0,h,0,w,2,d,white);b(0,h+1.1,0,w*.74,.6,d*.65,0xa9bbc0)
+    if(kind==='sink'){b(0,h+9,-d*.4,3,17,3,0xa9bbc0);b(0,h+17,-d*.28,3,3,d*.28,0xa9bbc0)}
+   }
+   if(kind==='cab'||kind==='fridge'||kind==='tv'){
+    b(0,h*.5,d*.501,1,h*.98,1,wood)
+    b(0,h*.035,0,w*.98,h*.07,d*1.01,wood)
+    b(0,h*.99,0,w*1.01,h*.02,d*1.01,0xdac6a9)
+   }
    if(kind==='hob')for(const q of [-1,1])for(const p of [-1,1])b(q*w*.23,h,p*d*.23,Math.min(w,d)*.36,2,Math.min(w,d)*.36,trim,2)
    if(kind==='shelf')for(let q=1;q<=4;q++)b(0,h*q/5,d*.5,w*.94,h*.16,1,wood)
    if(kind==='cab'||kind==='fridge')for(const p of [-1,1])b(p*w*.06,h*.65,d*.51,2,h*.14,2,trim)
    if(kind==='washer')b(0,h*.46,d*.5,w*.65,3,w*.65,trim,1)
   }
  })
+ for(const [x,z,dx,dz,u,v] of doors){
+  if(high){
+   block(x+dx/2,z+dz/2,248,Math.abs(dx)/px||10,Math.abs(dz)/px||10,84,0xe2dbcf)
+   block(x+dx/2,z+dz/2,203,Math.abs(dx)/px||14,Math.abs(dz)/px||14,6,0xfbf5e9)
+   for(const q of [0,1])block(x+q*dx,z+q*dz,101,dx?5:14,dz?5:14,202,0xfbf5e9)
+   block(x+u*.88,z+v*.88,100,u?12:10,v?12:10,3,0xba965c)
+  }
+  const w=Math.abs(u)||3,d=Math.abs(v)||3
+  block(x+u/2,z+v/2,high?100:14,w/px,d/px,high?200:28,0xc79967)
+ }
+ const equipment=gymArray(items)
+ for(const shape of graph({W:362,D:324,H:290,A:equipment,rowing:equipment[4].assembled===true},1,0,new Set<number>())){
+  if(shape.device<0)continue
+  const source=items.find(a=>a.gym===shape.device)!
+  const base=data[shape.device],rot=source.r%2
+  const mx=source.gym===4&&source.assembled?61:base[3],mz=source.gym===4&&source.assembled?244:base[4]
+  if(shape.surface.color!==0x435155&&shape.surface.color!==0xba5434&&[0,1,6,7,8].includes(shape.device)){
+   const a=equipment[shape.device]
+   const sx=a.w/mx,sz=a.d/mz
+   shape.x=a.x/100+(shape.x-a.x/100)*(rot?sz:sx)
+   shape.z=a.z/100+(shape.z-a.z/100)*(rot?sx:sz)
+   if(shape.axis===-1){shape.w*=sx;shape.d*=sz}
+   else if(shape.axis===0)shape.h*=sx
+   else if(shape.axis===1)shape.h*=sz
+  }
+  shape.x+=(713-144)/px/100;shape.z+=(141-121)/px/100
+  shape.device=items.findIndex(o=>o.gym===shape.device)
+  shapes.push(shape)
+ }
  return shapes
+}
+
+const data:[string,number,number,number,number,number,string][]=[
+['Power Rack',298,162,119,117,1,'ATX PRX-510-XS · 195 cm hoch. Die goldene 220-cm-Stange dreht sich mit dem Rack.'],
+['Bank',276,162,64,130,1,'ATX MBX-610 · flach dargestellt.'],
+['Echo Bike',43,76,75,140,0,'Rogue Echo V3 als Annahme.'],
+['Zwift Ride',119,75,62,136,0,'KICKR CORE · geschätztes Außenmaß.'],
+['RowErg',184,50,64,84,0,'PM5 · Standardbeine angenommen.'],
+['14 KB',204,299,168,48,0,'Zwei Reihen am Boden · 3 Competition und 11 weitere Kugeln. Je 24 × 24 cm angenommen.'],
+['Yaheetech',38,198,94,70,1,'94 × 33 × 30 cm, 7,7 kg. Mit Hex Bar und HQ Germany SZ-Stange vorläufig 70 cm tief. Fester Standort. Max. 136 kg angegeben, höhere Standlast unbestätigt.'],
+['Hop-Sport',260,27,84,46,0,'HS-1008A · 46 cm Tiefe × 84 cm Breite × 66 cm Höhe. Unbeladen.'],
+['Brandson',118,167,60,27,0,'Bodenventilator · 60 × 27 × 56 cm.'],
+['5 KB',184,258,120,24,0,'Weitere fünf Kettlebells am Boden. Beide Gruppen zusammen wiegen 484 kg.']]
+
+type Device=Item&{assembled?:boolean}
+function stock(n=0):Device[]{
+ const arr:Device[]=data.map(([name,x,z,w,d,r,info])=>({name,x,z,w,d,r,info,off:n===2}))
+ if(n===1){arr[3].off=true;Object.assign(arr[4],{x:142,z:138,w:61,d:244,assembled:true});arr[8].x=38;arr[8].z=262;Object.assign(arr[9],{x:247,z:246,w:72,d:48})}
+ return arr
+}
+function asFurniture(o:Device,i:number):Furn{
+ return {...makeItem(34,713+o.x*px,141+o.z*px),name:o.name,gym:i,w:o.w,d:o.d,r:o.r,h:[195,45,140,130,o.assembled?55:145,33,185,66,56,33][i],color:'#396c69',off:o.off,assembled:o.assembled===true}
+}
+function gymArray(list:Furn[]):Device[]{
+ return stock().map((d,i)=>{
+  const a=list.find(a=>a.gym===i)
+  return a?{...d,x:(a.x-713)/px,z:(a.z-141)/px,r:a.r,off:a.off,w:a.w,d:a.d,assembled:a.assembled}:{...d,off:true}
+ })
+}
+function snapItem(a:Furn,list:Furn[],step:number){
+ const [x,z,w,d]=footprint(a)
+ const near=(l:number,s:number,lo:number,span:number,axis:number)=>{
+  let best=7*px,delta=0
+  function consider(n:number){if(Math.abs(n)<best){best=Math.abs(n);delta=n}}
+  for(const p of [...walls,...list.filter(b=>b!==a&&!b.off&&b.k!==32).map(footprint)]){
+   if(lo+span<p[1-axis]||lo>p[1-axis]+p[3-axis])continue
+   consider(p[axis]+p[axis+2]-l);consider(p[axis]-l-s)
+  }
+  return delta
+ }
+ a.x+=near(x,w,z,d,0);a.z+=near(z,d,x,w,1)
 }
