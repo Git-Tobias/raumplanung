@@ -35,7 +35,7 @@ function option(value,text){return '<option value="'+value+'">'+safe(text)+'</op
 function focus(n){measuring=false;zone=n;selected=-1;three=false;v=1;part=-1;mark=[];refresh()}
 function rectSvg(x,z,w,d,color,rx=0,more=''){return '<rect x="'+x+'" y="'+z+'" width="'+w+'" height="'+d+'" rx="'+rx+'" fill="'+color+'" '+more+'/>'}
 function symbol(a,i){
- const w=a.w*px,d=a.d*px,k=catalog[a.k][1],tone=a.color
+ const w=a.w*px,d=a.d*px,k=catalog[a.k][1],tone=a.gym===8?'#141414':a.color
  let out=rectSvg(0,0,w,d,tone,Math.min(5,w/5,d/5),'stroke="#344a49" stroke-width="1.3"')
  const patch=(x,y,b,h,c='#ffffff99',r=3)=>out+=rectSvg(x*w,y*d,b*w,h*d,c,r)
  if(k==='bed'){patch(.04,.04,.43,.19);patch(.53,.04,.43,.19);patch(.03,.28,.94,.68,'#ffffff50')}
@@ -98,7 +98,7 @@ function refresh(){
  $('editor').hidden=!get()
  const a=get()
  if(a){
-  for(const [id,val] of Object.entries({label:a.name,b:a.w,t:a.d,h:a.h,color:a.color,cx:Math.round((a.x-144)/px),cy:Math.round((a.z-121)/px),move:whichRoom(a),price:a.price??'',product:a.product||''}))$(id).value=val
+  for(const [id,val] of Object.entries({label:a.name,b:a.w,t:a.d,h:a.h,color:a.gym===8?'#141414':a.color,cx:Math.round((a.x-144)/px),cy:Math.round((a.z-121)/px),move:whichRoom(a),price:a.price??'',product:a.product||''}))$(id).value=val
  }
  $('warning').textContent=warnings()
  $('count').textContent='Entfernte Möbel ('+items.filter(a=>a.off).length+')'

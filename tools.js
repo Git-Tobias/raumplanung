@@ -79,7 +79,6 @@ $('erg').onclick=()=>change(()=>{
  }
  if(!three)zone=whichRoom(a)
 })
-$('gym').onclick=()=>focus(1)
 $('layout').onclick=()=>$('layouts').showModal()
 Array.from($('presets').children).forEach((btn,n)=>btn.onclick=()=>{
  change(()=>{const arr=stock(n);items=items.map(a=>a.gym===undefined?a:asFurniture(arr[a.gym],a.gym));selected=-1;zone=1;three=false;v=1})

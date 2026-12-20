@@ -12,12 +12,15 @@ const env={localStorage:{getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)},
 return vm.runInNewContext(src+';\n'+test,env)
 }
 async function test(){
+assert(!html.includes('id=gym>'));assert(html.includes('id=plan>Grundriss<'))
 run(`
 assert(checkPlan(JSON.parse(state())))
 assert.equal(items.filter(o=>!o.off&&o.gym!==undefined).length,10)
 assert.equal(items.filter(o=>!o.off&&whichRoom(o)===1&&o.gym===undefined).length,0)
 assert(!map.innerHTML.includes('NaN'));assert(map.innerHTML.includes('RowErg'))
-$('gym').onclick();assert.equal(zone,1);$('erg').onclick();assert(erg().assembled)
+assert(symbol(items.find(o=>o.gym===8),0).includes('#141414'))
+assert(graph({A:gymArray(items),W:362,D:324,H:290,rowing:false},1,0,new Set()).filter(s=>s.device===8&&s.y>.01).every(s=>s.surface.color<=0x242424))
+$('level').onchange({target:{value:'1'}});assert.equal(zone,1);$('erg').onclick();assert(erg().assembled)
 $('space').onclick();assert(triangles.length>2000);$('walk').onclick();assert.equal(v,2)
 const targets=[]
 for(let i=0;i<6;i++){walk(i);targets.push([x,z]);assert(free(x,z),'Startpunkt '+i)}
