@@ -20,7 +20,8 @@ function createView(T,RoundedBoxGeometry,canvas){
  scene.environment=target.texture;pm.dispose();env.dispose()
  const sun=new T.DirectionalLight(0xffefd4,2.25)
  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
- Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.1,far:35})
+ const reach=Math.hypot(sceneW,sceneD)/200+2
+ Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,near:.1,far:reach*4})
  sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.bias=-.00018;sun.shadow.normalBias=.009
  scene.add(sun,sun.target,new T.HemisphereLight(0xfffaf3,0x899899,.65))
@@ -47,7 +48,7 @@ function createView(T,RoundedBoxGeometry,canvas){
    const k=4*(i*128+j)
    const wave=Math.sin(i*1.6+Math.sin(j*.08+i*.13)+Math.sin(j*.018)*3)
    const detail=kind==='fabric'?(i%2===j%2?10:-12):kind==='oak'||kind==='walnut'?wave*13:0
-   const n=Math.min(255,172+grain[k]*.29+detail)
+   const n=kind==='gravel'?Math.min(255,125+grain[k]*.49+(grain[(k*7)%grain.length]-220)*.86):Math.min(255,172+grain[k]*.29+detail)
    a.set([n,n,n,255],k)
   }
   const t=texture(a)
@@ -58,6 +59,7 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function primitive(s){
   const {w,d,h,axis,surface}=s
+  if(axis===8)return 'corner'
   if(axis===3)return 'sphere'
   if(axis===4||axis===5||axis===7)return 'ring/'+w+'/'+h
   if(axis>=0)return w<.05?'pin':'cylinder'
@@ -66,6 +68,15 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function geometry(type,s){
   switch(type){
+   case 'corner':{
+    const g=new T.BufferGeometry()
+    const vertices=[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,.5,-.5],[.5,.5,-.5],[.5,.5,.5]]
+    const pos=[0,1,2,3,5,4,0,3,4,0,4,1,1,4,5,1,5,2,2,5,3,2,3,0].map(i=>vertices[i])
+    g.setAttribute('position',new T.Float32BufferAttribute(pos.flat(),3))
+    g.setAttribute('uv',new T.Float32BufferAttribute(pos.flatMap(([x,,z])=>[x+.5,z+.5]),2))
+    g.computeVertexNormals()
+    return g
+   }
    case 'sphere':return new T.SphereGeometry(.5,16,10)
    case 'cylinder':case 'pin':return new T.CylinderGeometry(.5,.5,1,type==='pin'?10:22)
    case 'box':return new T.BoxGeometry(1,1,1)
@@ -81,7 +92,7 @@ function createView(T,RoundedBoxGeometry,canvas){
    const {mapKind,roughness,metalness}=s.surface
    const mat=[mapKind,roughness,metalness].join('/')
    const type=primitive(s)
-   const casts=mapKind!=='glass'&&s.h>.003&&(s.device>=0||s.surface.color===0xefe9de)
+   const casts=mapKind!=='glass'&&s.h>.003&&(s.device>=0||s.surface.color===0xefe9de||s.axis===3||s.surface.color===0x344348)
    const key=[s.axis,type,mat,casts].join('/')
    if(!groups.has(key))groups.set(key,{list:[],type,mat,casts})
    groups.get(key).list.push(s)
@@ -131,18 +142,21 @@ function createView(T,RoundedBoxGeometry,canvas){
   dummy.scale.set(1,1,1);contacts.instanceMatrix.needsUpdate=true;contacts.computeBoundingSphere()
   sun.target.position.set(room.W/200,0,room.D/200)
   const [north,hour]=room.light||[0,13]
-  const day=(hour-6)/14,azimuth=Math.PI*(day+north/2),height=Math.max(.035,Math.sin(day*Math.PI))
-  sun.position.copy(sun.target.position).add(new T.Vector3(7*Math.cos(azimuth),9*height,7*Math.sin(azimuth)))
+  const day=(hour-6)/14,azimuth=Math.PI*(day+northDegrees(north)/180),height=Math.max(.035,Math.sin(day*Math.PI))
+  sun.position.copy(sun.target.position).add(new T.Vector3(reach*1.35*Math.cos(azimuth),reach*1.75*height,reach*1.35*Math.sin(azimuth)))
   sun.intensity=2.8*height;sun.color.setRGB(1,.62+.34*height,.34+.53*height)
   scene.environmentIntensity=.38+.52*height
  }
  const dir=new T.Vector3(),look=new T.Vector3()
- function draw({w,h,walk,x,z,yaw,pitch,zoom,walkZoom=1,W,D,lookX,lookZ}){
+ function draw({w,h,walk,x,z,yaw,pitch,walkZoom=1,lookX,lookZ}){
+  scene.background.setHex(walk&&outside?0xcde4ef:0xedf1ee)
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
-  camera.aspect=w/h;camera.fov=walk?68:34;camera.zoom=walk?walkZoom:1;camera.updateProjectionMatrix()
+  const distance=walk?0:orbitDistance(w/h)/100
+  camera.aspect=w/h;camera.fov=walk?68:orbitFov;camera.zoom=walk?walkZoom:1
+  camera.far=Math.max(100,distance+reach*2);camera.updateProjectionMatrix()
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
   if(walk)camera.position.set(x/100,1.62,z/100)
-  else camera.position.set(lookX/100,.92,lookZ/100).addScaledVector(dir,(Math.max(W,D+48)*.023)/(Math.min(1,camera.aspect)*zoom))
+  else camera.position.set(lookX/100,lookY/100,lookZ/100).addScaledVector(dir,distance)
   camera.lookAt(look.copy(camera.position).sub(dir));renderer.render(scene,camera)
  }
  function dispose(){

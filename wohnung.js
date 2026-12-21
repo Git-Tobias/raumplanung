@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id), map=$('map'),prefix='gym.profiles.'
 const pi=Math.PI,C=Math.cos,S=Math.sin
-let profile=0,items=[],selected=-1,zone=-1,undo=[],grab=null,three=false,replace=false,mem=Object.create(null),gpu=null,dirty=true,yaw=.03,pitch=1.04,zoom=1.52,keys={}
-const get=()=>items[selected], state=()=>JSON.stringify({planId,items,light:lightState()}),safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+let profile=0,items=[],selected=-1,zone=-1,undo=[],grab=null,three=false,replace=false,mem=Object.create(null),gpu=null,dirty=true,yaw=.03,pitch=1.04,zoom=1,keys={}
+const get=()=>items[selected], state=()=>JSON.stringify({planId,orientationVersion:1,items,light:lightState()}),safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 const names=['Wohnung']
 function save(){
@@ -27,20 +27,38 @@ function switchProfile(i,n){
 function remember(previous=state()){undo.push(previous);if(undo.length>50)undo.shift()}
 function change(fn){remember();fn();save();refresh()}
 function areaBox(){
- if(zone<0)return [leftEdge-20,topEdge-20,W*px+40,D*px+40]
- const p=zones[zone].parts,x=Math.min(...p.map(r=>r[0])),z=Math.min(...p.map(r=>r[1]))
+ if(zone<0)return [viewLeft-20,viewTop-20,viewRight-viewLeft+40,viewBottom-viewTop+40]
+ const p=zoneBounds(zones[zone]),x=Math.min(...p.map(r=>r[0])),z=Math.min(...p.map(r=>r[1]))
  return [x-27,z-27,Math.max(...p.map(r=>r[0]+r[2]))-x+54,Math.max(...p.map(r=>r[1]+r[3]))-z+54]
 }
 function option(value,text){return '<option value="'+value+'">'+safe(text)+'</option>'}
 function focus(n){measuring=false;zone=n;selected=-1;three=false;v=1;mark=[];refresh()}
 function floor(){
- map.setAttribute('viewBox',areaBox().join(' '))
- let html=structureSvg($('finish').selectedIndex)+legendSvg()
+ const box=areaBox()
+ map.setAttribute('viewBox',box.join(' '))
+ stage.style.setProperty('--frame-ratio',box[3]/box[2])
+ const finish=$('finish').selectedIndex
+ let html=orientationSvg()+legendSvg()
  const ids=items.map((_,i)=>i).filter(i=>!items[i].off)
  ids.sort((i,j)=>(items[i].k===32?-1:0)-(items[j].k===32?-1:0))
- for(const i of ids)if(i!==selected)html+=symbol(items[i],i)
- if(get()&&!get().off)html+=symbol(get(),selected)
- map.innerHTML=html+overlays()
+ for(const i of ids)if(i!==selected){
+  if(zone>=0&&!overlap(footprint(items[i]),box,0))continue
+  const node=symbol(items[i],i)
+  html+=belongsHere(items[i])?node:'<g opacity=".38" pointer-events="none">'+node+'</g>'
+ }
+ const front=(get()&&!get().off?symbol(get(),selected):'')+overlays()
+ // Keep the many fixed boards and fittings in the DOM while editing furniture.
+ // The clip hides unrelated rooms in the margins of a non-square viewport.
+ const layer=map.querySelector?.('#architecture')
+ if(layer&&layer.dataset.finish===String(finish)){
+  map.querySelector('#frame').innerHTML=rectSvg(...box,'white')
+  map.querySelector('#contents').innerHTML=html
+  map.querySelector('#front').innerHTML=front
+ }else{
+  map.innerHTML='<defs><clipPath id="frame">'+rectSvg(...box,'white')+'</clipPath></defs>'+
+   '<g clip-path="url(#frame)"><g id="architecture" data-finish="'+finish+'">'+structureSvg(finish)+'</g>'+
+   '<g id="contents">'+html+'</g></g><g id="front">'+front+'</g>'
+ }
 }
 function warnings(){
  const a=get();if(!a)return gymIssues()
@@ -48,6 +66,7 @@ function warnings(){
  if(barriers.some(p=>overlap(p,r))||!withinPlan(r))out.push('Wand oder Raumgrenze')
  if(doorAreas.some(p=>overlap(p,r)))out.push('Türbereich prüfen')
  for(const b of items)if(!b.off&&b!==a&&a.k!==32&&b.k!==32&&overlap(r,footprint(b))){
+  if((a.gym===0&&b.gym===1)||(a.gym===1&&b.gym===0))continue // Bench inside its rack.
   const pair=[catalog[a.k][1],catalog[b.k][1]]
   if(!(pair.includes('table')&&pair.includes('chair')))out.push(b.name)
  }
@@ -60,7 +79,7 @@ function refresh(){
  updateControls()
  $('level').value=zone;$('zone').textContent=zone<0?'Gesamte Wohnung':zones[zone].name+' · '+zones[zone].area+' m²'
  $('undo').disabled=!undo.length
- $('active').innerHTML=option(-1,'Möbelstück auswählen')+items.map((a,i)=>a.off||zone>=0&&whichRoom(a)!==zone&&i!==selected?'':option(i,a.name)).join('')
+ $('active').innerHTML=option(-1,'Objekt auswählen')+items.map((a,i)=>a.off||zone>=0&&whichRoom(a)!==zone&&i!==selected?'':option(i,a.name)).join('')
  $('active').value=selected
  $('editor').hidden=!get()
  const a=get()
@@ -68,8 +87,6 @@ function refresh(){
   for(const [id,val] of Object.entries({label:a.name,b:a.w,t:a.d,h:a.h,color:a.gym===8?'#141414':a.color,cx:Math.round((a.x-leftEdge)/px),cy:Math.round((a.z-topEdge)/px),move:whichRoom(a),price:a.price??'',product:a.product||''}))$(id).value=val
  }
  $('warning').textContent=warnings()
- $('count').textContent='Entfernte Möbel ('+items.filter(a=>a.off).length+')'
- $('removed').innerHTML=items.map((a,i)=>a.off?'<button data-restore="'+i+'">+ '+safe(a.name)+'</button>':'').join('')
  $('plan').setAttribute('aria-pressed',String(!three));$('space').setAttribute('aria-pressed',String(three&&v===1))
  $('tip').textContent=three?'Zum Drehen ziehen · Zoomen mit Mausrad oder zwei Fingern':'Raum antippen zum Vergrößern · Möbel ziehen oder antippen'
  if(v===2)$('tip').textContent='Ziehen zum Umsehen · Pfeile oder WASD zum Gehen · Startpunkt über Raumwahl'
@@ -108,14 +125,27 @@ function choose(k){
  $('picker').close()
 }
 function catalogList(){
- const q=$('search').value.toLowerCase(),first=suggestions[zone]||[]
+ if(zone<0&&!replace){
+  $('catalog').innerHTML='<div class="destinations">'+roomButtons()+'</div>'
+  return
+ }
+ const q=$('search').value.toLowerCase().trim(),first=suggestions[zone]||[]
  const ids=[...new Set([...first,...catalog.map((_,i)=>i)])]
- $('catalog').innerHTML=favoritesList(q)+ids.filter(i=>catalog[i][0].toLowerCase().includes(q)).map(i=>{
+ $('catalog').innerHTML=equipmentList(q)+favoritesList(q)+ids.filter(i=>catalog[i][0].toLowerCase().includes(q)).map(i=>{
   const [name,,w,d,h]=catalog[i]
   return '<button data-k="'+i+'"><span>'+name+'<br><small>'+w+' × '+d+' × '+h+' cm'+(first.includes(i)?' · Raumvorschlag':'')+'</small></span></button>'
  }).join('')||'Keine Treffer'
 }
-function pick(typ=false){replace=typ;$('pickerTitle').textContent=typ?'Typ ändern':'Möbel hinzufügen';$('search').value='';catalogList();$('picker').showModal()}
+function pick(typ=false){
+ replace=typ
+ const destination=zone<0&&!replace
+ $('pickerTitle').textContent=typ?'Typ ändern':destination?'In welchen Raum?':zones[zone].name
+ $('search').hidden=destination
+ $('search').placeholder=gymFocus(zone)?'Möbel und Geräte suchen …':'Möbel suchen …'
+ $('search').value=''
+ catalogList()
+ if(!$('picker').open)$('picker').showModal()
+}
 function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse())}
 map.onpointerdown=e=>{
  if(grab||e.button!==0)return
@@ -129,12 +159,12 @@ map.onpointerdown=e=>{
 map.onpointermove=e=>{
  if(!grab||grab.pointer!==e.pointerId||!get()||Math.hypot(grab.x-e.clientX,grab.y-e.clientY)<3)return
  const p=point(e),step=px*+$('snap').value
- get().x=Math.max(leftEdge,Math.min(rightEdge,leftEdge+Math.round((p.x+grab.dx-leftEdge)/step)*step))
- get().z=Math.max(topEdge,Math.min(bottomEdge,topEdge+Math.round((p.y+grab.dy-topEdge)/step)*step))
+ get().x=Math.max(viewLeft,Math.min(viewRight,leftEdge+Math.round((p.x+grab.dx-leftEdge)/step)*step))
+ get().z=Math.max(viewTop,Math.min(viewBottom,topEdge+Math.round((p.y+grab.dy-topEdge)/step)*step))
  if($('magnet').checked)snapItem(get(),items)
  const node=map.querySelector('[data-i="'+selected+'"]')
  node?.setAttribute('transform',symbolTransform(get()))
- if(get()===erg()&&get().assembled){
+ if(rowerHere()&&get()===erg()&&get().assembled){
   const r=footprint({...get(),w:122,d:274})
   const area=map.querySelector('#clearance')
   area?.setAttribute('x',r[0]);area?.setAttribute('y',r[1])
@@ -143,12 +173,32 @@ map.onpointermove=e=>{
 }
 map.onlostpointercapture=map.onpointercancel=map.onpointerup=e=>{
  if(!grab||grab.pointer!==e.pointerId)return
+ if(zone>=0&&get()&&!belongsHere(get()))zone=whichRoom(get())
  if(grab.old!==state()){remember(grab.old);save()}
  grab=null;refresh()
 }
 
 const c=$('soft'),ctx=c.getContext('2d')
 let v=1,x=0,z=0,lookX=W/2,lookZ=D/2+14
+// Fit all eight corners in portrait and landscape with the same projection in
+// both renderers. Only resizing changes the fit while orbiting or zooming.
+const orbitFov=24,orbitFocal=.5/Math.tan(orbitFov*pi/360),lookY=92
+let frameCorners=[]
+function frameRoom(w,h){
+ frameCorners=[]
+ for(const a of [-w/2,w/2])for(const d of [-h/2,h/2])for(const b of [-lookY-22,($('high').checked?H:170)-lookY]){
+  const along=a*S(yaw)+d*C(yaw)
+  const depth=along*C(pitch)+b*S(pitch)
+  const width=Math.abs(a*C(yaw)-d*S(yaw))
+  const height=Math.abs(along*S(pitch)-b*C(pitch))
+  frameCorners.push([depth,width,height])
+ }
+}
+function orbitDistance(aspect){
+ let distance=1
+ for(const [near,w,h] of frameCorners)distance=Math.max(distance,near+orbitFocal*Math.max(w/aspect,h)/.46)
+ return distance/zoom
+}
 let triangles=[],origin=null,sceneKey=null,loadingView=false
 function drawFlat(){
  const width=stage.clientWidth,height=stage.clientHeight
@@ -163,7 +213,7 @@ function drawFlat(){
   const shapes=apartmentGraph(items,$('high').checked||v===2,$('finish').selectedIndex,v===2)
   if(gpu){
    const A=items.filter(a=>!a.off&&a.k!==32).map(a=>({...a,x:(a.x-leftEdge)/px,z:(a.z-topEdge)/px}))
-   try{gpu.update(shapes,{A,W,D,light:lightState()})}catch{gpu.dispose();gpu=null}
+   try{gpu.update(shapes,{A,W:sceneW,D:sceneD,light:lightState()})}catch{gpu.dispose();gpu=null}
   }
   if(!gpu){
    triangles=[];solids.length=0
@@ -174,7 +224,7 @@ function drawFlat(){
  }
  c.hidden=!!gpu;$('gl').hidden=!gpu
  if(gpu){
-  try{gpu.draw({w:width,h:height,walk:v===2,x,z,yaw,pitch,zoom:zoom*.76,walkZoom,W,D,lookX,lookZ})}
+  try{gpu.draw({w:width,h:height,walk:v===2,x,z,yaw,pitch,walkZoom,lookX,lookZ})}
   catch{gpu.dispose();gpu=null;sceneKey=null;dirty=true;drawFlat()}
  }else{
   const scale=Math.min(1,Math.sqrt(360000/(width*height)))
@@ -222,7 +272,7 @@ $('zoomIn').onclick=()=>zoomBy(1.25)
 $('zoomOut').onclick=()=>zoomBy(.8)
 $('recenter').onclick=()=>{
  if(v===2)walk(zone)
- else{pitch=gymFocus(zone)?.75:1.04;yaw=gymFocus(zone)?-.54:.03;overview()}
+ else overview()
 }
 $('switchMode').onclick=()=>v===2?overview():walk(zone)
 $('cameraRoom').onchange=e=>{
@@ -287,39 +337,50 @@ async function loadView(){
 }
 $('planNumber').textContent=planNumber
 $('notePlan').textContent=planNote
-const area=zones.reduce((sum,z)=>sum+Number(z.area.replace(',','.')),0)
-$('description').textContent=zones.length+' Räume · '+area.toFixed(2).replace('.',',')+' m² laut Flächenangaben. Wandlängen, Öffnungen und Möbel sind aus der Vorlage geschätzt. Die Achsen beginnen oben links am äußeren Planrand.'
+if(outside)$('north').innerHTML+=option(4,'Luftbild · '+Math.round(outside.north)+'°')
+$('rooms').innerHTML=roomButtons()
+const indoor=zones.filter(r=>!r.outdoor)
+const area=indoor.reduce((sum,z)=>sum+Number(z.area.replace(',','.')),0)
+$('description').textContent=indoor.length+' Innenräume · '+area.toFixed(2).replace('.',',')+' m² laut Vorlage. Ein gemeinsamer Maßstab gilt für Plan, Möbel und 3D. Aus Bildern abgeleitete Maße sind Näherungen. Die Koordinaten beginnen an der linken oberen Hausecke.'
 const choices=zones.map((r,i)=>option(i,r.name)).join('')
 $('level').innerHTML=option(-1,'Ganze Wohnung')+choices
 $('cameraRoom').innerHTML=$('level').innerHTML
 $('move').innerHTML=option(-1,'Außerhalb')+choices
-$('level').onchange=e=>{const n=+e.target.value;if(v===2)walk(n);else focus(n)}
-$('all').onclick=()=>focus(-1)
+$('level').onchange=e=>selectRoom(+e.target.value)
+$('all').onclick=()=>selectRoom(-1)
 $('plan').onclick=()=>{v=1;three=false;measuring=false;mark=[];refresh()}
-$('space').onclick=overview
-$('high').onchange=()=>{if(v===2)refresh();else overview()}
+$('space').onclick=()=>overview()
+$('high').onchange=()=>{if(v===2)refresh();else overview(three)}
 $('active').onchange=e=>{selected=+e.target.value;refresh()}
 $('add').onclick=$('plus').onclick=()=>pick()
 $('replace').onclick=()=>pick(true)
 $('close').onclick=()=>$('picker').close()
 $('search').oninput=catalogList
-$('catalog').onclick=e=>{const fav=e.target.closest('[data-fav]');if(fav){useFavorite(+fav.dataset.fav);return}const el=e.target.closest('[data-k]');if(el)choose(+el.dataset.k)}
+$('catalog').onclick=e=>{
+ const destination=e.target.closest('[data-room]')
+ if(destination){focus(+destination.dataset.room);pick();return}
+ const device=e.target.closest('[data-device]')
+ if(device&&gymFocus(zone)){restore(+device.dataset.device);$('picker').close();return}
+ const fav=e.target.closest('[data-fav]');if(fav){useFavorite(+fav.dataset.fav);return}const el=e.target.closest('[data-k]');if(el)choose(+el.dataset.k)}
 $('turn').onclick=()=>change(()=>get().r=(get().r+1)%4)
 $('move').onchange=e=>{const n=+e.target.value;if(n>=0)change(()=>{place(get(),n);zone=n;three=false});else refresh()}
 $('copy').onclick=()=>canAdd()&&change(()=>{const a={...get()};delete a.seed;place(a,Math.max(0,whichRoom(a)));selected=items.push(a)-1})
 $('remove').onclick=()=>change(()=>{get().off=true;selected=-1;$('bin').open=true})
 $('removed').onclick=e=>{
  const el=e.target.closest('[data-restore]');if(!el)return
- change(()=>{selected=+el.dataset.restore;get().off=false;zone=whichRoom(get());three=false})
+ restore(+el.dataset.restore)
 }
 $('undo').onclick=()=>{if(undo.length){applyState(JSON.parse(undo.pop()));selected=-1;save();refresh()}}
-$('reset').onclick=()=>{if(confirm('Möblierung für '+names[profile]+' zurücksetzen?'))change(()=>{applyState(initialPlan(-1));selected=zone=-1})}
+$('reset').onclick=()=>{if(zone<0&&confirm('Einrichtung und Licht der ganzen Wohnung einschließlich Terrasse zurücksetzen?'))change(()=>{applyState(initialPlan(-1));selected=zone=-1})}
 for(const [id,key] of Object.entries({b:'w',t:'d',h:'h',label:'name',color:'color',price:'price',product:'product',cx:'x',cy:'z'})){
  $(id).onchange=e=>{
   const val=e.target.value.trim()
   if(!get()||(!val&&!['price','product'].includes(id))){refresh();return}
   const a={...get(),[key]:id==='label'||id==='color'||id==='product'?val:id==='cx'?leftEdge+px*Number(val):id==='cy'?topEdge+px*Number(val):Number(val)}
-  if(validItems([a])&&validExtra(a))change(()=>items[selected]=a);else{refresh();$('warning').textContent='Eingabe prüfen · positive Maße, gültiger Preis oder vollständige URL.'}
+  if(validItems([a])&&validExtra(a))change(()=>{
+   items[selected]=a
+   if(zone>=0&&(key==='x'||key==='z'))zone=whichRoom(a)
+  });else{refresh();$('warning').textContent='Eingabe prüfen · positive Maße, gültiger Preis oder vollständige URL.'}
  }
 }
 $('export').onclick=()=>{

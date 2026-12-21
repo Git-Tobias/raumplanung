@@ -10,6 +10,73 @@ function shape(device:number,x:number,z:number,y:number,w:number,d:number,h:numb
 }
 const floorChoices:TextureKind[]=['oak','walnut','concrete']
 const floorTones=[0xe3c39b,0x966347,0xc0c1ba]
+// Fixed roof fabric is independent of removable furniture. The outline includes
+// a single triangular corner and the step in the gravel bed visible in both photos.
+function roofTerrace(out:Shape[],t:Terrace,high:boolean){
+ const steel=0x344348,cap=0x657376,stone=0xafb3b0
+ function box(x:number,z:number,y:number,w:number,d:number,h:number,col:number,kind?:TextureKind,angle=0,axis=-1){
+  out.push(shape(-1,x,z,y,w,d,h,col,angle,axis,kind))
+ }
+ function segment(a:Corner,b:Corner,y:number,depth:number,h:number,color:number){
+  const dx=b[0]-a[0],dz=b[1]-a[1]
+  box((a[0]+b[0])/2,(a[1]+b[1])/2,y,Math.hypot(dx,dz)/px,depth,h,color,undefined,-Math.atan2(dz,dx))
+ }
+ const [cx,cz,cw,cd]=t.corner
+ box(cx+cw/2,cz+cd/2,-13,cw/px,cd/px,18,stone,'gravel',0,8)
+ let seed=2981
+ const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(const [x,z,w,d] of t.gravel){
+  box(x+w/2,z+d/2,-13,w/px,d/px,18,stone,'gravel')
+  for(let i=0;i<w*d/(px*px*1230);i++){
+   const k=rnd()
+   box(x+3+rnd()*(w-6),z+3+rnd()*(d-6),-3.85,3+k*3,2+k*2,1.05,k<.4?0x848988:0xd9d8d1,undefined,rnd()*Math.PI)
+  }
+ }
+ for(const [x,z,w,d] of t.deck){
+  box(x+w/2,z+d/2,-11,w/px,d/px,19,0x684d40)
+  const n=Math.max(1,Math.round(d/px/t.board)),step=d/n
+  for(let j=0;j<n;j++){
+   const Z=z+(j+.5)*step
+   const c=[0xbd8b64,0xc79973,0xb98763,0xc28f68,0xbb8864][j%5]
+   const len=330*px
+   for(let p=x-(j%3)*len/3;p<x+w-.1;p+=len){
+    const l=Math.max(p,x),r=Math.min(p+len,x+w)
+    if(r-l>1)box((r+l)/2,Z,-.81,(r-l)/px-.34,step/px-.42,1.62,c,'oak')
+   }
+  }
+ }
+ for(let i=1;i<t.edge.length;i++){
+  const a=t.edge[i-1],b=t.edge[i]
+  segment(a,b,-7,11,30,steel)
+  segment(a,b,9,13,2.4,cap)
+ }
+ for(let i=1;i<t.rail.length;i++){
+  const a=t.rail[i-1],b=t.rail[i]
+  const length=Math.hypot(b[0]-a[0],b[1]-a[1])/px
+  const n=Math.ceil(length/119),h=high?t.railHeight:32
+  segment(a,b,h-2,5,4,steel)
+  segment(a,b,h+.2,4.7,.6,cap)
+  segment(a,b,10,3,3,steel)
+  for(let j=0;j<=n;j++){
+   if(j===0&&i!==1)continue
+   const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n
+   box(x,z,h/2,4,4,h,steel)
+   box(x,z,1.2,9,9,2.4,cap)
+  }
+  if(high)for(let k=1;k<5;k++)segment(a,b,10+(h-12)*k/5,1.25,1.25,cap)
+ }
+ for(const [x,z,size,h] of t.plants){
+  box(x,z,-3,size*.82,size*.82,3,0x646c5e,undefined,0,2)
+  box(x,z,h*.23,4,4,h*.58,0x615035)
+  for(let j=0;j<8;j++){
+   const a=j*2.4,r=size*px*(j===7?0:.215)
+   const leaf=[0x476953,0x658153,0x345c47,0x74905e][j%4]
+   const y=j===7?h*.76:h*(.33+.038*j)
+   box(x+Math.cos(a)*r,z+Math.sin(a)*r,y,size*.56,size*.46,h*.48,leaf,undefined,a,3)
+  }
+ }
+}
+
 const buildingCache=new Map<string,Shape[]>()
 function building(high:boolean,finish:number,walk:boolean){
  const key=[high,finish,walk].join('/')
@@ -21,6 +88,7 @@ function building(high:boolean,finish:number,walk:boolean){
   out.push(shape(-1,x,z,y,w,d,h,color,0,-1,kind))
  }
  for(const zone of zones){
+  if(zone.outdoor){roofTerrace(out,zone.outdoor,high);continue}
   const kind=zone.finish==='gym'?'rubber':zone.finish==='tile'?'tile':floorChoices[finish]
   const color=kind==='rubber'?0x586365:kind==='tile'?0xc2d6d7:floorTones[finish]??parseInt(zone.color.slice(1),16)
   const [ox,oz]=zone.parts[0]
@@ -41,7 +109,15 @@ function building(high:boolean,finish:number,walk:boolean){
    }
   }
  }
- if(walk)block((leftEdge+rightEdge)/2,(topEdge+bottomEdge)/2,H+3,W,D,6,white)
+ if(walk){
+  // The roof stops at the recessed living-room façade.
+  const entrance=outside?.deck[1]
+  if(entrance){
+   const [,front]=entrance,step=entrance[0]+entrance[2]
+   block((leftEdge+rightEdge)/2,(topEdge+front)/2,H+3,W,(front-topEdge)/px,6,white)
+   block((step+rightEdge)/2,(front+bottomEdge)/2,H+3,(rightEdge-step)/px,(bottomEdge-front)/px,6,white)
+  }else block((leftEdge+rightEdge)/2,(topEdge+bottomEdge)/2,H+3,W,D,6,white)
+ }
  const height=high?H:44
  for(const [x,z,w,d] of walls){
   const u=x+w/2,v=z+d/2
@@ -85,7 +161,9 @@ function building(high:boolean,finish:number,walk:boolean){
    const ang=Math.atan2(open?v:dz,open?u:dx)
    out.push(shape(-1,x+px*(Math.cos(ang)*l-Math.sin(ang)*t),z+px*(Math.sin(ang)*l+Math.cos(ang)*t),y,b,d,h,c,-ang,-1,kind))
   }
-  trim(false,width/2,0,.25,width,21,.5,0xc6ac86,'oak')
+  const patio=!!outside&&inside(x+dx/2,z+20,outside.deck)
+  trim(false,width/2,0,.25,width,patio?38:21,.5,patio?0xa9bbc0:0xc6ac86,patio?undefined:'oak')
+  if(patio)trim(false,width/2,-10,.6,width,1,.4,0x506365)
   if(high){
    trim(false,width/2,0,(H+doorH)/2,width,12,H-doorH,wall)
    trim(false,width/2,0,doorH+2,width+10,16,6,white)
@@ -94,9 +172,13 @@ function building(high:boolean,finish:number,walk:boolean){
    trim(false,pos,0,doorH/2,3.8,13,doorH,edge)
    for(const q of [-1,1])trim(false,pos,q*7,doorH/2,7,2.1,doorH,white)
   }
-  trim(true,leaf/2,0,doorH/2+.5,leaf-2,4,doorH-1,0xc59865,'oak')
+  if(patio&&high){
+   for(const l of [4,leaf-4])trim(true,l,0,doorH/2,7,5,doorH,white)
+   for(const y of [6,doorH-4])trim(true,leaf/2,0,y,leaf-8,5,8,white)
+   trim(true,leaf/2,0,doorH/2,leaf-14,1.7,doorH-16,0xb7dbe6,'glass')
+  }else trim(true,leaf/2,0,doorH/2+.5,leaf-2,4,doorH-1,0xc59865,'oak')
   for(const q of [-1,1]){
-   trim(true,leaf/2,q*2.15,doorH*.52,leaf-14,.5,doorH*.83,0xd4ae7e,'oak')
+   if(!patio||!high)trim(true,leaf/2,q*2.15,doorH*.52,leaf-14,.5,doorH*.83,0xd4ae7e,'oak')
    trim(true,leaf-10,q*2.9,doorH*.51,4,1.8,9,0x626e74)
    trim(true,leaf-10,q*5,doorH*.52,2,5,2,brass)
    trim(true,leaf-15,q*7,doorH*.52,12,2,2,brass)
@@ -147,6 +229,31 @@ function furniture(out:Shape[],a:Furn,index:number){
   }
  }
  switch(kind){
+  case 'patioTable':{
+   for(const q of [-1,1]){
+    for(const p of [-1,1]){
+     b(q*.434,.462,p*.412,.037,.91,.068,ink)
+     b(q*.434,.016,p*.412,.041,.032,.075,0x1d282c)
+    }
+    b(q*.434,.898,0,.042,.084,.922,ink)
+    b(0,.898,q*.413,.966,.083,.061,ink)
+   }
+   for(let j=0;j<8;j++)b(0,.969,(j-3.5)/8,1,.062,.117,j%2?color:tint(color,.94),'oak')
+   break
+  }
+  case 'patioChair':{
+   for(const q of [-1,1]){
+    for(const p of [-1,1])b(q*.419,.326,p*.379,.058,.64,.059,ink)
+    b(q*.419,.641,0,.075,.037,.85,wood,'oak')
+    b(q*.419,.739,-.419,.06,.52,.06,ink,undefined,-.1)
+    b(q*.419,.45,0,.048,.045,.85,ink)
+   }
+   b(0,.486,0,.8,.087,.838,color,'fabric')
+   b(0,.763,-.401,.8,.452,.077,color,'fabric',-1,-.1)
+   for(let j=0;j<4;j++)b(0,.617+j*.103,-.336-j*.016,.78,.014,.025,dark)
+   b(0,.976,-.451,.89,.036,.048,ink)
+   break
+  }
   case 'bed':{
    feet(.13)
    b(0,.29,0,.99,.34,.985,dark,'fabric')

@@ -7,6 +7,13 @@
 - index.html ist der einzige Einstieg, wohnung.html leitet weiter. Generierte Datei nie von Hand bearbeiten. Bestehende Änderungen respektieren, jeweils nur betroffene Dateien ändern und Vorhandenes wiederverwenden.
 - Entwürfe bleiben im Browser ohne Profilwahl. Alte Speicherstände, Varianten, Rückgängig, Kopierlinks, Rundgang und Offline-Ansicht erhalten. Nur ausdrücklich geteilte Entwürfe synchronisieren.
 
+## Maßstab und Raumfunktionen
+
+- Maßstabstreue ist verbindlich für Grundriss, Außenflächen, sämtliche Möbel, Geräte und spätere Ergänzungen. Ein gemeinsamer Umrechnungsfaktor für beide Planachsen. Katalogmaße, Messwerkzeug, Fangraster und physische Abstände in Zentimetern, 3D in Metern. In allen Ansichten dieselbe Drehmitte und Stellfläche verwenden. Keine optische Größenkorrektur zugunsten einer schöneren Darstellung. Maßstab im Druck mit einer Kontrollstrecke prüfen.
+- Bestätigte Maße und Herstellerdaten übernehmen. Schätzungen aus der Vorlage oder aus Fotos klar kennzeichnen. Bei einem neuen Grundriss zuerst Referenzmaße und Ausrichtung prüfen, Maßstab einmal in plan.ts festlegen und mit unabhängigen Strecken oder Flächen kontrollieren. Widersprüche offenlegen. Ein maßstäbliches Modell ersetzt kein Aufmaß.
+- In Wohnung 08 bleibt die schmale Wand zwischen Wohnraum und Flur bis zum großen Durchgang durchgehend geschlossen. Die Wohnzimmertür öffnet zur Dachterrasse im 1. OG. Schotter und Pflanzengruppen gehören zur Darstellung, die Stellfläche endet am Schotter. Die braune Fläche dahinter liegt außerhalb. Die aus zwei nordorientierten Luftbildern geschätzten Außenmaße nur bei neuen Angaben präzisieren.
+- Die Gesamtansicht zeigt die Raumwahl und wohnungsweite Funktionen. Raumvorschläge, Kosten, Objektauswahl und Leerräumen beziehen sich auf den gewählten Raum. RowErg, Geräte hinzufügen und Aufstellungen nur bei ausgewähltem Sportzimmer. Das Leerräumen nach Bestätigung als einen rückgängig machbaren Schritt ausführen. Zuordnung nach Objektmitte. Feste Bauteile, Bepflanzung auf dem Schotter und andere Räume bleiben unverändert.
+
 ## Qualitätsmaßstab
 
 - Für jede neue und überarbeitete Einrichtung sowie Architektur gilt die Detailtiefe der Sportgeräte in room.ts. Bei Links die konkrete Variante und Abmessungen an der Quelle prüfen, bei Bildern mehrere Ansichten auswerten. Bestätigte Maße haben Vorrang. Unklare entscheidende Maße erfragen, andere Annahmen und Maßquellen in den Projektdaten dokumentieren und kenntlich machen. Keine scheinpräzisen Herstellerangaben.

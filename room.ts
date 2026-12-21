@@ -1,9 +1,9 @@
 // Eingabe und alte Speicherstände in cm. Szenengraph in Metern, Y nach oben.
 type Item = {name:string,x:number,z:number,r:number,w:number,d:number,off:boolean,info:string}
 type Bounds = [number,number,number,number]
-type TextureKind = "oak"|"walnut"|"rubber"|"fabric"|"tile"|"concrete"|"glass"
+type TextureKind = "gravel"|"oak"|"walnut"|"rubber"|"fabric"|"tile"|"concrete"|"glass"
 type Surface = {mapKind?:TextureKind,color:number,metalness:number,roughness:number}
-// -1 box, 0..2 axial cylinders, 3 ellipsoid, 4/5 rings (Z/X), 6 tube, 7 arch.
+// -1 box, 0..2 axial cylinders, 3 ellipsoid, 4/5 rings (Z/X), 6 tube, 7 arch, 8 triangular roof corner.
 type Shape = {device:number,axis:number,x:number,y:number,z:number,angle:number,roll:number,tilt:number,w:number,h:number,d:number,surface:Surface}
 type Room = {W:number,D:number,H:number,A:Item[],rowing:boolean}
 function bounds(a:Item,w=a.w,d=a.d,dx=0,dz=0):Bounds{

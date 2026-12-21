@@ -17,7 +17,12 @@ function appendSolid(s){
  const ring=s.axis===4||s.axis===5||s.axis===7
  const first=triangles.length
  origin={x,y,z,r:-s.angle*2/pi,roll:s.roll,tilt:s.axis===2?pi/2:s.tilt,ring}
- if(s.axis>=3)curvedPart(s)
+ if(s.axis===8){
+  const a=s.w*50,b=s.d*50,t=s.h*50
+  const [A,B,C,D,E,F]=[-t,t].flatMap(k=>[pt(-a,y+k,-b),pt(a,y+k,-b),pt(a,y+k,b)])
+  const c=s.surface.color
+  quad(A,B,C,A,c);quad(D,E,F,D,c);quad(A,B,E,D,c);quad(B,C,F,E,c);quad(A,C,F,D,c)
+ }else if(s.axis>=3)curvedPart(s)
  else if(s.axis<0)B(0,y,0,s.w*100,s.h*100,s.d*100,s.surface.color)
  else wheel(0,y,0,s.w*50,s.h*100,s.surface.color,s.axis,s.d*50)
  const radius=50*(ring?s.w+s.h:Math.hypot(s.w,s.h,s.d))
@@ -75,8 +80,13 @@ if(frameBuffer?.w!==w||frameBuffer.h!==h){
 }
 const {g,pixels,depth}=frameBuffer
 depth.fill(0)
-let cy=C(yaw),sy=S(yaw),sp=S(pitch),cp=C(pitch),f=v==2?h*.74*walkZoom:min(w,h)*2.88*zoom,R=v==2?0:max(W,D)*5.1,ox=v==2?x:lookX,oy=v==2?162:90,oz=v==2?z:lookZ
+let cy=C(yaw),sy=S(yaw),sp=S(pitch),cp=C(pitch),f=v==2?h*.74*walkZoom:h*orbitFocal,R=v==2?0:orbitDistance(w/h),ox=v==2?x:lookX,oy=v==2?162:lookY,oz=v==2?z:lookZ
 pixels.fill(0xffedf1ee)
+if(v===2&&outside)for(let row=0;row<h;row++){
+ const sky=Math.min(1,Math.max(0,.5+((row-h/2)/f+pitch)*.8))
+ const color=0xff000000|((231+sky*16)<<16)|((204+sky*40)<<8)|(159+sky*83)
+ pixels.fill(color,row*w,(row+1)*w)
+}
 // Reuse camera and near-plane clipping buffers across all faces.
 const fx=w/(2*f),fy=h/(2*f),rx=hypot(1,fx),ry=hypot(1,fy)
 const eyeX=ox+R*sy*cp,eyeY=oy+R*sp,eyeZ=oz+R*cy*cp

@@ -14,8 +14,8 @@ label{display:grid;gap:4px}input,select{width:100%;font-size:15px}.row>*{flex:1}
 header small{color:#b6e4cc}#walk[aria-pressed=true]{background:#193938;color:white}
 #live{color:#146a54;font-size:12px;text-align:center}#panel{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
 #pad{position:absolute;bottom:15px;left:15px;display:grid;grid-template-columns:repeat(3,46px);gap:4px}#pad button{touch-action:none;user-select:none}#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}
-#stage button{position:relative}#printhead{display:none}#pickerTitle{white-space:nowrap}#swatches button{margin:3px}
-#profilesEdit input{width:45%}details{border-top:1px solid #e4ebe6;margin-top:8px}dialog button{margin:4px 0}
+#stage button{position:relative}#printhead{display:none}#pickerTitle{line-height:1.25}#swatches button{margin:3px}
+details{border-top:1px solid #e4ebe6;margin-top:8px}dialog button{margin:4px 0}
 @media(max-width:820px){header{gap:4px}header button,.tools button{padding:7px;font-size:14px;min-height:40px}#level{flex:auto;min-width:120px}.tools{justify-content:flex-start}#stage{height:clamp(305px,52svh,620px)}.logo{font-size:14px}.logo small{display:none}}
 @page{size:A4 portrait;margin:8mm}
 @media print{body,main,article,#stage{background:white;margin:0;padding:0;display:block;height:auto;min-height:0;border:none;overflow:visible}
@@ -44,6 +44,30 @@ html.roomOpen,html.roomOpen body{overflow:hidden;overscroll-behavior:none}
 @media(max-width:370px){#cameraBar button{padding:5px 7px;font-size:13px}#cameraBar{gap:4px}#cameraBar select{padding:4px}}
 }
 @media print{#cameraBar,#zoomBar{display:none!important}}
+#rooms,.destinations{display:grid;gap:4px;margin:6px 0 12px}
+#rooms button,#catalog .destinations button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:7px 10px}
+#catalog .destinations button::before{display:none}
+#rooms button:hover,.destinations button:hover{background:#edf5f0}
+#rooms small,.destinations small{font-variant-numeric:tabular-nums;white-space:nowrap}
+#roomInfo{font-size:.9rem;margin-bottom:12px}
+#panel:not([hidden]):has(#erg[hidden]){grid-template-columns:1fr}
+#clearRoom{width:100%;margin:8px 0 3px}
+#cost{font-size:.94rem;margin:5px 0}
+#catalog h3{margin:8px 0 2px;font-size:1rem}
+#picker .row{flex-wrap:nowrap}
+#pickerTitle{flex:1}
+#close{flex:0 0 auto}
+@media screen and (max-width:820px){
+ #stage[data-camera=no]{height:min(calc((100vw - 16px)*var(--frame-ratio,1.45)),61svh);min-height:228px}
+ #rooms{grid-template-columns:1fr 1fr}
+ #rooms button{flex-direction:column;align-items:flex-start;gap:0}
+ .tools{display:grid;grid-template-columns:1.08fr 1fr 1.57fr minmax(42px,.55fr)}
+ #level{grid-column:span 2;max-width:none;min-width:0}
+ #plus{grid-area:2/3;padding-inline:3px}
+ #undo{grid-area:2/4}
+}
+@media(max-width:390px){.tools button{padding-inline:5px;font-size:13px}#level{padding-inline:4px}}
+@media print{#printhead h2,#printhead p{margin:0 0 2mm}#map{margin:4mm auto}}
 </style>
 <header><strong class=logo>Wohnung <small id=planNumber></small></strong><div><button id=variants>Entwürfe</button> <button id=share>Teilen</button></div></header>
 <main><article>
@@ -54,9 +78,9 @@ html.roomOpen,html.roomOpen body{overflow:hidden;overscroll-behavior:none}
 <div id=pad hidden><button data-key=w aria-label="Vorwärts">↑</button><button data-key=a aria-label="Links">←</button><button data-key=s aria-label="Rückwärts">↓</button><button data-key=d aria-label="Rechts">→</button></div></div>
 <div id=live></div><p class=tip id=tip></p><div id=saved role=status></div>
 </article><aside>
-<h2 id=zone>Wohnung</h2>
-<div id=panel><button id=erg class=primary>RowErg aufbauen</button><button id=layout>Geräte stellen</button></div><div class=row><button id=add class=primary>Möbel hinzufügen</button><button id=all>Übersicht</button></div>
-<select id=active aria-label="Möbelstück auswählen"></select>
+<h2 id=zone>Wohnung</h2><p id=roomInfo hidden></p><nav id=rooms aria-label="Räume und Außenflächen"></nav>
+<div id=panel hidden><button id=erg class=primary>RowErg aufbauen</button><button id=layout>Geräte stellen</button></div><div class=row><button id=add class=primary>Möbel hinzufügen</button><button id=all>Ganze Wohnung</button></div>
+<select id=active aria-label="Objekt auswählen"></select>
 <div id=editor hidden>
 <label>Name<input id=label maxlength=60></label>
 <div class=grid><label>Breite · cm<input type=number id=b min=1 max=1200></label><label>Tiefe · cm<input type=number id=t min=1 max=1200></label><label>Höhe · cm<input type=number id=h min=1 max=1200></label>
@@ -67,23 +91,23 @@ html.roomOpen,html.roomOpen body{overflow:hidden;overscroll-behavior:none}
 <details><summary>Produkt &amp; Preis</summary><label>Preis in € <input type=number min=0 step=.01 id=price></label><label>Produktlink als Notiz<input id=product maxlength=500 type=url placeholder="https://…"></label><button id=bookmark>In meine Möbel speichern</button></details>
 </div>
 <div id=cost></div><p id=warning role=status></p>
-<details id=bin><summary id=count>Entfernte Möbel</summary><div id=removed></div></details><hr>
+<button hidden id=clearRoom class=danger>Raum leerräumen</button><details id=bin><summary id=count>Entfernte Möbel</summary><div id=removed></div></details><hr>
 <label class=row style="display:flex"><input id=magnet type=checkbox checked style="flex:none;width:18px">An Wänden und Möbeln einrasten</label>
 <label>Raster beim Ziehen<select id=snap><option value=1>1 cm</option><option value=5>5 cm</option><option value=10>10 cm</option></select></label>
 <p><label style="display:flex"><input style="width:auto;min-height:0" type=checkbox id=high> Volle Wandhöhe in 3D</label></p>
 <details><summary>Tageslicht und Oberflächen</summary><label>Norden im Plan<select id=north><option>oben</option><option>rechts</option><option>unten</option><option>links</option></select></label>
-<label>Uhrzeit · <span id=hourText></span><input type=range id=hour min=6 max=20 value=13></label><label>Boden<select id=finish><option>Eiche</option><option>Nussbaum</option><option>Beton</option><option>Raumfarben</option></select></label>
+<label>Uhrzeit · <span id=hourText></span><input type=range id=hour min=6 max=20 value=13></label><label>Boden im Innenbereich<select id=finish><option>Eiche</option><option>Nussbaum</option><option>Beton</option><option>Raumfarben</option></select></label>
 <p id=lighting>Vereinfachter Sonnenlauf für Mitteleuropa in WebGL. Keine standortgenaue Berechnung.</p></details>
-<details><summary>PDF und Ausdruck</summary><label>Maßstab<select id=paper><option value=60>1 zu 60</option><option value=75>1 zu 75</option><option value=100>1 zu 100</option></select></label><button id=print>Drucken / PDF speichern</button><p>A4 hoch · 100 % · Kopf- und Fußzeilen ausschalten. Kontrollstrecke nachmessen.</p></details>
+<details><summary>PDF und Ausdruck</summary><label>Maßstab<select id=paper><option value=75>1 zu 75</option><option value=100>1 zu 100</option></select></label><button id=print>Drucken / PDF speichern</button><p>A4 hoch · 100 % · Kopf- und Fußzeilen ausschalten. Kontrollstrecke nachmessen.</p></details>
 <details><summary>Plan sichern und teilen</summary>
 <p>Automatisch in diesem Browser gespeichert. Zum Weitergeben „Teilen“ wählen oder eine lokale Datei exportieren.</p>
 <div class=row><button id=export>Exportieren</button><button id=import>Entwurf laden</button></div><input hidden type=file id=file accept=".json">
-<button id=reset style="margin-top:9px">Originalmöblierung wiederherstellen</button></details>
+<button id=reset style="margin-top:9px">Ganze Wohnung zurücksetzen</button></details>
 <details open><summary>Zum Grundriss</summary><p id=description></p><p id=notePlan></p></details>
 </aside></main>
 <dialog id=picker><div class=row><h2 id=pickerTitle>Möbel</h2><button id=close>Schließen</button></div><input type=search placeholder="Möbel suchen …" id=search aria-label="Möbel suchen"><div id=catalog></div></dialog>
 <dialog id=variantsBox><h2>Meine Entwürfe</h2><div id=versions></div><button id=duplicate class=primary>Als neuen Entwurf kopieren</button><form method=dialog><button>Schließen</button></form></dialog>
-<dialog id=layouts><h2>Sportzimmer</h2><p>Nur die Aufstellung der Geräte wird ersetzt.</p><div id=presets><button>Beide Bikes</button> <button>Rudern</button> <button>Geräte entfernen</button></div><form method=dialog><button>Abbrechen</button></form></dialog>
+<dialog id=layouts><h2>Sportzimmer</h2><p>Ändert die Aufstellung im Sportzimmer. Geräte in anderen Räumen und übrige Möbel bleiben erhalten.</p><div id=presets><button>Beide Bikes</button> <button>Rudern</button> <button>Geräte entfernen</button></div><form method=dialog><button>Abbrechen</button></form></dialog>
 <dialog id=sharing><h2>Plan teilen</h2><p>Eine Kopie öffnet sich beim Empfänger als eigener Entwurf. Spätere Änderungen bleiben getrennt. Der Link enthält den Plan einschließlich Produktdaten.</p><button class=primary id=snapshot>Link für eine Kopie</button><div id=shareCopy hidden><input readonly id=copyUrl aria-label="Kopierlink"><button id=copySnapshot>Link kopieren</button> <button id=sendSnapshot hidden>Versenden</button></div><hr><h3>Gemeinsam bearbeiten</h3><p>Veröffentlicht diesen Entwurf mit Möbelpositionen, Produktdaten und Licht bei JSONBlob. Jeder mit dem Link kann den Stand lesen, verändern oder löschen. Keine persönlichen Daten eintragen. Der Dienst kann Einträge entfernen. Eine lokale Kopie bleibt erhalten.</p><button id=publish class=primary>Online-Plan erstellen</button><div id=connected hidden><input readonly id=url aria-label="Gemeinsamer Link"><button id=copyLink>Link kopieren</button> <button id=disconnect>Nur lokal weiterplanen</button></div><p id=connection></p><form method=dialog><button>Schließen</button></form></dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
 <script>

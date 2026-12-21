@@ -14,6 +14,126 @@ return vm.runInNewContext(program+';\n'+test,env)
 async function test(){
 assert.doesNotMatch(html,/structureFields|morePart|rotatePart|dropPart|Bauteil wählen/)
 run(`
+const browse=(u,b)=>free((u-leftEdge)/px,(b-topEdge)/px)
+const patio=zones.findIndex(r=>r.outdoor)
+assert(patio>=0)
+assert.equal(zones.length,7)
+assert.equal(area.toFixed(2),'76.74')
+assert.equal(deckArea.toFixed(1),'43.4')
+assert.equal(northDegrees(automaticNorth),83.8)
+assert(orientationSvg().includes('1 m'))
+mark=[[350,1010],[350+100*px,1010]]
+assert(overlays().includes('ca. 100 cm'))
+mark=[]
+for(let b=513;b<=546;b++){
+ assert(inside(503,b,walls)&&!browse(503,b),'lückenlose Wand am Flur')
+ assert.equal(zoneAt(503,b),-1)
+}
+assert(browse(503,595),'großer Durchgang bleibt offen')
+for(let b=815;b<=1030;b++)assert(browse(383,b),'Wohnzimmer bis Deck bei '+b)
+assert(!browse(475,deckFront)&&!browse(475,deckFront+40))
+assert.equal(zoneAt(477,deckFront+12),-1)
+assert(!withinPlan([deckLeft-12,1120,48,54]))
+assert(withinPlan([220,920,95,120]))
+assert(!withinPlan([435,920,95,120]))
+for(const high of [false,true]){
+ const parts=building(high,0,high)
+ const crossing=(u,v)=>parts.filter(s=>Math.abs(s.x-(u-leftEdge)/px/100)<s.w/2&&Math.abs(s.z-(v-topEdge)/px/100)<s.d/2)
+ assert(crossing(503,531).some(s=>s.h>=(high?2.89:.43)))
+ assert(crossing(380,920).some(s=>s.surface.mapKind==='oak'&&s.y<0))
+ assert(!crossing(380,920).some(s=>s.y>H/100))
+ assert(crossing(700,1320).some(s=>s.surface.mapKind==='gravel'))
+ assert(parts.some(s=>s.axis===8))
+}
+const legacy=JSON.parse(state())
+delete legacy.orientationVersion
+legacy.items=legacy.items.filter(o=>!o.seed)
+legacy.light=[0,12,2]
+const revised=draft(legacy)
+assert.equal(revised.light[0],automaticNorth)
+assert.equal(revised.items.length,legacy.items.length+7)
+assert.equal(draft(revised).items.length,revised.items.length)
+revised.light[0]=0
+assert.equal(draft(revised).light[0],0,'explizite Wahl des Nordpfeils merken')
+const original=state()
+assert($('clearRoom').hidden&&$('panel').hidden&&$('erg').hidden)
+assert(!$('rooms').hidden&&!$('reset').hidden)
+assert.equal(($('rooms').innerHTML.match(/data-room=/g)||[]).length,zones.length)
+$('clearRoom').onclick();$('erg').onclick();$('presets').children[2].onclick()
+assert.equal(state(),original)
+for(const [i,a] of items.entries())if(!a.off){
+ selected=i
+ assert.equal(warnings(),'',a.name+' im Grundentwurf')
+}
+for(const [i,r] of zones.entries()){
+ focus(i)
+ assert.equal($('panel').hidden,!gymFocus(i))
+ assert.equal($('erg').hidden,!gymFocus(i))
+ assert(!$('clearRoom').hidden&&!$('clearRoom').disabled&&$('reset').hidden)
+ assert(!map.innerHTML.includes('NaN'))
+ if(!gymFocus(i)){
+  $('erg').onclick();$('presets').children[1].onclick()
+  assert.equal(state(),original)
+ }
+ const active=roomItems(),other=()=>JSON.stringify(items.filter(o=>!belongsHere(o)))
+ const unchanged=other()
+ assert(active.length>0)
+ if(i===patio){
+  assert.equal(active.length,7)
+  const table=active.find(o=>o.k===38),shapes=[]
+  furniture(shapes,table,0)
+  assert(Math.abs(footprint(table)[3]/px-180)<1e-6)
+  assert(shapes.some(s=>s.w===1.8&&Math.abs(s.angle+Math.PI/2)<1e-6))
+ }
+ globalThis.confirm=()=>false
+ $('clearRoom').onclick()
+ assert.equal(state(),original)
+ globalThis.confirm=()=>true
+ $('clearRoom').onclick()
+ assert.equal(roomItems().length,0)
+ assert.equal(unchanged,other())
+ assert($('clearRoom').disabled&&$('erg').hidden&&!$('undo').disabled)
+ assert.equal(equipmentList('').includes('data-device'),gymFocus(i))
+ assert.equal(undo.length,1)
+ if(i===patio){
+  assert(map.innerHTML.includes('stoneBed'))
+  const saved=draft(JSON.parse(state()))
+  assert.equal(saved.items.filter(a=>a.seed&&!a.off).length,0)
+ }
+ $('undo').onclick()
+ assert.equal(state(),original)
+}
+focus(gymZone)
+for(const i of [0,1]){
+ $('presets').children[i].onclick()
+ assert(gymIssues().endsWith('Geräteflächen frei'),gymIssues())
+ $('undo').onclick()
+}
+$('clearRoom').onclick()
+focus(0);assert(!canRestore(erg()))
+focus(-1);assert(!canRestore(erg()))
+focus(gymZone);restore(items.indexOf(erg()));assert(rowerHere())
+$('undo').onclick();$('undo').onclick()
+assert.equal(state(),original)
+focus(patio);choose(39)
+assert.equal(whichRoom(get()),patio)
+assert(withinPlan(footprint(get())))
+$('undo').onclick();assert.equal(state(),original)
+for(const i of [-1,patio,gymZone]){
+ focus(i);overview()
+ for(const aspect of [360/740,390/844,1,16/9]){
+  const radius=orbitDistance(aspect)
+  let extent=0
+  for(const [near,width,height] of frameCorners){
+   assert(radius>near)
+   extent=Math.max(extent,2*orbitFocal*Math.max(width/aspect,height)/(radius-near))
+  }
+  assert(extent>.9&&extent<.95,'Startzoom bei '+aspect)
+ }
+}
+`)
+db.clear()
+run(`
 assert.equal(doors.length,5)
 assert.equal(doorAreas.length,5)
 assert(!doors.some(([x,z])=>x===1013&&z===575))
@@ -68,10 +188,10 @@ for(let k=0;k<catalog.length;k++)for(let r=0;r<4;r++){
 }
 const print={}
 window.print=()=>{}
-$('paper').value=60
+$('paper').value=75
 map.style.setProperty=(key,val)=>print[key]=parseFloat(val)
 $('print').onclick()
-assert(Math.abs(print['--paperWidth']-9320/px/60)<1e-6)
+assert(Math.abs(print['--paperWidth']-(viewRight-viewLeft+40)*10/px/75)<1e-6)
 assert(print['--paperWidth']<194&&print['--paperHeight']<240)
 window.onafterprint()
 `)
@@ -113,14 +233,14 @@ for(let n=0;n<queue.length;n++){
  }
 }
 for(const [i,[u,b]] of targets.entries())assert(queue.some(([a,c])=>Math.abs(a-144-u*px)<5&&Math.abs(c-121-b*px)<5),'Raum '+i+' nicht erreichbar')
-$('plan').onclick();$('ruler').onclick();mark=[[0,0],[82.5,0]];assert(overlays().includes('100,0 cm'))
+$('plan').onclick();$('ruler').onclick();mark=[[0,0],[100*px,0]];assert(overlays().includes('100,0 cm'))
 $('plan').onclick();focus(4);choose(9);assert.equal(whichRoom(get()),4)
 $('turn').onclick();assert.equal(get().r,1)
 $('move').onchange({target:{value:'0'}});assert.equal(whichRoom(get()),0)
 $('remove').onclick();assert(items.at(-1).off)
 $('removed').onclick({target:{closest:()=>({dataset:{restore:String(items.length-1)}})}});assert(!get().off)
 $('undo').onclick();assert(items.at(-1).off)
-duplicate('Test',JSON.parse(state()));$('erg').onclick();assert(!erg().assembled)
+duplicate('Test',JSON.parse(state()));$('erg').onclick();assert(erg().assembled);focus(gymZone);$('erg').onclick();assert(!erg().assembled)
 switchProfile(0,0);assert(erg().assembled)
 for(let k=0;k<catalog.length;k++)choose(k)
 assert(checkPlan(JSON.parse(state())))
@@ -144,7 +264,7 @@ class Mock{
   this.color=this.repeat=this.position=this.rotation=this.scale=this.target=this
   this.shadowMap={};this.shadow={camera:this,mapSize:this,dispose:()=>{}}
  }
- setColorAt(){} setHex(){return this} setRGB(){} set(){return this} copy(){return this} add(){return this} sub(){return this}
+ setAttribute(){} computeVertexNormals(){} setColorAt(){} setHex(){return this} setRGB(){} set(){return this} copy(){return this} add(){return this} sub(){return this}
  addScaledVector(){return this} rotateX(){} rotateZ(){} updateMatrix(){} setMatrixAt(){}
  computeBoundingSphere(){} updateProjectionMatrix(){} remove(){} lookAt(){} setSize(){}
  fromEquirectangular(){return this} render(){renders++} dispose(){released++}
@@ -155,6 +275,6 @@ gpu=createView(mock,Mock,$('gl'));overview();assert(gpu&&renders)
 const allocatedBefore=allocated;drawFlat();assert.equal(allocatedBefore,allocated);overview();assert.equal(allocatedBefore,allocated)
 walk(1);assert(gpu);gpu.dispose();assert(released>5)
 `)
-console.log('OK · Türkorrektur, Planwechsel, 38 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
+console.log('OK · Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 40 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

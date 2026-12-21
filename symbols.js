@@ -40,11 +40,77 @@ function doorSvg([x,z,dx,dz,u,v]){
   rectSvg(3,-1.7,L-6,1,'#ffdea6')+rectSvg(L-10,-5,2.4,10,'#866230',1)+
   '<circle cx="0" cy="0" r="2.9" fill="#243f40"/></g></g>'
 }
+function terraceSvg(t){
+ // Fixed-size tiles are reused by the SVG renderer at any zoom.
+ let chip=''
+ for(let i=0;i<78;i++){
+  const x=(i*35.7)%54,y=(i*i*4.3+i*8.6)%54
+  const shade=['#bec1bb','#919a99','#e7e4dc','#aab0ad','#d5d6cd'][i%5]
+  chip+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+(1+i%3*.55)+'" ry="'+(.75+i%2*.66)+'" fill="'+shade+'" transform="rotate('+(i*43)+' '+x+' '+y+')"/>'
+ }
+ let html='<defs><pattern id="stoneBed" patternUnits="userSpaceOnUse" width="54" height="54">'+rectSvg(0,0,54,54,'#caccc7')+chip+'</pattern></defs>'
+ for(const r of t.gravel)html+=rectSvg(...r,'url(#stoneBed)')
+ const [cx,cz,cw,cd]=t.corner
+ html+='<polygon points="'+[[cx,cz],[cx+cw,cz],[cx+cw,cz+cd]].join(' ')+'" fill="url(#stoneBed)"/>'
+ for(const [x,z,w,d] of t.deck){
+  html+=rectSvg(x,z,w,d,'#866149')
+  const rows=Math.max(1,Math.round(d/px/t.board)),step=d/rows,len=330*px
+  for(let i=0;i<rows;i++){
+   const Y=z+i*step
+   const c=['#c79570','#d1a283','#c59473','#d2a27c','#c89c78'][i%5]
+   html+=rectSvg(x,Y+.4,w,step-.8,c)
+   html+=rectSvg(x,Y+.4,w,.7,'#fff5dc70')
+   for(let p=x-(i%3)*len/3;p<x+w-.1;p+=len){
+    const l=Math.max(p,x),r=Math.min(p+len,x+w)
+    if(r-l<=1)continue
+    html+=rectSvg(l,Y,.84,step,'#966f55')
+    html+=rectSvg(l+(r-l)*.12,Y+step*.55,(r-l)*.61,.64,'#80492332')
+    for(const a of [l+2.7,r-2.7])html+='<circle cx="'+a+'" cy="'+(Y+step/2)+'" r=".78" fill="#70513e"/>'
+   }
+  }
+ }
+ for(const [line,width,stroke] of [[t.edge,8,'#465457'],[t.edge,4,'#a4aca8'],[t.rail,6,'#293b3e'],[t.rail,2.4,'#708080']]){
+  html+='<polyline points="'+line.join(' ')+'" stroke="'+stroke+'" stroke-width="'+width+'" fill="none" stroke-linejoin="round"/>'
+ }
+ for(let i=1;i<t.rail.length;i++){
+  const [x,z]=t.rail[i-1],[u,v]=t.rail[i],n=Math.ceil(Math.hypot(u-x,v-z)/px/119)
+  for(let j=0;j<=n;j++){
+   const a=x+(u-x)*j/n,b=z+(v-z)*j/n
+   html+=rectSvg(a-4,b-4,8,8,'#284043',1)+rectSvg(a-2,b-2,4,4,'#a3afae',.6)
+  }
+ }
+ for(const [x,z,size] of t.plants){
+  const r=size*px/2
+  html+='<g transform="translate('+x+' '+z+')"><ellipse cx="-5" cy="5" rx="'+r*1.14+'" ry="'+r+'" fill="#24362944"/>'
+  for(let i=0;i<14;i++){
+   const L=r*(i<7?1:.68)
+   html+='<g transform="rotate('+(i*137.5)+')"><ellipse cy="'+(-L*.51)+'" rx="'+L*.37+'" ry="'+L*.62+'" fill="'+['#355848','#648155','#476949','#88a366'][i%4]+'" stroke="#2b483c85" stroke-width=".8"/><path d="M0 0 V-'+L*.91+'" stroke="#d3da917d" stroke-width=".8"/></g>'
+  }
+  html+='</g>'
+ }
+ return html
+}
+function orientationSvg(){
+ if(!outside||zone!==-1)return ''
+ const r=northDegrees($('north').selectedIndex)
+ const [mid,y]=outside.northMark,m=px*100
+ return '<g pointer-events="none" transform="translate('+mid+' '+y+')" text-anchor="middle" fill="#254647">'+
+  '<circle r="33" fill="#fff" stroke="#9cb1a9" stroke-width="1.5"/>'+
+  '<g transform="rotate('+r+')"><path d="M0 -29 L-9 16 L0 10 L9 16 Z" fill="#124b45"/><path d="M0 -29 L0 10 L9 16 Z" fill="#6ba699"/></g>'+
+  '<text x="'+(48*Math.sin(r*pi/180))+'" y="'+(6-48*Math.cos(r*pi/180))+'" font-size="21" font-weight="700">N</text>'+
+  rectSvg(-m/2,69,m,6,'#fff',0,'stroke="#24443f" stroke-width="1.5"')+rectSvg(-m/2,69,m/2,6,'#24443f')+
+  '<text y="99" font-size="18" font-weight="600">1 m</text></g>'
+}
+
 const architectureLayers=new Map()
 function structureSvg(finish){
  if(architectureLayers.has(finish))return architectureLayers.get(finish)
  let html=floorPatterns()
  zones.forEach((zone,i)=>{
+  if(zone.outdoor){
+   html+='<g data-zone="'+i+'">'+terraceSvg(zone.outdoor)+'</g>'
+   return
+  }
   const base=['#efdab9','#bd9075','#d8dad7'][finish]||zone.color
   const material=zone.finish==='living'?(finish<2?'planks':''):zone.finish
   html+='<g data-zone="'+i+'">'+zone.parts.map(p=>rectSvg(...p,base)+(material?rectSvg(...p,'url(#'+material+')'):'')).join('')+'</g>'
@@ -74,12 +140,27 @@ function symbol(a,i){
   patch(x,y,b,h,'url(#softLight)',r)
  }
  if(a.gym===undefined){
-  const round=['plant','lamp','wc','chair'].includes(k)
+  const round=['plant','lamp','wc','chair','patioChair'].includes(k)
   if(!round){
    out+=rectSvg(1.6,2.2,w+1,d+1,'#192e3433',radius)
    cushion(0,0,1,1,dark,k==='table'?3:radius)
   }else patch(0,0,1,1,'transparent')
   switch(k){
+   case 'patioTable':
+    patch(.01,.01,.98,.98,inkColor,2)
+    for(let i=0;i<8;i++){
+     patch(.017,.018+i*.122,.966,.113,i%2?tone:light,1)
+     for(const x of [.065,.921])patch(x,.067+i*.122,.015,.022,inkColor,1)
+    }
+    break
+   case 'patioChair':
+    patch(.086,.045,.838,.933,'#1c35334d',4)
+    patch(.048,.019,.904,.943,inkColor,4)
+    cushion(.122,.196,.756,.719,tone,4)
+    cushion(.065,.023,.87,.188,dark,2)
+    for(const x of [.037,.885])patch(x,.116,.076,.778,wood,1)
+    for(let i=0;i<5;i++)patch(.155,.3+i*.118,.69,.012,light,1)
+    break
    case 'bed':{
     cushion(0,0,1,.083,tone)
     patch(.02,.081,.96,.895,'#e1dbcb')
@@ -225,8 +306,14 @@ function symbol(a,i){
 function legendSvg(){
  let html='<g text-anchor="middle" pointer-events="none" fill="#233f41" stroke="#fffcf2" stroke-linejoin="round" stroke-width="3.6" paint-order="stroke">'
  zones.forEach((r,i)=>{
-  if(gymFocus(i)&&items.some(a=>a.gym!==undefined&&!a.off))return
+  if(zone>=0&&zone!==i)return
+  if(gymFocus(i)&&items.some(a=>a.gym!==undefined&&!a.off&&whichRoom(a)===i))return
   const [x,y]=r.label
+  if(r.outdoor){
+   html+=rectSvg(x-99,y-26,198,58,'#fff8e9df',9,'stroke="none"')
+   html+='<text x="'+x+'" y="'+(y-3)+'" font-size="20" font-weight="650">'+safe(r.name)+'<tspan x="'+x+'" dy="22" font-size="16" font-weight="500">Deck · '+safe(r.area)+' m²</tspan></text>'
+   return
+  }
   const long=r.name.length>=11&&r.parts[0][2]<370
   const size=long?14:18
   html+='<text x="'+x+'" y="'+y+'" font-size="'+size+'" font-weight="650">'+safe(r.name)+'<tspan x="'+x+'" dy="18" font-weight="550" font-size="14">'+safe(r.area)+' m²</tspan></text>'

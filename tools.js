@@ -20,7 +20,7 @@ function initialPlan(i,old){
  if(Array.isArray(p?.[0])&&p[0].length===data.length&&p[0].every((o,j)=>o&&o.name===data[j][0]&&typeof o.off==='boolean'&&[o.x,o.z,o.w,o.d].every(Number.isFinite)&&o.w>0&&o.d>0&&o.w<=1200&&o.d<=1200&&[0,1,2,3].includes(o.r))){
   gym=p[0];gym[4].assembled=gym[4].assembled??(p[4]===1)
  }
- return {planId,items:seedFurniture(gymZone<0?list:list.concat(gym.map(asFurniture))),light:[0,13,0]}
+ return {planId,items:seedFurniture(gymZone<0?list:list.concat(gym.map(asFurniture))),light:[automaticNorth,13,0]}
 }
 function validExtra(o){
  return (o.price==null||Number.isFinite(o.price)&&o.price>=0&&o.price<=1e8)&&
@@ -30,15 +30,20 @@ function validExtra(o){
 function checkPlan(q){
  if(!q||!(q.planId===planId||legacyPlan&&q.planId===undefined)||!validItems(q.items)||!q.items.every(validExtra))return false
  if(gymZone<0?q.items.some(o=>o.gym!==undefined):!data.every((_,j)=>q.items.filter(o=>o.gym===j).length===1))return false
- if(!Array.isArray(q.light)||q.light.length!==3||!q.light.every(Number.isFinite)||![0,1,2,3].includes(q.light[0])||![0,1,2,3].includes(q.light[2])||q.light[1]<6||q.light[1]>20)return false
+ if(!Array.isArray(q.light)||q.light.length!==3||!q.light.every(Number.isFinite)||![0,1,2,3,automaticNorth].includes(q.light[0])||![0,1,2,3].includes(q.light[2])||q.light[1]<6||q.light[1]>20)return false
  return true
 }
 // A snapshot never supplies building geometry. Normalise all inputs before comparison.
-function draft(q){return {planId,items:seedFurniture(q.items.slice()),light:q.light.slice()}}
+function draft(q){
+ const light=q.light.slice()
+ if(!q.orientationVersion&&light[0]===0)light[0]=automaticNorth
+ return {planId,orientationVersion:1,items:seedFurniture(q.items.slice()),light}
+}
 function lightState(){return [$('north').selectedIndex,+$('hour').value,$('finish').selectedIndex]}
 function applyState(q){
- items=draft(q).items
- $('north').selectedIndex=q.light[0];$('hour').value=q.light[1];$('finish').selectedIndex=q.light[2]
+ const current=draft(q)
+ items=current.items
+ $('north').selectedIndex=current.light[0];$('hour').value=q.light[1];$('finish').selectedIndex=q.light[2]
 }
 function duplicate(title,q){
  const id=Date.now(),key=slotKey(id)
@@ -70,13 +75,81 @@ function migrate(){
 }
 function erg(){return items.find(o=>o.gym===4)}
 function gymIssues(){
- if(gymZone<0||!gymFocus(zone)&&get()?.gym===undefined)return ''
+ if(!gymFocus(zone)||!items.some(o=>o.gym!==undefined&&!o.off&&belongsHere(o)))return ''
  const A=gymArray(items)
  const group=collisions({A:A.map((a,i)=>({...a,off:a.off||!gymFocus(whichRoom(items.find(o=>o.gym===i)))})),...gymSize,rowing:erg().assembled},
   ([x,z,w,d])=>covers(zones[gymZone].parts,[gymX+x*px,gymZ+z*px,w*px,d*px]))
  return zones[gymZone].name+' · '+(group.issues.join(', ')||'Geräteflächen frei')
 }
-$('erg').onclick=()=>change(()=>{
+function belongsHere(a){return zone<0||whichRoom(a)===zone}
+function canRestore(a){
+ return a.off&&(a.gym===undefined?belongsHere(a):gymFocus(zone))
+}
+function roomItems(){return items.filter(a=>!a.off&&belongsHere(a))}
+function roomButtons(){
+ return zones.map((r,i)=>'<button data-room="'+i+'"><span>'+safe(r.name)+'</span><small>'+safe(r.area)+' m²</small></button>').join('')
+}
+function selectRoom(n){
+ if(!three){focus(n);return}
+ if(v===2&&n>=0)walk(n)
+ else{zone=n;selected=-1;overview()}
+}
+$('rooms').onclick=e=>{
+ const b=e.target.closest('[data-room]')
+ if(b)selectRoom(+b.dataset.room)
+}
+$('clearRoom').onclick=()=>{
+ if(zone<0)return
+ const active=roomItems()
+ if(!active.length)return
+ const label=zones[zone].name
+ const count=active.length===1?'1 Objekt wird':active.length+' Objekte werden'
+ if(!confirm(label+' leerräumen? '+count+' entfernt. Du kannst die Aktion mit „Rückgängig“ zurücknehmen.'))return
+ change(()=>{
+  for(const a of active)a.off=true
+  selected=-1;mark=[];measuring=false;grab=null
+ })
+}
+function restore(i){
+ const a=items[i]
+ if(!a||!canRestore(a))return
+ change(()=>{
+  if(a.gym!==undefined&&!belongsHere(a))place(a,gymZone)
+  selected=i;a.off=false;zone=whichRoom(a);three=false;measuring=false;mark=[]
+ })
+}
+function rowerHere(){
+ const a=erg()
+ return gymFocus(zone)&&a&&!a.off&&whichRoom(a)===zone
+}
+function equipmentList(q){
+ if(!gymFocus(zone)||replace)return ''
+ return items.map((o,i)=>o.gym!==undefined&&canRestore(o)&&o.name.toLowerCase().includes(q)?
+  '<button data-device="'+i+'"><span>'+safe(o.name)+'<br><small>Gerät zurückstellen · '+o.w+' × '+o.d+' cm</small></span></button>':'').join('')
+}
+function roomControls(){
+ const room=zones[zone],active=roomItems(),whole=zone<0
+ $('rooms').hidden=!whole||!!get()
+ $('all').hidden=whole
+ $('add').hidden=whole
+ $('panel').hidden=!gymFocus(zone)
+ $('erg').hidden=!rowerHere()
+ $('layout').textContent='Geräte stellen'
+ $('plus').textContent=gymFocus(zone)?'+ Möbel & Geräte':'+ Möbel'
+ $('add').textContent=gymFocus(zone)?'Möbel & Geräte':'Möbel hinzufügen'
+ $('clearRoom').hidden=whole
+ $('clearRoom').disabled=!active.length
+ $('clearRoom').textContent=room?.outdoor?'Terrasse leerräumen':'Raum leerräumen'
+ $('reset').hidden=!whole
+ $('roomInfo').hidden=!room?.outdoor
+ $('roomInfo').textContent=room?.outdoor?deckInfo(room.outdoor):''
+ $('cost').textContent=(whole?'Gesamt':room?.outdoor?'Terrasse':'Raum')+' · '+active.reduce((sum,o)=>sum+(o.price||0),0).toLocaleString('de-DE',{style:'currency',currency:'EUR'})
+ const removed=items.filter(canRestore)
+ $('bin').hidden=!removed.length
+ $('count').textContent='Entfernte Objekte ('+removed.length+')'
+ $('removed').innerHTML=items.map((a,i)=>canRestore(a)?'<button data-restore="'+i+'">+ '+safe(a.name)+'</button>':'').join('')
+}
+$('erg').onclick=()=>rowerHere()&&change(()=>{
  const a=erg(),open=!a.assembled
  selected=items.indexOf(a)
  if(open)a.fold=[a.x,a.z,a.w,a.d]
@@ -90,18 +163,26 @@ $('erg').onclick=()=>change(()=>{
  }
  if(!three)zone=whichRoom(a)
 })
-$('layout').onclick=()=>$('layouts').showModal()
+$('layout').onclick=()=>{if(gymFocus(zone))$('layouts').showModal()}
 Array.from($('presets').children).forEach((btn,n)=>btn.onclick=()=>{
- change(()=>{const arr=stock(n);items=items.map(a=>a.gym===undefined?a:asFurniture(arr[a.gym],a.gym));selected=-1;zone=gymZone;three=false;v=1})
+ if(!gymFocus(zone))return
+ change(()=>{
+  const arr=stock(n)
+  items=items.map(a=>{
+   if(a.gym===undefined||!belongsHere(a))return a
+   if(n===2)return {...a,off:true}
+   return {...a,...asFurniture(arr[a.gym],a.gym),name:a.name,fold:undefined}
+  })
+  selected=-1;three=false;v=1;mark=[];measuring=false
+ })
  $('layouts').close()
 })
 function updateControls(){
  const a=get(),isGym=a?.gym!==undefined
  $('erg').textContent=erg()?.assembled?'RowErg zerlegen':'RowErg aufbauen'
- $('panel').hidden=gymZone<0||zone!==gymZone&&!isGym&&zone!==-1
+ roomControls()
  $('replace').hidden=$('copy').hidden=$('bookmark').hidden=isGym
  $('color').disabled=$('h').disabled=isGym
- $('cost').textContent='Gesamt · '+items.reduce((sum,o)=>sum+(o.off?0:o.price||0),0).toLocaleString('de-DE',{style:'currency',currency:'EUR'})
  $('hourText').textContent=$('hour').value+' Uhr'
  $('walk').setAttribute('aria-pressed',String(v===2));$('pad').hidden=v!==2
  $('ruler').setAttribute('aria-pressed',String(measuring))
@@ -124,13 +205,15 @@ $('ruler').onclick=()=>{measuring=!measuring;mark=[];three=false;v=1;refresh()}
 function overlays(){
  let result=''
  const a=erg()
- if(a?.assembled&&!a.off){
+ if(rowerHere()&&a.assembled){
   const [x,z,b,d]=footprint({...a,w:122,d:274})
   result+=rectSvg(x,z,b,d,'#86ddbc33',0,'id="clearance" stroke="#126451" stroke-dasharray="6 4" stroke-width="2"')
  }
  if(mark.length){
   const [[x,y],[u,b]=[x,y]]=mark
-  const label=(Math.hypot(u-x,b-y)/px).toFixed(1).replace('.',',')+' cm'
+  const approximate=outside&&mark.some(([u,v])=>inside(u,v,[outside.bounds])&&(!inside(u,v,roomParts)||inside(u,v,outside.deck)))
+  const cm=Math.hypot(u-x,b-y)/px
+  const label=approximate?'ca. '+Math.round(cm)+' cm':cm.toFixed(1).replace('.',',')+' cm'
   result+='<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+b+'" stroke="#bc3927" stroke-width="3"/>'
   for(const [x,y] of mark)result+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="#bc3927"/>'
   if(mark.length===2){
@@ -140,12 +223,15 @@ function overlays(){
  }
  return '<g pointer-events="none">'+result+'</g>'
 }
-function overview(){
- if(v===2||!three){pitch=gymFocus(zone)?.75:1.04;yaw=gymFocus(zone)?-.54:.03}
+function overview(keepAngle=false){
+ if(!keepAngle){
+  pitch=gymFocus(zone) ? .75 : zones[zone]?.outdoor ? .94 : 1.04
+  yaw=gymFocus(zone) ? -.54 : zones[zone]?.outdoor ? .1 : .03
+ }
  v=1;three=true;mark=[];measuring=false
  const [l,t,w,h]=areaBox()
  lookX=(l+w/2-leftEdge)/px;lookZ=(t+h/2-topEdge)/px
- zoom=1.46*Math.max(W,D)*px/Math.max(w,h)
+ zoom=1;frameRoom(w/px,h/px)
  refresh()
 }
 function walk(n){resetInput();walkZoom=1
@@ -183,7 +269,7 @@ for(const b of $('pad').children){
  b.onpointerdown=e=>{e.stopPropagation();b.setPointerCapture(e.pointerId);keys[b.dataset.key]=1;wake()}
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>delete keys[b.dataset.key]
 }
-for(const id of ['finish','north','hour'])$(id).onchange=()=>{save();if(!three)overview();else refresh()}
+for(const id of ['finish','north','hour'])$(id).onchange=()=>{save();refresh()}
 $('print').onclick=()=>{
  const scale=+$('paper').value
  const old={zone,selected,mark}

@@ -1,14 +1,35 @@
 // Derived bounds keep camera, placement, dimensions and walking on one scale.
 const leftEdge=Math.min(...walls.map(p=>p[0])), topEdge=Math.min(...walls.map(p=>p[1]))
 const rightEdge=Math.max(...walls.map(p=>p[0]+p[2])), bottomEdge=Math.max(...walls.map(p=>p[1]+p[3]))
+const outside=zones.find(z=>z.outdoor)?.outdoor
+const planBounds=walls.concat(zones.flatMap(r=>r.outdoor?[r.outdoor.bounds]:r.parts))
+const viewLeft=Math.min(...planBounds.map(p=>p[0])),viewTop=Math.min(...planBounds.map(p=>p[1]))
+const viewRight=Math.max(...planBounds.map(p=>p[0]+p[2])),viewBottom=Math.max(...planBounds.map(p=>p[1]+p[3]))
+// Retain the old indoor coordinate origin for saved furniture positions.
+const sceneW=(viewRight-leftEdge)/px,sceneD=(viewBottom-topEdge)/px
+const automaticNorth=outside?4:0
+function northDegrees(index:number){return index===4?outside?.north??0:index*90}
+function zoneBounds(r:Zone){return r.outdoor?[r.outdoor.bounds]:r.parts}
+function zoneAt(x:number,z:number){return zones.findIndex(r=>inside(x,z,r.parts))}
+function metric(n:number){return (n/px/100).toFixed(2).replace('.',',')}
+function deckInfo(o:Terrace){
+ const [,,width,depth]=o.deck[0]
+ return 'Deck ca. '+metric(width)+' × '+metric(depth)+' m, dazu der Rücksprung an der Tür. Schotter und Bepflanzung zählen nicht zur Stellfläche.'
+}
+function railBounds(t:Terrace):Region[]{
+ return t.rail.slice(1).map(([x,z],i)=>{
+  const [u,v]=t.rail[i]
+  return [Math.min(u,x)-2,Math.min(v,z)-2,Math.abs(x-u)+4,Math.abs(z-v)+4]
+ })
+}
 const W=(rightEdge-leftEdge)/px, D=(bottomEdge-topEdge)/px
 const gymZone=zones.findIndex(r=>r.finish==='gym')
 const [gymX,gymZ,gymWidth,gymDepth]=zones[gymZone]?.parts[0]??[0,0,0,0]
 const gymSize={W:gymWidth/px,D:gymDepth/px,H}
 const gymFocus=(n:number)=>gymZone>=0&&n===gymZone
 const doorAreas:Region[]=doors.map(([x,z,b,d,u,v])=>[x+Math.min(0,b,u),z+Math.min(0,d,v),Math.abs(b+u),Math.abs(d+v)])
-const passages:Region[]=doors.map(([p,q,w,h])=>[Math.min(p,p+w)-12,Math.min(q,q+h)-12,Math.abs(w)+24,Math.abs(h)+24])
-const barriers=walls.concat(windows2)
+const passages:Region[]=doors.map(([p,q,w,h])=>[Math.min(p,p+w)-12,Math.min(q,q+h)-17,Math.abs(w)+24,Math.abs(h)+34])
+const barriers=walls.concat(windows2,outside?railBounds(outside):[])
 function covers(parts:Region[],[x,z,w,d]:Region){
  // Test a union of rectangles, including notches between the four corners.
  const cut=[x,x+w]
@@ -30,7 +51,7 @@ function withinPlan([x,z,w,d]:Region){
  const pad=Math.min(.75,w/4,d/4)
  return covers(roomParts,[x+pad,z+pad,w-2*pad,d-2*pad])
 }
-type ModelKind='sofa'|'pad'|'table'|'tv'|'cab'|'shelf'|'chair'|'bed'|'sink'|'wc'|'shower'|'tub'|'washer'|'fridge'|'hob'|'rug'|'plant'|'lamp'
+type ModelKind='sofa'|'pad'|'table'|'tv'|'cab'|'shelf'|'chair'|'bed'|'sink'|'wc'|'shower'|'tub'|'washer'|'fridge'|'hob'|'rug'|'plant'|'lamp'|'patioTable'|'patioChair'
 type Spec=[name:string,kind:ModelKind,width:number,depth:number,height:number,color:string]
 const maxItems=500
 const catalog:Spec[]=[
@@ -39,7 +60,8 @@ const catalog:Spec[]=[
  ['Garderobe','cab',90,45,190,'#b49a7e'],['Schuhschrank','cab',90,33,96,'#ceaa82'],['Sitzbank','pad',100,40,45,'#839c88'],
  ['Waschtisch','sink',90,45,85,'#b8ced2'],['Badschrank','cab',55,38,172,'#a1bec4'],['WC','wc',40,65,46,'#c2d6dc'],['Dusche','shower',90,90,10,'#aed1d8'],['Badewanne','tub',170,75,60,'#a8cbd3'],['Waschmaschine','washer',60,60,85,'#afc2c7'],
  ['Kühlschrank','fridge',65,70,190,'#afbdc0'],['Küchenzeile','cab',180,60,91,'#b8aa96'],['Spüle','sink',80,60,91,'#a0b7bc'],['Herd','hob',60,60,91,'#67767a'],['Geschirrspüler','washer',60,60,85,'#b1bfc1'],['Kücheninsel','cab',140,80,92,'#bf9367'],
- ['Teppich','rug',200,140,2,'#d4ab93'],['Pflanze','plant',42,42,98,'#67997c'],['Freies Möbel','cab',80,50,80,'#b1a3b7'],['Stehlampe','lamp',38,38,155,'#e1b45c'],['Hocker','pad',42,42,45,'#be997d'],['Wickeltisch','cab',95,77,97,'#bcac97']
+ ['Teppich','rug',200,140,2,'#d4ab93'],['Pflanze','plant',42,42,98,'#67997c'],['Freies Möbel','cab',80,50,80,'#b1a3b7'],['Stehlampe','lamp',38,38,155,'#e1b45c'],['Hocker','pad',42,42,45,'#be997d'],['Wickeltisch','cab',95,77,97,'#bcac97'],
+ ['Terrassentisch','patioTable',180,90,75,'#bf936b'],['Gartenstuhl','patioChair',54,57,84,'#556865']
 ]
 type Furn={seed?:string,gym?:number,assembled?:boolean,price?:number,product?:string,name:string,k:number,x:number,z:number,w:number,d:number,h:number,r:number,color:string,off:boolean}
 function makeItem(k:number,x:number,z:number):Furn{
@@ -51,7 +73,7 @@ function footprint(a:Furn):Region{
  return [a.x-w/2,a.z-d/2,w,d]
 }
 function inside(x:number,z:number,parts:Region[]){return parts.some(([u,v,w,d])=>x>=u&&x<=u+w&&z>=v&&z<=v+d)}
-function whichRoom(a:Furn){return zones.findIndex(r=>inside(a.x,a.z,r.parts))}
+function whichRoom(a:Furn){return zoneAt(a.x,a.z)}
 function overlap(a:Region,b:Region,pad=.7){return a[0]+pad<b[0]+b[2]&&b[0]+pad<a[0]+a[2]&&a[1]+pad<b[1]+b[3]&&b[1]+pad<a[1]+a[3]}
 function validItems(items:Furn[]){
  return Array.isArray(items)&&items.length<=maxItems&&items.every(a=>a&&Number.isInteger(a.k)&&catalog[a.k]&&typeof a.name==='string'&&a.name.length<=60&&typeof a.off==='boolean'&&typeof a.color==='string'&&(a.seed===undefined||typeof a.seed==='string'&&a.seed.length<=80)&&/^#[a-f0-9]{6}$/i.test(a.color)&&[0,1,2,3].includes(a.r)&&[a.w,a.d,a.h].every(n=>Number.isFinite(n)&&n>0&&n<=1200)&&[a.x,a.z].every(n=>Number.isFinite(n)&&Math.abs(n)<5000))
@@ -63,7 +85,7 @@ const data:[string,number,number,number,number,number,string][]=[
 ['Echo Bike',43,76,75,140,0,'Rogue Echo V3 als Annahme.'],
 ['Zwift Ride',119,75,62,136,0,'KICKR CORE · geschätztes Außenmaß.'],
 ['RowErg',184,50,64,84,0,'PM5 · Standardbeine angenommen.'],
-['14 KB',204,299,168,48,0,'Zwei Reihen am Boden · 3 Competition und 11 weitere Kugeln. Je 24 × 24 cm angenommen.'],
+['14 KB',204,298,168,48,0,'Zwei Reihen am Boden · 3 Competition und 11 weitere Kugeln. Je 24 × 24 cm angenommen.'],
 ['Yaheetech',38,198,94,70,1,'94 × 33 × 30 cm, 7,7 kg. Mit Hex Bar und HQ Germany SZ-Stange vorläufig 70 cm tief. Fester Standort. Max. 136 kg angegeben, höhere Standlast unbestätigt.'],
 ['Hop-Sport',260,27,84,46,0,'HS-1008A · 46 cm Tiefe × 84 cm Breite × 66 cm Höhe. Unbeladen.'],
 ['Brandson',118,167,60,27,0,'Bodenventilator · 60 × 27 × 56 cm.'],
@@ -72,7 +94,7 @@ const data:[string,number,number,number,number,number,string][]=[
 type Device=Item&{assembled?:boolean}
 function stock(n=0):Device[]{
  const arr:Device[]=data.map(([name,x,z,w,d,r,info])=>({name,x,z,w,d,r,info,off:n===2}))
- if(n===1){arr[3].off=true;Object.assign(arr[4],{x:142,z:138,w:61,d:244,assembled:true});arr[8].x=38;arr[8].z=262;Object.assign(arr[9],{x:247,z:246,w:72,d:48})}
+ if(n===1){arr[3].off=true;Object.assign(arr[4],{x:142,z:137,w:61,d:244,assembled:true});arr[8].x=38;arr[8].z=262;Object.assign(arr[9],{x:247,z:246,w:72,d:48})}
  return arr
 }
 function asFurniture(o:Device,i:number):Furn{

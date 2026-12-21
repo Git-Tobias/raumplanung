@@ -94,7 +94,7 @@ function combine(old,local,remote){
  if(equal(old,remote)||equal(remote,local))return local
  const sameLight=equal(old.light,local.light)
  if(!sameLight&&!equal(old.light,remote.light)&&!equal(local.light,remote.light))return null
- const out={planId,items:[],light:sameLight?remote.light:local.light}
+ const out={planId,orientationVersion:1,items:[],light:sameLight?remote.light:local.light}
  if(local.items.length<old.items.length||remote.items.length<old.items.length)return null
  for(let i=0;i<old.items.length;i++){
   const a=old.items[i],b=local.items[i],d=remote.items[i]
