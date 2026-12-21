@@ -1,11 +1,21 @@
 # Raumplaner
 
-- Git-Tobias/raumplanung veröffentlicht index.html aus main unter https://git-tobias.github.io/raumplanung/. Bei Veröffentlichung Live-Version prüfen.
-- Ein Einstieg über index.html, wohnung.html leitet weiter. Nur planner.html, room.ts, wohnung.ts, view.js, canvas.js, wohnung.js, tools.js und sync.js ändern, index.html mit node build.mjs erzeugen. tsc -p tsconfig.json und node test.cjs prüfen.
-- Lokale Entwürfe ohne Profilwahl. Alte Speicherstände migrieren. Nur explizit geteilte Entwürfe synchronisieren. Rundgang, Links, Varianten und Offline-Modus erhalten.
+## Auftrag und Veröffentlichung
 
-- Nur relevanten Code lesen und gezielt ändern. Bestehendes wiederverwenden. Betroffene Funktionen prüfen. Ergebnis und offene Punkte knapp nennen, keinen Code wiederholen.
-- Mobile First, besonders iPhone/Safari. TypeScript strict für Raumobjekte, Maße und Materialien. 1 Einheit = 1 m, Y oben.
-- Zustand, Raumgraph, 2D/3D-Mathematik und Snapping strikt von Three.js/WebGL trennen. Einfache Bounding Boxes für Raycasting, Snapping und Kollisionen.
-- Geometrien und Materialien cachen, nie im Renderloop oder bei Re-Renders erzeugen. Wiederholungen mit InstancedMesh. Ungenutzte Geometrien, Materialien und Texturen per dispose() freigeben. Im Leerlauf nur bei Änderungen rendern.
-- Dezente Fasen, Sockelleisten, Fensterbänke und zurückgesetzte Türrahmen. PBR mit MeshStandardMaterial und realistischen Maps. Kontaktschatten/AO, weiches HDRI, gerichtetes Sonnenlicht mit PCFSoftShadowMap und abgestimmtem Bias.
+- Änderungen am Gebäude, Austausch des Grundrisses, neue Modelle und Katalogerweiterungen erfolgen ausschließlich per Chat. Als Vorlage dienen Link, Foto, Skizze, Maße oder Beschreibung. Kein Bauteil-Editor, Modellgenerator, URL-Importer oder Grundrisswechsel in der Weboberfläche. Die vorhandene Möbelplanung bleibt nutzbar. Produktlinks im Entwurf sind nur Metadaten.
+- Nach beauftragten Änderungen den aktuellen Stand von Git-Tobias/raumplanung prüfen, relevante Quellen und Regeln aktualisieren, testen, index.html mit node build.mjs erzeugen und alles zusammen auf main veröffentlichen. Ausnahme bei ausdrücklichem Wunsch nach lokalem Entwurf. Keine parallele Website anlegen. GitHub Pages unter https://git-tobias.github.io/raumplanung/ und den zugehörigen Build prüfen. Stand, Annahmen und offene Prüfungen knapp melden. Keine persönlichen Entwürfe, Zugangsdaten oder Eingabefotos hochladen.
+- index.html ist der einzige Einstieg, wohnung.html leitet weiter. Generierte Datei nie von Hand bearbeiten. Bestehende Änderungen respektieren, jeweils nur betroffene Dateien ändern und Vorhandenes wiederverwenden.
+- Entwürfe bleiben im Browser ohne Profilwahl. Alte Speicherstände, Varianten, Rückgängig, Kopierlinks, Rundgang und Offline-Ansicht erhalten. Nur ausdrücklich geteilte Entwürfe synchronisieren.
+
+## Qualitätsmaßstab
+
+- Für jede neue und überarbeitete Einrichtung sowie Architektur gilt die Detailtiefe der Sportgeräte in room.ts. Bei Links die konkrete Variante und Abmessungen an der Quelle prüfen, bei Bildern mehrere Ansichten auswerten. Bestätigte Maße haben Vorrang. Unklare entscheidende Maße erfragen, andere Annahmen und Maßquellen in den Projektdaten dokumentieren und kenntlich machen. Keine scheinpräzisen Herstellerangaben.
+- Erkennbare Silhouette und maßstäbliche Proportionen aus allen Richtungen. Funktionsteile, Verbindungen, Fugen, Kanten, Standfüße, Griffe, Polster, Beschläge und materialgerechte Farben ausarbeiten, soweit für das Produkt sinnvoll. Kein Platzhalterquader für ein konkretes Produkt. Passendes detailliertes Grundrisssymbol mit gleicher Orientierung, Abmessung und Drehmitte. Stellfläche, Bedienraum, Durchgänge und Kollisionen prüfen.
+- Wandanschlüsse, Sockel, Laibungen, Fensterscheiben und -bänke, Türrahmen, Türschwenkbereiche und Bodenübergänge durchgängig modellieren. Die Angabe des Nutzers geht der Zeichnung vor. In Wohnung 08 gibt es keine Tür zwischen Bad und Schlafzimmer, beide sind vom Flur erreichbar.
+- Mobile First, besonders iPhone/Safari. TypeScript strict für Modell und Plandaten. 1 Einheit im 3D-Graph = 1 m, Y oben. Logik, Raumgraph, Maße, einfache Kollisionsboxen, Snapping und 2D von Three.js/WebGL trennen. Materialien, Geometrien und Texturen wiederverwenden, InstancedMesh für Wiederholungen, Ressourcen mit dispose() freigeben. Änderungen bedarfsgesteuert rendern. Dezente Fasen, MeshStandardMaterial, passende Maps, Kontaktschatten, weiches HDRI, Sonnenlicht und PCFSoftShadowMap mit abgestimmtem Bias.
+
+## Änderungen und Prüfung
+
+- plan.ts enthält den aktiven Plan samt Maßstab, Zonen, Startpunkten, Öffnungen und Erstausstattung. Änderungen desselben Plans behalten seine Kennung. Bei einem anderen Grundriss eine eigene Kennung und eigene Speicherplätze verwenden. Alte Varianten nicht überschreiben. Grundrissdaten kommen aus dem Code, Entwürfe liefern Einrichtung und Beleuchtung. Für bestehende Grundrisse neue Katalogpositionen anhängen, nie bestehende Indizes umsortieren. Neue fest platzierte Modelle mit stabiler Kennung in Bestandsentwürfe übernehmen, ohne lokale Änderungen zu überschreiben.
+- wohnung.ts enthält den Katalog und die Planlogik, models.ts die Möbelgeometrie, room.ts die Geräte, symbols.js die Grundrissgrafik. Ansicht und Eingabe in planner.html, wohnung.js, tools.js, view.js und canvas.js, Austausch in sync.js. Bei Moduländerungen build.mjs und tsconfig.json synchron halten.
+- tsc -p tsconfig.json, node build.mjs und node test.cjs ausführen. Regressionstests ergänzen. Grundriss einschließlich Drehung, 3D mit beiden Wandhöhen, Rundgang, Handybedienung, Canvas-Fallback, Speicherung und Links kontrollieren. Leistung bei Bewegung und im Leerlauf prüfen. Bei fehlender Prüfmöglichkeit benennen, was ungetestet ist.

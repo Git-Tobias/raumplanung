@@ -9,9 +9,36 @@ function pt(x,y,z){
  }
  return [a.x+x*C(u)-z*S(u),y,a.z+x*S(u)+z*C(u)]
 }
-function quad(a,b,c,d,col){let u=b.map((q,i)=>q-a[i]),v=d.map((q,i)=>q-a[i]),[X,Y,Z]=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],f=.62+.38*Math.abs((.48*X+.83*Y-.27*Z)/Math.hypot(X,Y,Z)||0),rgb=[16,8,0].map(k=>Math.round((col>>k&255)*f));triangles.push([...a,...b,...c,...d,0xff000000|(rgb[2]<<16)|(rgb[1]<<8)|rgb[0]])}
+// Keep one sphere per solid and the outward plane per convex face.
+// Neither the view frustum nor hidden back faces need rasterising.
+const solids=[]
+function appendSolid(s){
+ const x=s.x*100,y=s.y*100,z=s.z*100
+ const ring=s.axis===4||s.axis===5||s.axis===7
+ const first=triangles.length
+ origin={x,y,z,r:-s.angle*2/pi,roll:s.roll,tilt:s.axis===2?pi/2:s.tilt,ring}
+ if(s.axis>=3)curvedPart(s)
+ else if(s.axis<0)B(0,y,0,s.w*100,s.h*100,s.d*100,s.surface.color)
+ else wheel(0,y,0,s.w*50,s.h*100,s.surface.color,s.axis,s.d*50)
+ const radius=50*(ring?s.w+s.h:Math.hypot(s.w,s.h,s.d))
+ solids.push({x,y,z,radius,first,end:triangles.length})
+}
+function quad(a,b,c,d,col){
+ const u=b.map((q,i)=>q-a[i]),v=c.map((q,i)=>q-a[i])
+ let X=u[1]*v[2]-u[2]*v[1],Y=u[2]*v[0]-u[0]*v[2],Z=u[0]*v[1]-u[1]*v[0]
+ if(!X&&!Y&&!Z){
+  const w=d.map((q,i)=>q-a[i])
+  X=u[1]*w[2]-u[2]*w[1];Y=u[2]*w[0]-u[0]*w[2];Z=u[0]*w[1]-u[1]*w[0]
+ }
+ const side=X*(a[0]-origin.x)+Y*(a[1]-origin.y)+Z*(a[2]-origin.z)<0?-1:1
+ const f=.62+.38*Math.abs((.48*X+.83*Y-.27*Z)/Math.hypot(X,Y,Z)||0)
+ const rgb=[16,8,0].map(k=>Math.round((col>>k&255)*f))
+ const tint=0xff000000|(rgb[2]<<16)|(rgb[1]<<8)|rgb[0]
+ const sign=origin.ring?0:side
+ triangles.push([...a,...b,...c,...d,tint,X*sign,Y*sign,Z*sign])
+}
 function B(x,y,z,w,h,d,col=0x354249){let p=Array.from({length:8},(_,i)=>pt(x+(i&1?w:-w)/2,y+(i&2?h:-h)/2,z+(i&4?d:-d)/2));for(let j of [[0,1,3,2],[4,5,7,6],[0,2,6,4],[1,3,7,5],[0,1,5,4],[2,3,7,6]])quad(...j.map(k=>p[k]),col)}
-function wheel(x,y,z,r,w,col,axis=0){const n=r<3?8:r<10?12:20;function p(i,h){let a=i*2*pi/n,b=r*C(a),c=r*S(a);return axis?pt(x+b,y+c,z+h):pt(x+h,y+b,z+c)}for(let i=0;i<n;i++){let a=p(i,w/2),b=p(i+1,w/2),c=p(i+1,-w/2),d=p(i,-w/2);quad(a,b,c,d,col);for(let h of [w/2,-w/2]){let m=axis?pt(x,y,z+h):pt(x+h,y,z);quad(m,p(i,h),p(i+1,h),m,col)}}}
+function wheel(x,y,z,r,w,col,axis=0,r2=r){const n=r<3?8:r<10?12:20;function p(i,h){let a=i*2*pi/n,b=r*C(a),c=r2*S(a);return axis?pt(x+b,y+c,z+h):pt(x+h,y+b,z+c)}for(let i=0;i<n;i++){let a=p(i,w/2),b=p(i+1,w/2),c=p(i+1,-w/2),d=p(i,-w/2);quad(a,b,c,d,col);for(let h of [w/2,-w/2]){let m=axis?pt(x,y,z+h):pt(x+h,y,z);quad(m,p(i,h),p(i+1,h),m,col)}}}
 // Tessellate curved parts once when the scene changes.
 function curvedPart(s){
  const {axis,surface}=s,y=s.y*100,r=s.w*50,h=s.h*50,d=s.d*50
@@ -38,7 +65,9 @@ function curvedPart(s){
  }
 }
 let frameBuffer
+const cam=new Float64Array(12),vs=new Float64Array(18)
 function render(){
+const {min,max,ceil,hypot}=Math
 const w=c.width,h=c.height
 if(frameBuffer?.w!==w||frameBuffer.h!==h){
  const g=ctx.createImageData(w,h)
@@ -46,11 +75,21 @@ if(frameBuffer?.w!==w||frameBuffer.h!==h){
 }
 const {g,pixels,depth}=frameBuffer
 depth.fill(0)
-let cy=C(yaw),sy=S(yaw),sp=S(pitch),cp=C(pitch),f=v==2?h*.74*walkZoom:Math.min(w,h)*2.65*zoom,R=v==2?0:Math.max(W,D)*5.1,ox=v==2?x:lookX,oy=v==2?162:90,oz=v==2?z:lookZ
+let cy=C(yaw),sy=S(yaw),sp=S(pitch),cp=C(pitch),f=v==2?h*.74*walkZoom:min(w,h)*2.88*zoom,R=v==2?0:max(W,D)*5.1,ox=v==2?x:lookX,oy=v==2?162:90,oz=v==2?z:lookZ
 pixels.fill(0xffedf1ee)
 // Reuse camera and near-plane clipping buffers across all faces.
-const cam=new Float64Array(12),vs=new Float64Array(18)
-for(const face of triangles){
+const fx=w/(2*f),fy=h/(2*f),rx=hypot(1,fx),ry=hypot(1,fy)
+const eyeX=ox+R*sy*cp,eyeY=oy+R*sp,eyeZ=oz+R*cy*cp
+for(const solid of solids){
+ const a=solid.x-ox,b=solid.y-oy,d=solid.z-oz,e=a*sy+d*cy
+ const Z=R-e*cp-b*sp,r=solid.radius
+ if(Z+r<2)continue
+ const X=a*cy-d*sy,Y=-b*cp+e*sp
+ const mx=Z*fx+r*rx,my=Z*fy+r*ry
+ if(X>mx||X< -mx||Y>my||Y< -my)continue
+ for(let idx=solid.first;idx<solid.end;idx++){
+ const face=triangles[idx]
+ if((eyeX-face[0])*face[13]+(eyeY-face[1])*face[14]+(eyeZ-face[2])*face[15]<0)continue
  let visible=0
  for(let j=0;j<12;j+=3){
   const a=face[j]-ox,b=face[j+1]-oy,d=face[j+2]-oz,e=a*sy+d*cy
@@ -76,7 +115,7 @@ for(const face of triangles){
  }
  if(hi<=0||lo>=h||maxX<0||minX>=w)continue
  const color=face[12]
- for(let y=Math.max(0,Math.ceil(lo));y<Math.min(h,hi);y++){
+ for(let y=max(0,ceil(lo)),endY=min(h,hi);y<endY;y++){
   let left=Infinity,right=-Infinity,L,U
   for(let j=0,k=n-3;j<n;k=j,j+=3){
    if((vs[j+1]>y)===(vs[k+1]>y))continue
@@ -84,5 +123,14 @@ for(const face of triangles){
    if(sx<left){left=sx;L=d}
    if(sx>right){right=sx;U=d}
   }
-let step=(U-L)/(right-left),start=Math.max(0,Math.ceil(left)),end=Math.min(w,right),val=L+(start-left)*step;for(let j=start;j<end;j++,val+=step){let k=y*w+j;if(val>depth[k]){depth[k]=val;pixels[k]=color}}}}
-ctx.putImageData(g,0,0)}
+  if(right<=left)continue
+  const step=(U-L)/(right-left),start=max(0,ceil(left)),end=min(w,right)
+  let val=L+(start-left)*step
+  for(let j=start,k=y*w+start;j<end;j++,k++,val+=step){
+   if(val>depth[k]){depth[k]=val;pixels[k]=color}
+  }
+ }
+ }
+}
+ctx.putImageData(g,0,0)
+}

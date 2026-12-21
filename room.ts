@@ -1,7 +1,8 @@
 // Eingabe und alte Speicherstände in cm. Szenengraph in Metern, Y nach oben.
 type Item = {name:string,x:number,z:number,r:number,w:number,d:number,off:boolean,info:string}
 type Bounds = [number,number,number,number]
-type Surface = {color:number,metalness:number,roughness:number}
+type TextureKind = "oak"|"walnut"|"rubber"|"fabric"|"tile"|"concrete"|"glass"
+type Surface = {mapKind?:TextureKind,color:number,metalness:number,roughness:number}
 // -1 box, 0..2 axial cylinders, 3 ellipsoid, 4/5 rings (Z/X), 6 tube, 7 arch.
 type Shape = {device:number,axis:number,x:number,y:number,z:number,angle:number,roll:number,tilt:number,w:number,h:number,d:number,surface:Surface}
 type Room = {W:number,D:number,H:number,A:Item[],rowing:boolean}
@@ -11,12 +12,12 @@ function bounds(a:Item,w=a.w,d=a.d,dx=0,dz=0):Bounds{
  return [a.x+dx*Math.cos(u)-dz*Math.sin(u)-w/2,a.z+dz*Math.cos(u)+dx*Math.sin(u)-d/2,w,d]
 }
 function hit([x,y,w,d]:Bounds,[X,Y,B,T]:Bounds){return x<X+B&&X<x+w&&y<Y+T&&Y<y+d}
-function collisions({A,W,D,rowing}:Room){
+function collisions({A,W,D,rowing}:Room, within?:(r:Bounds)=>boolean){
  const parts=A.map((a,i)=>[bounds(a),...(i===0?[bounds(a,220,5,0,-22)]:i===4&&rowing?[bounds(a,122,274)]:[])])
  const bad=new Set<number>(),issues:string[]=[]
  A.forEach((a,i)=>{
   if(a.off)return
-  if(parts[i].some(([x,y,w,d])=>x<0||y<0||x+w>W||y+d>D+(x+w<=113?48:0))){
+  if(parts[i].some(r=>within?!within(r):r[0]<0||r[1]<0||r[0]+r[2]>W||r[1]+r[3]>D)){
    bad.add(i);issues.push(a.name+' über Raumgrenze')
   }
   for(let j=0;j<i;j++){
@@ -29,7 +30,7 @@ function collisions({A,W,D,rowing}:Room){
  return {bad,issues}
 }
 function snapCm(value:number,step:number){return Math.round(value/step)*step}
-function graph({W,D,H,A,rowing}:Room,v:number,yaw:number,bad:Set<number>){
+function graph({A,rowing}:Room,bad=new Set<number>()){
  const shapes:Shape[]=[],C=Math.cos,S=Math.sin,row=()=>rowing
  let origin:Item|undefined,device=-1
  function B(x:number,y:number,z:number,w:number,h:number,d:number,color=0x354249,axis=-1,roll=0,tilt=0){
@@ -54,18 +55,7 @@ function graph({W,D,H,A,rowing}:Room,v:number,yaw:number,bad:Set<number>){
   B(0,y+1,z+2.2,width*.79,width*.48,.6,0x89b6b3,-1,0,-.24)
   for(const q of [-1,0,1])B(q*width*.23,y-width*.275,z+3,width*.13,1,.6,q?slate:orange)
  }
-let pale=0xf9f8ee,steel=0xa9bbc0,ink=0x202c32,gold=0xfbb64c,mint=0x54d8ac
-B(W/2,-4,D/2,W,7,D,ink);B(56.5,-4,D+24,113,7,48,ink)
-for(let i=0;i<W;i+=50)for(let j=0;j<D;j+=50){let w=Math.min(W-i,50),d=Math.min(D-j,50);B(i+w/2,0,j+d/2,w-.55,.8,d-.55,0x59666c)}
-if(v==2||C(yaw)>0){B(W*.045,H/2,-4,W*.09,H,8,pale);B(W*.89,H/2,-4,W*.22,H,8,pale);B(W*.435,45,-4,W*.69,90,8,pale);B(W*.435,H-15,-4,W*.69,30,8,pale);B(W*.435,(H+60)/2,-4,W*.69,H-120,1,0xc0eaff);for(let i of [.09,.435,.78])B(W*i,(H+60)/2,-1,5,H-120,8,pale);B(W*.435,90,2,W*.7,4,13,pale)}
-if(v==2||S(yaw)>0)B(-4,H/2,(D+48)/2,8,H,D+48,pale)
-if(v==2||S(yaw)<0)B(W+4,H/2,D/2,8,H,D,0x61847e)
-if(v==2||C(yaw)<0){B((W+113)/2,H/2,D+4,W-113,H,8,pale);B(117,H/2,D+27,8,H,42,pale);B(56,H/2,D+51,113,H,6,pale);B(53,99,D+50,84,198,2,0xd4ae83);for(const q of [9,97])B(q,100,D+45,5,200,7,pale);B(53,201,D+45,93,5,7,pale);B(85,101,D+42,12,2,6,gold)}
-if(v==2)B(W/2,H+2,D/2,W+10,4,D+105,pale)
-if(v===2||C(yaw)>0)B(W/2,4,1,W,8,2,pale)
-if(v===2||S(yaw)>0)B(1,4,(D+48)/2,2,8,D+48,pale)
-if(v===2||S(yaw)<0)B(W-1,4,D/2,2,8,D,pale)
-if(v===2||C(yaw)<0){B((W+113)/2,4,D-1,W-113,8,2,pale);B(112,4,D+24,2,8,48,pale)}
+const steel=0xa9bbc0,ink=0x202c32,gold=0xfbb64c,mint=0x54d8ac
 A.forEach((a,i)=>{if(a.off)return;origin=a;device=i;let {w,d}=a;if(bad.has(i))B(0,.6,0,w,.2,d,0xba5434)
 if(i===0){
  // 50 mm uprights, rear brace and a separate bar with sleeves and stops.

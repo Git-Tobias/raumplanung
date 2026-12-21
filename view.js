@@ -5,7 +5,7 @@ function createView(T,RoundedBoxGeometry,canvas){
  renderer.shadowMap.autoUpdate=false
  renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
- renderer.toneMappingExposure=1.1
+ renderer.toneMappingExposure=1.02
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.02,100)
  scene.background=new T.Color(0xedf1ee)
  // Linear HDR sky with a broad studio window.
@@ -37,70 +37,98 @@ function createView(T,RoundedBoxGeometry,canvas){
  const patch=new T.PlaneGeometry(1,1),soft=new T.MeshBasicMaterial({map:shadow,color:0x101612,transparent:true,depthWrite:false})
  const cache=new Map(),materials=new Map(),dummy=new T.Object3D()
  let contacts
- const woods=new Map()
- function grainMap(color){
-  if(woods.has(color))return woods.get(color)
-  const a=new Uint8Array(256*256*4)
-  for(let i=0;i<256;i++)for(let j=0;j<256;j++){
-   const k=4*(i*256+j),floor=color===0xdebd8d||color===0x936548
+ const maps=new Map(),paint=new T.Color()
+ function materialMap(kind){
+  if(!kind||kind==='glass')return null
+  if(kind==='rubber')return rubber
+  if(maps.has(kind))return maps.get(kind)
+  const a=new Uint8Array(128*128*4)
+  for(let i=0;i<128;i++)for(let j=0;j<128;j++){
+   const k=4*(i*128+j)
    const wave=Math.sin(i*1.6+Math.sin(j*.08+i*.13)+Math.sin(j*.018)*3)
-   const n=floor&&i%32===0?153:Math.min(255,217+grain[k%grain.length]/12+(color===0xb6b8b6?0:wave*14))
+   const detail=kind==='fabric'?(i%2===j%2?10:-12):kind==='oak'||kind==='walnut'?wave*13:0
+   const n=Math.min(255,172+grain[k]*.29+detail)
    a.set([n,n,n,255],k)
   }
-  const t=new T.DataTexture(a,256,256);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2)
-  t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true
-  woods.set(color,t);return t
+  const t=texture(a)
+  t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2)
+  t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter
+  maps.set(kind,t)
+  return t
+ }
+ function primitive(s){
+  const {w,d,h,axis,surface}=s
+  if(axis===3)return 'sphere'
+  if(axis===4||axis===5||axis===7)return 'ring/'+w+'/'+h
+  if(axis>=0)return w<.05?'pin':'cylinder'
+  if(s.device<0||Math.min(w,h,d)<.012)return 'box'
+  return surface.mapKind==='fabric'?'cushion':'bevel'
+ }
+ function geometry(type,s){
+  switch(type){
+   case 'sphere':return new T.SphereGeometry(.5,16,10)
+   case 'cylinder':case 'pin':return new T.CylinderGeometry(.5,.5,1,type==='pin'?10:22)
+   case 'box':return new T.BoxGeometry(1,1,1)
+   case 'bevel':case 'cushion':return new RoundedBoxGeometry(1,1,1,1,type==='bevel'?.012:.088)
+   default:return new T.TorusGeometry(s.w/2,s.h/2,6,s.axis===7?16:32,s.axis===7?Math.PI:Math.PI*2)
+  }
  }
  function update(shapes,room){
   renderer.shadowMap.needsUpdate=true
+  // Scale a unit mesh and tint each instance. Different lengths and colours share a draw.
   const groups=new Map(),used=new Set()
   for(const s of shapes){
-   const sizes=s.axis===3?[]:s.axis===6||s.axis>=0&&s.axis<=2?[s.w<.05]:[s.w,s.h,s.d]
-   const key=[s.axis,...sizes,s.surface.color].join('/')
-   if(!groups.has(key))groups.set(key,[])
-   groups.get(key).push(s)
+   const {mapKind,roughness,metalness}=s.surface
+   const mat=[mapKind,roughness,metalness].join('/')
+   const type=primitive(s)
+   const casts=mapKind!=='glass'&&s.h>.003&&(s.device>=0||s.surface.color===0xefe9de)
+   const key=[s.axis,type,mat,casts].join('/')
+   if(!groups.has(key))groups.set(key,{list:[],type,mat,casts})
+   groups.get(key).list.push(s)
   }
-  for(const [key,m] of cache)if(!groups.has(key)||groups.get(key).length>m.instanceMatrix.count){
+  for(const [key,m] of cache)if(!groups.has(key)||groups.get(key).list.length>m.instanceMatrix.count){
    scene.remove(m);m.geometry.dispose();m.dispose();cache.delete(key)
   }
-  for(const [key,list] of groups){
-   const {w,h,d,surface,axis}=list[0],color=surface.color
-   used.add(color)
+  for(const [key,{list,type,mat,casts}] of groups){
+   const {surface,axis}=list[0],{mapKind,roughness,metalness}=surface
+   used.add(mat)
    let mesh=cache.get(key)
    if(!mesh){
-    const floor=color===0x59666c
-    const map=floor?rubber:[0xdebd8d,0x936548,0xb6b8b6,0xcda373,0xc79c70,0xbf9d72,0xba9166].includes(color)?grainMap(color):null
-    if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({...surface,...(map?{map,roughnessMap:map,bumpMap:map,bumpScale:.001}:{}),...(color===0xc0eaff?{transparent:true,opacity:.27,depthWrite:false}:{})}))
-    let geo
-    if(axis===3)geo=new T.SphereGeometry(.5,20,12)
-    else if(axis===4||axis===5||axis===7)geo=new T.TorusGeometry(w/2,h/2,8,axis===7?16:36,axis===7?Math.PI:Math.PI*2)
-    else if(axis>=0)geo=new T.CylinderGeometry(.5,.5,1,w<.05?12:28)
-    else if(Math.min(w,h,d)<.012)geo=new T.BoxGeometry(w,h,d)
-    else geo=new RoundedBoxGeometry(w,h,d,1,Math.min(.005,w/5,h/5,d/5))
-    mesh=new T.InstancedMesh(geo,materials.get(color),list.length)
-    mesh.castShadow=color!==0xc0eaff&&h>.003&&(list[0].device>=0||color===0xe2dbcf);mesh.receiveShadow=true
+    const map=materialMap(mapKind)
+    if(!materials.has(mat))materials.set(mat,new T.MeshStandardMaterial({
+     roughness,metalness,...(map?{map,roughnessMap:map,bumpMap:map,bumpScale:.001}:{}),
+     ...(mapKind==='glass'?{transparent:true,opacity:.32,depthWrite:false}:{})
+    }))
+    mesh=new T.InstancedMesh(geometry(type,list[0]),materials.get(mat),Math.ceil(list.length*1.2))
+    mesh.castShadow=casts;mesh.receiveShadow=true
     scene.add(mesh);cache.set(key,mesh)
    }
    mesh.count=list.length
    list.forEach((s,i)=>{
     dummy.position.set(s.x,s.y,s.z);dummy.rotation.set(s.tilt,s.angle+(axis===5?Math.PI/2:0),s.roll,'YXZ')
-    if(axis===6||axis>=0&&axis<=3)dummy.scale.set(s.w,s.h,s.d)
-    else dummy.scale.set(1,1,1)
+    if(axis===4||axis===5||axis===7)dummy.scale.set(1,1,1)
+    else dummy.scale.set(s.w,s.h,s.d)
     if(axis===0)dummy.rotateZ(Math.PI/2)
     if(axis===1)dummy.rotateX(Math.PI/2)
     dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)
+    mesh.setColorAt(i,paint.setHex(s.surface.color))
    })
-   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere()
+   mesh.instanceColor.needsUpdate=mesh.instanceMatrix.needsUpdate=true
+   mesh.computeBoundingSphere()
   }
-  for(const [color,m] of materials)if(!used.has(color)){m.dispose();materials.delete(color)}
-  if(contacts){scene.remove(contacts);contacts.dispose()}
-  contacts=new T.InstancedMesh(patch,soft,room.A.length);contacts.count=0
+  for(const [id,m] of materials)if(!used.has(id)){m.dispose();materials.delete(id)}
+  if(!contacts||room.A.length>contacts.instanceMatrix.count){
+   if(contacts){scene.remove(contacts);contacts.dispose()}
+   contacts=new T.InstancedMesh(patch,soft,Math.max(1,Math.ceil(room.A.length*1.2)))
+   scene.add(contacts)
+  }
+  contacts.count=0
   for(const a of room.A)if(!a.off){
    const [x,z,w,d]=bounds(a)
    dummy.position.set((x+w/2)/100,.008,(z+d/2)/100);dummy.rotation.set(-Math.PI/2,0,0)
    dummy.scale.set(w/80,d/80,1);dummy.updateMatrix();contacts.setMatrixAt(contacts.count++,dummy.matrix)
   }
-  dummy.scale.set(1,1,1);contacts.instanceMatrix.needsUpdate=true;scene.add(contacts)
+  dummy.scale.set(1,1,1);contacts.instanceMatrix.needsUpdate=true;contacts.computeBoundingSphere()
   sun.target.position.set(room.W/200,0,room.D/200)
   const [north,hour]=room.light||[0,13]
   const day=(hour-6)/14,azimuth=Math.PI*(day+north/2),height=Math.max(.035,Math.sin(day*Math.PI))
@@ -120,7 +148,7 @@ function createView(T,RoundedBoxGeometry,canvas){
  function dispose(){
   for(const m of cache.values()){m.geometry.dispose();m.dispose()}
   for(const m of materials.values())m.dispose()
-  for(const t of woods.values())t.dispose();contacts?.dispose();patch.dispose();soft.dispose();sun.shadow.dispose();target.dispose();rubber.dispose();shadow.dispose();renderer.dispose()
+  for(const t of maps.values())t.dispose();contacts?.dispose();patch.dispose();soft.dispose();sun.shadow.dispose();target.dispose();rubber.dispose();shadow.dispose();renderer.dispose()
  }
  return {update,draw,dispose}
 }

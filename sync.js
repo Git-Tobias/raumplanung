@@ -57,7 +57,7 @@ function attach(id,base,pending=false){
 }
 function resumeCloud(){
  const q=read(cloudKey(),null)
- if(q&&blobID.test(q.id)&&checkPlan(q.base))attach(q.id,q.base,q.pending)
+ if(q&&blobID.test(q.id)&&checkPlan(q.base))attach(q.id,draft(q.base),q.pending)
 }
 $('disconnect').onclick=()=>{
  storeLocal(cloudKey(),null);stopConnection();note('Verbindung getrennt. Der Online-Plan bleibt unter dem bisherigen Link verfügbar.')
@@ -84,7 +84,7 @@ async function send(id,method='GET',body,c){
   if(method==='GET'){
    const text=await r.text();if(text.length>600000)throw Error()
    const q=JSON.parse(text);if(!checkPlan(q))throw Error()
-   return q
+   return draft(q)
   }
  }finally{clearTimeout(timer)}
 }
@@ -92,13 +92,10 @@ function equal(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function combine(old,local,remote){
  if(equal(old,local))return remote
  if(equal(old,remote)||equal(remote,local))return local
- const out={}
- for(const k of ['walls','windows2','doors','light']){
-  if(!equal(old[k],local[k])&&!equal(old[k],remote[k])&&!equal(local[k],remote[k]))return null
-  out[k]=equal(old[k],local[k])?remote[k]:local[k]
- }
+ const sameLight=equal(old.light,local.light)
+ if(!sameLight&&!equal(old.light,remote.light)&&!equal(local.light,remote.light))return null
+ const out={planId,items:[],light:sameLight?remote.light:local.light}
  if(local.items.length<old.items.length||remote.items.length<old.items.length)return null
- out.items=[]
  for(let i=0;i<old.items.length;i++){
   const a=old.items[i],b=local.items[i],d=remote.items[i]
   if(!equal(a,b)&&!equal(a,d)&&!equal(b,d))return null
@@ -115,9 +112,9 @@ async function sync(c){
   if(c!==cloud||grab)return
   const local=JSON.parse(state()),result=c.pending?combine(c.base,local,remote):remote
   if(!result){
-   const keepKey='apartment7.0.'+Date.now()
+   const keepKey=slotKey(Date.now())
    const id=Number(keepKey.split('.').pop())
-   if(!storeLocal(keepKey,local)||!storeLocal('versions7.0',[...versions(),{name:'Konflikt · lokale Kopie',id}]))throw Error()
+   if(!storeLocal(keepKey,local)||!storeLocal(versionsKey(),[...versions(),{name:'Konflikt · lokale Kopie',id}]))throw Error()
    c.pending=false
   }
   const next=result||remote
@@ -126,7 +123,7 @@ async function sync(c){
   c.base=next
   if(grab||!equal(local,JSON.parse(state()))){c.pending=true;rememberOnline(c);return}
   if(!equal(local,next)){
-   remember();applyState(JSON.parse(JSON.stringify(next)));selected=-1;part=-1;applying=true
+   remember();applyState(JSON.parse(JSON.stringify(next)));selected=-1;applying=true
    try{save();refresh()}finally{applying=false}
   }
   c.pending=false;rememberOnline(c)
@@ -150,7 +147,7 @@ async function openLink(){
  if(!confirm(live?'Gemeinsamen Plan von JSONBlob als neuen Entwurf öffnen? Änderungen an diesem Entwurf werden öffentlich synchronisiert.':'Geteilte Kopie als eigenen lokalen Entwurf öffnen?'))return
  try{
   if(live){
-   const existing=versions().find(o=>read('online.apartment7.0.'+o.id,null)?.id===id)
+   const existing=versions().find(o=>read('online.'+slotKey(o.id),null)?.id===id)
    if(existing){switchProfile(0,existing.id);history.replaceState(null,'',baseURL);return}
   }
   const q=live?await send(id):await decodePlan(id)
@@ -161,4 +158,4 @@ async function openLink(){
   }
  }catch{alert('Der Link ist ungültig, gekürzt oder aktuell nicht erreichbar. Deine Pläne bleiben erhalten.')}
 }
-migrate();switchProfile(0);loadView();openLink()
+migrate();switchProfile(0);openLink()
