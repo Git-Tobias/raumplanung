@@ -40,6 +40,35 @@ function doorSvg([x,z,dx,dz,u,v]){
   rectSvg(3,-1.7,L-6,1,'#ffdea6')+rectSvg(L-10,-5,2.4,10,'#866230',1)+
   '<circle cx="0" cy="0" r="2.9" fill="#243f40"/></g></g>'
 }
+function showerSvg(s){
+ const {x,z,depth,width,door,front,hinge,split,head,drain}=s
+ const line='#426871',metal='#708991'
+ const glass=(u,v,w,d)=>rectSvg(u,v,w,d,'#b5ebf1',.5,'stroke="'+line+'" stroke-width=".92"')
+ let html='<g transform="translate('+x+' '+z+') scale('+px+')" data-fixture="shower">'+
+  '<title>Bodengleiche Dusche · Glastür rechts, nach innen öffnend</title>'+
+  rectSvg(0,0,depth,width,'#68bbc13a')
+ // Drain and mixing valve, aligned with the walk-through geometry.
+ html+=rectSvg(drain-3,width*.22,6,width*.56,'#465f64',1)
+ html+=rectSvg(drain-2,width*.22+1,4,width*.56-2,'#d7e5e6',.55)
+ for(let j=-5;j<=5;j++)html+=rectSvg(drain-.69,width/2+j*width*.56/12-2,1.38,4,metal,.4)
+ html+=rectSvg(head-14.5,4.5,29,5,metal,1.4)+rectSvg(head-13,5,26,1,'#e3f2f2')
+ html+=rectSvg(head-1.6,0,3.2,39,metal,1)+rectSvg(head-.8,0,.9,34,'#ebfbff')
+ html+='<circle cx="'+head+'" cy="39" r="11.5" fill="#e1ecec" stroke="'+line+'" stroke-width="1.3"/>'
+ for(let i=0;i<12;i++){
+  const a=i*pi/6
+  html+='<circle cx="'+(head+8*C(a))+'" cy="'+(39+8*S(a))+'" r=".88" fill="'+metal+'"/>'
+ }
+ // Solid glass panel on the left. The closed leaf is a thin line, the
+ // inward opening and pull occupy the right side when seen from the hall.
+ html+=glass(front-1.5,0,3,split)
+ for(const i of [.16,.84])html+=rectSvg(front-2,split*i-2,4,4,line,.6)
+ html+=rectSvg(front-.58,split,1.16,door,'#619aa3')
+ html+='<path d="M'+front+' '+split+' a'+door+' '+door+' 0 0 1 '+door+' '+door+'" fill="none" stroke="'+line+'" stroke-width="1.2" stroke-dasharray="3.6 2.4"/>'
+ html+=glass(front,hinge-1.4,door,2.8)+rectSvg(front-1.6,hinge-2,4,width-hinge+2,line,.7)
+ html+=rectSvg(front+door-8.3,hinge-4.1,2.6,8.2,line,1)
+ return html+'</g>'
+}
+
 function terraceSvg(t){
  // Fixed-size tiles are reused by the SVG renderer at any zoom.
  let chip=''
@@ -121,6 +150,7 @@ function structureSvg(finish){
  for(const p of walls)html+=rectSvg(...p,'#263f41')
  for(const p of windows2)html+=windowsSvg(p)
  for(const p of doors)html+=doorSvg(p)
+ for(const shower of showers)html+=showerSvg(shower)
  html+='</g>'
  architectureLayers.set(finish,html)
  return html

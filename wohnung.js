@@ -64,6 +64,7 @@ function warnings(){
  const a=get();if(!a)return gymIssues()
  const r=footprint(a),out=[]
  if(barriers.some(p=>overlap(p,r))||!withinPlan(r))out.push('Wand oder Raumgrenze')
+ if(wetAreas.some(p=>overlap(p,r)))out.push('Bodengleiche Dusche')
  if(doorAreas.some(p=>overlap(p,r)))out.push('Türbereich prüfen')
  for(const b of items)if(!b.off&&b!==a&&a.k!==32&&b.k!==32&&overlap(r,footprint(b))){
   if((a.gym===0&&b.gym===1)||(a.gym===1&&b.gym===0))continue // Bench inside its rack.
@@ -100,7 +101,7 @@ function place(a,n){
  for(const [x,z,w,h] of [...parts].sort((a,b)=>b[2]*b[3]-a[2]*a[3])){
   for(let y=z+d/2;y<=z+h-d/2+1;y+=5)for(let u=x+b/2;u<=x+w-b/2+1;u+=5){
    const r=[u-b/2,y-d/2,b,d]
-   if(items.some(o=>o!==a&&!o.off&&overlap(r,footprint(o)))||barriers.some(o=>overlap(r,o))||doorAreas.some(o=>overlap(r,o)))continue
+   if(items.some(o=>o!==a&&!o.off&&overlap(r,footprint(o)))||placementBarriers.some(o=>overlap(r,o))||doorAreas.some(o=>overlap(r,o)))continue
    a.x=u;a.z=y;return
   }
  }
@@ -217,14 +218,15 @@ function drawFlat(){
   }
   if(!gpu){
    triangles=[];solids.length=0
-   for(const s of shapes)appendSolid(s)
+   for(const s of shapes)if(s.surface.mapKind!=='clearGlass')appendSolid(s)
+   for(const s of shapes)if(s.surface.mapKind==='clearGlass')appendSolid(s)
    origin=null
   }
   dirty=false
  }
  c.hidden=!!gpu;$('gl').hidden=!gpu
  if(gpu){
-  try{gpu.draw({w:width,h:height,walk:v===2,x,z,yaw,pitch,walkZoom,lookX,lookZ})}
+  try{gpu.draw({w:width,h:height,walk:v===2,x,z,yaw,pitch,walkZoom:walkScale(width/height),lookX,lookZ})}
   catch{gpu.dispose();gpu=null;sceneKey=null;dirty=true;drawFlat()}
  }else{
   const scale=Math.min(1,Math.sqrt(360000/(width*height)))
@@ -235,6 +237,10 @@ function drawFlat(){
 }
 const pointers=new Map(),stage=$('stage')
 let walkZoom=1,full=false,previousView=0
+function walkScale(aspect){
+ // Keep both sides of the shower in view at the bathroom entrance on phones.
+ return walkZoom*(zones[zone]?.shower?Math.min(.91,aspect*1.08):1)
+}
 function resetInput(){
  pointers.clear();keys={}
 }

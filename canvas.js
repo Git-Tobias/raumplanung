@@ -26,7 +26,15 @@ function appendSolid(s){
  else if(s.axis<0)B(0,y,0,s.w*100,s.h*100,s.d*100,s.surface.color)
  else wheel(0,y,0,s.w*50,s.h*100,s.surface.color,s.axis,s.d*50)
  const radius=50*(ring?s.w+s.h:Math.hypot(s.w,s.h,s.d))
- solids.push({x,y,z,radius,first,end:triangles.length})
+ solids.push({x,y,z,radius,first,end:triangles.length,glass:s.surface.mapKind==='clearGlass'})
+}
+// Draw clear screens after the opaque scene so tiles and fittings remain
+// visible in the offline renderer. The panes never overlap except at seams.
+function throughGlass(pixel){
+ const red=((pixel&255)*.84+27)|0
+ const green=(((pixel>>>8)&255)*.84+36)|0
+ const blue=(((pixel>>>16)&255)*.84+38)|0
+ return 0xff000000|(blue<<16)|(green<<8)|red
 }
 function quad(a,b,c,d,col){
  const u=b.map((q,i)=>q-a[i]),v=c.map((q,i)=>q-a[i])
@@ -80,7 +88,7 @@ if(frameBuffer?.w!==w||frameBuffer.h!==h){
 }
 const {g,pixels,depth}=frameBuffer
 depth.fill(0)
-let cy=C(yaw),sy=S(yaw),sp=S(pitch),cp=C(pitch),f=v==2?h*.74*walkZoom:h*orbitFocal,R=v==2?0:orbitDistance(w/h),ox=v==2?x:lookX,oy=v==2?162:lookY,oz=v==2?z:lookZ
+let cy=C(yaw),sy=S(yaw),sp=S(pitch),cp=C(pitch),f=v==2?h*.74*walkScale(w/h):h*orbitFocal,R=v==2?0:orbitDistance(w/h),ox=v==2?x:lookX,oy=v==2?162:lookY,oz=v==2?z:lookZ
 pixels.fill(0xffedf1ee)
 if(v===2&&outside)for(let row=0;row<h;row++){
  const sky=Math.min(1,Math.max(0,.5+((row-h/2)/f+pitch)*.8))
@@ -137,7 +145,7 @@ for(const solid of solids){
   const step=(U-L)/(right-left),start=max(0,ceil(left)),end=min(w,right)
   let val=L+(start-left)*step
   for(let j=start,k=y*w+start;j<end;j++,k++,val+=step){
-   if(val>depth[k]){depth[k]=val;pixels[k]=color}
+   if(val>depth[k]){depth[k]=val;pixels[k]=solid.glass?throughGlass(pixels[k]):color}
   }
  }
  }

@@ -12,6 +12,8 @@ Die Vorlage nennt insgesamt 76,74 m² für die Innenräume. Die Flächen von Woh
 
 Für die Dachterrasse wurden zwei nordorientierte Luftbilder an der Hausfassade ausgerichtet. Die Hauptfläche des Decks misst im Modell rund 9,60 × 4,25 m. Einschließlich des Rücksprungs an der Wohnzimmertür ergeben sich etwa 43,4 m². Der bepflanzte Schotterstreifen zählt separat und bleibt frei. Die Außenmaße, die Ausführung des Geländers, der Belag und die Sitzgruppe sind geschätzt. Vor einer passgenauen Bestellung die entscheidenden Abstände vor Ort messen.
 
+Im Bad bleibt das Außenfenster erhalten. Die bodengleiche Dusche davor nutzt im Modell die volle Raumbreite von rund 139 cm. Vom Eingang aus liegt die Glastür rechts. Angenommen sind 90 cm Tiefe, eine 200 cm hohe Abtrennung mit 66 cm breiter Tür, Öffnung nach innen, Armaturen links und eine Ablaufrinne am Fenster. Die Trennwand zum Schlafzimmer ist geschlossen.
+
 ## Einrichten
 
 - Einen Raum im Plan oder in der Raumliste wählen. Im Möbelkatalog erscheinen passende Vorschläge zuerst. Im Sportzimmer kommen die Geräteaufstellungen und die RowErg-Funktion hinzu.

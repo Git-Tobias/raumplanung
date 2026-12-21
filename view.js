@@ -40,7 +40,7 @@ function createView(T,RoundedBoxGeometry,canvas){
  let contacts
  const maps=new Map(),paint=new T.Color()
  function materialMap(kind){
-  if(!kind||kind==='glass')return null
+  if(!kind||kind==='glass'||kind==='clearGlass')return null
   if(kind==='rubber')return rubber
   if(maps.has(kind))return maps.get(kind)
   const a=new Uint8Array(128*128*4)
@@ -92,7 +92,8 @@ function createView(T,RoundedBoxGeometry,canvas){
    const {mapKind,roughness,metalness}=s.surface
    const mat=[mapKind,roughness,metalness].join('/')
    const type=primitive(s)
-   const casts=mapKind!=='glass'&&s.h>.003&&(s.device>=0||s.surface.color===0xefe9de||s.axis===3||s.surface.color===0x344348)
+   const glazing=mapKind==='glass'||mapKind==='clearGlass'
+   const casts=!glazing&&s.h>.003&&(s.device>=0||s.surface.color===0xefe9de||s.axis===3||s.surface.color===0x344348)
    const key=[s.axis,type,mat,casts].join('/')
    if(!groups.has(key))groups.set(key,{list:[],type,mat,casts})
    groups.get(key).list.push(s)
@@ -108,7 +109,7 @@ function createView(T,RoundedBoxGeometry,canvas){
     const map=materialMap(mapKind)
     if(!materials.has(mat))materials.set(mat,new T.MeshStandardMaterial({
      roughness,metalness,...(map?{map,roughnessMap:map,bumpMap:map,bumpScale:.001}:{}),
-     ...(mapKind==='glass'?{transparent:true,opacity:.32,depthWrite:false}:{})
+     ...(mapKind==='glass'||mapKind==='clearGlass'?{transparent:true,opacity:mapKind==='clearGlass' ? .19 : .32,depthWrite:false}:{})
     }))
     mesh=new T.InstancedMesh(geometry(type,list[0]),materials.get(mat),Math.ceil(list.length*1.2))
     mesh.castShadow=casts;mesh.receiveShadow=true

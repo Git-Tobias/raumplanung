@@ -141,8 +141,8 @@ function roomControls(){
  $('clearRoom').disabled=!active.length
  $('clearRoom').textContent=room?.outdoor?'Terrasse leerräumen':'Raum leerräumen'
  $('reset').hidden=!whole
- $('roomInfo').hidden=!room?.outdoor
- $('roomInfo').textContent=room?.outdoor?deckInfo(room.outdoor):''
+ $('roomInfo').textContent=room?.outdoor?deckInfo(room.outdoor):room?.shower?showerInfo(room):''
+ $('roomInfo').hidden=!$('roomInfo').textContent
  $('cost').textContent=(whole?'Gesamt':room?.outdoor?'Terrasse':'Raum')+' · '+active.reduce((sum,o)=>sum+(o.price||0),0).toLocaleString('de-DE',{style:'currency',currency:'EUR'})
  const removed=items.filter(canRestore)
  $('bin').hidden=!removed.length
@@ -211,7 +211,7 @@ function overlays(){
  }
  if(mark.length){
   const [[x,y],[u,b]=[x,y]]=mark
-  const approximate=outside&&mark.some(([u,v])=>inside(u,v,[outside.bounds])&&(!inside(u,v,roomParts)||inside(u,v,outside.deck)))
+  const approximate=mark.some(([u,v])=>inside(u,v,wetAreas)||outside&&inside(u,v,[outside.bounds])&&(!inside(u,v,roomParts)||inside(u,v,outside.deck)))
   const cm=Math.hypot(u-x,b-y)/px
   const label=approximate?'ca. '+Math.round(cm)+' cm':cm.toFixed(1).replace('.',',')+' cm'
   result+='<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+b+'" stroke="#bc3927" stroke-width="3"/>'
@@ -227,6 +227,7 @@ function overview(keepAngle=false){
  if(!keepAngle){
   pitch=gymFocus(zone) ? .75 : zones[zone]?.outdoor ? .94 : 1.04
   yaw=gymFocus(zone) ? -.54 : zones[zone]?.outdoor ? .1 : .03
+  if(zones[zone]?.shower){yaw=-1.24;pitch=1.22}
  }
  v=1;three=true;mark=[];measuring=false
  const [l,t,w,h]=areaBox()
@@ -237,14 +238,14 @@ function overview(keepAngle=false){
 function walk(n){resetInput();walkZoom=1
  const i=n<0?0:n;zone=i;three=true;v=2;selected=-1;mark=[];measuring=false
  const [u,b,heading]=zones[i].start
- x=(u-leftEdge)/px;z=(b-topEdge)/px;pitch=.21;yaw=heading
+ x=(u-leftEdge)/px;z=(b-topEdge)/px;pitch=zones[i].shower ? .32 : .21;yaw=heading
  refresh()
 }
 $('walk').onclick=()=>walk(zone)
 let pending=false,last=0
 function wake(){if(v===2)requestView()}
 function free(x,z){const u=x*px+leftEdge,b=z*px+topEdge
- return (inside(u,b,roomParts)||inside(u,b,passages))&&!barriers.some(p=>overlap([u-4,b-4,8,8],p))}
+ return (inside(u,b,roomParts)||inside(u,b,passages))&&!walkBarriers.some(p=>overlap([u-4,b-4,8,8],p))}
 function step(now){
  pending=false
  const dt=Math.min(.05,(now-last)/1000)*135;last=now

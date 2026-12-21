@@ -30,6 +30,30 @@ const gymFocus=(n:number)=>gymZone>=0&&n===gymZone
 const doorAreas:Region[]=doors.map(([x,z,b,d,u,v])=>[x+Math.min(0,b,u),z+Math.min(0,d,v),Math.abs(b+u),Math.abs(d+v)])
 const passages:Region[]=doors.map(([p,q,w,h])=>[Math.min(p,p+w)-12,Math.min(q,q+h)-17,Math.abs(w)+24,Math.abs(h)+34])
 const barriers=walls.concat(windows2,outside?railBounds(outside):[])
+// Looking from the bathroom door towards the window, +Z is the right side.
+// The front has no threshold. The right hinge is offset for the inside pull.
+function showerLayout(room:Zone,shower:Shower){
+ const [u,z,length,span]=room.parts[0]
+ const {depth,door,height}=shower,width=span/px,x=u+length-depth*px
+ const hinge=width-5,split=hinge-door,front=1.5
+ const area:Region=[x,z,depth*px,span]
+ const glass:Region[]=[
+  [x+(front-.5)*px,z,px,split*px],
+  [x+front*px,z+(hinge-.5)*px,door*px,px],
+  [x,z+hinge*px,3*px,span-hinge*px]
+ ]
+ return {area,glass,x,z,width,depth,door,height,front,split,hinge,drain:depth-8,head:depth*.52}
+}
+type ShowerLayout=ReturnType<typeof showerLayout>
+const showers=zones.flatMap(r=>r.shower?[showerLayout(r,r.shower)]:[])
+const wetAreas=showers.map(s=>s.area)
+const placementBarriers=barriers.concat(wetAreas)
+const walkBarriers=barriers.concat(showers.flatMap(s=>s.glass))
+function showerInfo(room:Zone){
+ if(!room.shower)return ''
+ const {width,depth}=showerLayout(room,room.shower)
+ return 'Bodengleiche Dusche am Fenster · ca. '+Math.round(width)+' × '+depth+' cm (geschätzt). Vom Eingang aus ist links das feste Glasfeld und rechts die Glastür. Die Dusche bleibt beim Leerräumen erhalten.'
+}
 function covers(parts:Region[],[x,z,w,d]:Region){
  // Test a union of rectangles, including notches between the four corners.
  const cut=[x,x+w]
@@ -107,7 +131,7 @@ function gymArray(list:Furn[]):Device[]{
  })
 }
 function snapItem(a:Furn,list:Furn[]){
- const candidates=barriers.concat(list.filter(b=>b!==a&&!b.off&&b.k!==32).map(footprint))
+ const candidates=placementBarriers.concat(list.filter(b=>b!==a&&!b.off&&b.k!==32).map(footprint))
  const [x,z,w,d]=footprint(a)
  const near=(l:number,s:number,lo:number,span:number,axis:number)=>{
   let best=7*px,delta=0

@@ -134,6 +134,63 @@ for(const i of [-1,patio,gymZone]){
 `)
 db.clear()
 run(`
+const bath=zones.findIndex(r=>r.shower)
+assert(bath>=0)
+const s=showers[0], browse=(u,v)=>free((u-leftEdge)/px,(v-topEdge)/px)
+assert.equal(showers.length,1)
+assert.equal(windows2.length,8)
+assert(inside(1024,510,windows2),'Außenfenster am Duschplatz')
+for(let u=818;u<=1015;u++){
+ assert(!inside(u,580,windows2)&&inside(u,580,walls),'durchgehende Trennwand')
+ assert(!browse(u,580))
+}
+assert.equal(s.x+s.depth*px,1016)
+assert.equal(s.z+s.width*px,575)
+assert.equal(Math.round(s.width),139)
+assert.equal(s.depth,90)
+assert(s.split>0&&s.hinge>s.width/2&&s.door+s.front<s.depth)
+assert(!browse(s.x+s.front*px,s.z+s.split*px/2),'links festes Glas')
+const entry=s.z+(s.split+s.door/2)*px
+for(let u=830;u<1006;u++)assert(browse(u,entry),'rechter Einstieg frei bei '+u)
+assert(!browse(s.x+20,s.z+s.hinge*px),'geöffnete Tür entlang der rechten Wand')
+assert(browse(965,490),'Duschfläche begehbar')
+for(const [high,walk] of [[false,false],[true,false],[true,true]]){
+ const parts=building(high,0,walk)
+ const screens=parts.filter(p=>p.surface.mapKind==='clearGlass')
+ assert.equal(screens.length,2)
+ const [panel,leaf]=screens
+ assert(panel.z<leaf.z&&panel.d>panel.w)
+ assert.equal(leaf.w>leaf.d,walk||!high)
+ assert(parts.some(p=>p.h>=(high?2.89:.43)&&Math.abs(p.x-(850-leftEdge)/px/100)<p.w/2&&Math.abs(p.z-(580-topEdge)/px/100)<p.d/2))
+ assert(parts.some(p=>Math.abs(p.x-(1017-leftEdge)/px/100)<p.w/2&&Math.abs(p.z-(510-topEdge)/px/100)<p.d/2&&p.y-p.h/2<.001&&p.h>=.2),'Wand unter dem Fenster')
+ const fittings=[]
+ builtInShower(fittings,s,high,walk)
+ assert(!fittings.some(p=>p.y<.03&&p.w>.4&&p.d>.4),'kein erhöhtes Duschbecken')
+}
+walk(bath)
+assert.equal(yaw,-Math.PI/2)
+assert(walkScale(.46)<walkScale(1.4))
+assert(solids.at(-1).glass&&solids.at(-2).glass)
+focus(bath)
+assert($('roomInfo').textContent.includes('geschätzt'))
+assert(map.innerHTML.includes('data-fixture="shower"'))
+const before=state()
+globalThis.confirm=()=>true
+$('clearRoom').onclick()
+assert(!roomItems().length&&map.innerHTML.includes('data-fixture="shower"'))
+$('undo').onclick()
+assert.equal(state(),before)
+choose(21)
+assert(!overlap(footprint(get()),s.area))
+get().x=s.x+30;get().z=s.z+37
+assert(warnings().includes('Bodengleiche Dusche'))
+$('undo').onclick()
+assert.equal(state(),before)
+mark=[[s.x,s.z+45],[s.x+s.depth*px,s.z+45]]
+assert(overlays().includes('ca. 90 cm'))
+`)
+db.clear()
+run(`
 assert.equal(doors.length,5)
 assert.equal(doorAreas.length,5)
 assert(!doors.some(([x,z])=>x===1013&&z===575))
@@ -204,7 +261,7 @@ const windows2=[],doors=[],suggestions=[[1]],additions=[]
 function furnished(){return [makeItem(1,150,240)]}
 `+src.slice(src.indexOf('const leftEdge ='))
 run(`
-assert.equal(items.length,1);assert.equal(gymZone,-1)
+assert.equal(showers.length,0);assert.equal(items.length,1);assert.equal(gymZone,-1)
 assert.equal(W,320);assert.equal(D,420)
 assert(checkPlan(JSON.parse(state())))
 assert(slotKey().startsWith('test-address.'))
@@ -275,6 +332,6 @@ gpu=createView(mock,Mock,$('gl'));overview();assert(gpu&&renders)
 const allocatedBefore=allocated;drawFlat();assert.equal(allocatedBefore,allocated);overview();assert.equal(allocatedBefore,allocated)
 walk(1);assert(gpu);gpu.dispose();assert(released>5)
 `)
-console.log('OK · Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 40 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
+console.log('OK · Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 40 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})
