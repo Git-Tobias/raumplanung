@@ -311,12 +311,33 @@ function symbol(a,i){
   patch(x,y,b,h,'url(#softLight)',r)
  }
  if(a.gym===undefined){
-  const round=['plant','lamp','wc','chair','patioChair'].includes(k)
+  const round=['trayTable','plant','lamp','wc','chair','patioChair'].includes(k)
   if(!round){
    out+=rectSvg(1.6,2.2,w+1,d+1,'#192e3433',radius)
    cushion(0,0,1,1,dark,k==='table'?3:radius)
   }else patch(0,0,1,1,'transparent')
   switch(k){
+   case 'trayTable':{
+    const p=trayOffset(a)
+    oval(.515,.53,1,1,'#33201838')
+    oval(.5,.5,1,1,tone,'stroke="#604629" stroke-width=".8"')
+    oval(.5,.5,.956,.956,dark)
+    for(let i=0;i<3;i++){
+     const t=-pi/2+i*2*pi/3
+     oval(.5+.42*C(t),.5+.42*S(t),.021,.021,'#ddc69b')
+    }
+    const tx=.5+p.x,ty=.5+p.z
+    oval(tx,ty,1,1,tone,'stroke="#745434" stroke-width=".75"')
+    oval(tx,ty,.956,.956,light,'stroke="#9e7042" stroke-width=".55"')
+    out+='<g transform="rotate('+(-p.turn*180/pi)+' '+tx*w+' '+ty*d+')">'
+    for(let j=-5;j<=5;j++){
+     const l=Math.sqrt(.45**2-(j*.08)**2)*w
+     out+='<path d="M'+(tx*w-l)+' '+((ty+j*.08)*d)+' q'+l+' '+(j%2?1:-1)+' '+(2*l)+' 0" fill="none" stroke="#98582555" stroke-width=".48"/>'
+    }
+    out+='</g>'
+    oval(.5+trayPivot,.5,.064,.064,ivory,'stroke="#80522f" stroke-width=".85"')
+    break
+   }
    case 'patioTable':
     patch(.01,.01,.98,.98,inkColor,2)
     for(let i=0;i<8;i++){
@@ -477,7 +498,10 @@ function symbol(a,i){
   out+=rectSvg(labelX-label/2,labelY-7,label,14,'#142229ea',5)
   out+='<text x="'+labelX+'" y="'+(labelY+3)+'" font-size="'+Math.min(11,w/short.length*1.6)+'" font-weight="600" text-anchor="middle" fill="white">'+short+'</text>'
  }
- if(i===selected)out+=rectSvg(-3,-3,w+6,d+6,'none',5,'stroke="#007c62" stroke-width="3" vector-effect="non-scaling-stroke"')
+ if(i===selected&&k==='trayTable'){
+  const p=trayOffset(a)
+  oval(.5+p.x,.5+p.z,1.08,1.08,'none','stroke="#007c62" stroke-width="2" vector-effect="non-scaling-stroke"')
+ }else if(i===selected)out+=rectSvg(-3,-3,w+6,d+6,'none',5,'stroke="#007c62" stroke-width="3" vector-effect="non-scaling-stroke"')
 
  return '<g data-i="'+i+'" transform="'+symbolTransform(a)+'"><title>'+safe(a.name)+'</title>'+out+'</g>'
 }

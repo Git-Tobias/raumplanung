@@ -87,6 +87,7 @@ html.roomOpen,html.roomOpen body{overflow:hidden;overscroll-behavior:none}
 <label>Mitte X · cm<input id=cx type=number></label><label>Mitte Y · cm<input id=cy type=number></label><label>Farbe<input id=color type=color></label></div>
 <label>In einen Raum stellen<select id=move></select></label>
 <div class=row><button id=turn>↻ 90°</button><button id=copy>Kopieren</button><button id=remove class=danger>Entfernen</button></div>
+<button id=tray hidden>Tablett aufschwenken</button>
 <button id=replace>Typ ändern</button>
 <details><summary>Produkt &amp; Preis</summary><label>Preis in € <input type=number min=0 step=.01 id=price></label><label>Produktlink als Notiz<input id=product maxlength=500 type=url placeholder="https://…"></label><button id=bookmark>In meine Möbel speichern</button></details>
 </div>
@@ -1275,8 +1276,9 @@ const suggestions = [
         0,
         1,
         2,
-        3,
+        41,
         40,
+        3,
         4,
         5,
         6,
@@ -1336,7 +1338,10 @@ function furnished() {
     put(0, 165, 186, 65, 276, 3);
     put(1, 230, 202, 40, 89, 0, 'Sofaverlängerung');
     put(2, 270, 180, 111, 107);
-    put(3, 281, 287, 56, 96, 1);
+    list.push({
+        ...makeItem(homary, 309, 335),
+        seed: homaryId
+    });
     put(4, 457, 240, 39, 156, 1);
     put(5, 464, 423, 32, 120, 1);
     put(6, 165, 467, 39, 63, 3);
@@ -1595,6 +1600,13 @@ for (const x of [
 additions.push({
     id: 'living-kibek-2127760017',
     k: 40,
+    x: 309,
+    z: 335,
+    r: 0
+});
+additions.push({
+    id: 'living-homary-12774',
+    k: 41,
     x: 309,
     z: 335,
     r: 0
@@ -2088,15 +2100,58 @@ const catalog = [
         250,
         1,
         '#eee2cf'
+    ],
+    [
+        'Homary · Runder Couchtisch Natur',
+        'trayTable',
+        60,
+        60,
+        40,
+        '#cb955e'
     ]
 ];
 const bodensee = 40;
+const homary = 41, homaryId = 'living-homary-12774';
+const trayPivot = .44;
+function trayOffset(a) {
+    const turn = a.trayOpen ? Math.PI / 3 : 0;
+    return {
+        x: trayPivot * (1 - Math.cos(turn)),
+        z: trayPivot * Math.sin(turn),
+        turn
+    };
+}
+function furnitureAreas(a) {
+    const base = footprint(a);
+    if (a.k !== homary || !a.trayOpen) return [
+        base
+    ];
+    const { x, z } = trayOffset(a), angle = a.r * Math.PI / 2, c = Math.cos(angle), s = Math.sin(angle);
+    return [
+        base,
+        [
+            base[0] + px * (x * a.w * c - z * a.d * s),
+            base[1] + px * (z * a.d * c + x * a.w * s),
+            base[2],
+            base[3]
+        ]
+    ];
+}
+function supportHeight(a, rugs) {
+    const base = footprint(a);
+    return rugs.reduce((h, r)=>covers([
+            footprint(r)
+        ], base) ? Math.max(h, r.h) : h, 0);
+}
 const isRug = (a)=>catalog[a.k][1] === 'rug';
 function makeItem(k, x, z) {
     const [name, , w, d, h, color] = catalog[k];
     const info = k === bodensee ? {
         product: 'https://www.kibek.de/p/2127760017/bodensee',
         price: 899
+    } : k === homary ? {
+        product: 'https://de.homary.com/lditem/modern-round-wood-rotating-tray-coffee-table-with-storage-metal-legs-in-natural-12774.html',
+        price: 329.99
     } : {};
     return {
         k,
@@ -2131,7 +2186,7 @@ function overlap(a, b, pad = .7) {
     return a[0] + pad < b[0] + b[2] && b[0] + pad < a[0] + a[2] && a[1] + pad < b[1] + b[3] && b[1] + pad < a[1] + a[3];
 }
 function validItems(items) {
-    return Array.isArray(items) && items.length <= maxItems && items.every((a)=>a && Number.isInteger(a.k) && catalog[a.k] && typeof a.name === 'string' && a.name.length <= 60 && typeof a.off === 'boolean' && typeof a.color === 'string' && (a.seed === undefined || typeof a.seed === 'string' && a.seed.length <= 80) && /^#[a-f0-9]{6}$/i.test(a.color) && [
+    return Array.isArray(items) && items.length <= maxItems && items.every((a)=>a && Number.isInteger(a.k) && catalog[a.k] && typeof a.name === 'string' && a.name.length <= 60 && (a.trayOpen === undefined || typeof a.trayOpen === 'boolean') && typeof a.off === 'boolean' && typeof a.color === 'string' && (a.seed === undefined || typeof a.seed === 'string' && a.seed.length <= 80) && /^#[a-f0-9]{6}$/i.test(a.color) && [
             0,
             1,
             2,
@@ -2312,7 +2367,7 @@ function gymArray(list) {
     });
 }
 function snapItem(a, list) {
-    const candidates = placementBarriers.concat(list.filter((b)=>b !== a && !b.off && !isRug(b) && !isRug(a)).map(footprint));
+    const candidates = placementBarriers.concat(list.filter((b)=>b !== a && !b.off && !isRug(b) && !isRug(a)).flatMap(furnitureAreas));
     const [x, z, w, d] = footprint(a);
     const near = (l, s, lo, span, axis)=>{
         let best = 7 * px, delta = 0;
@@ -2335,11 +2390,43 @@ function snapItem(a, list) {
 function seedFurniture(items) {
     const ids = new Set(items.map((a)=>a.seed));
     for (const { id, k, x, z, r } of additions)if (!ids.has(id) && items.length < maxItems) {
-        items.push({
+        const next = {
             ...makeItem(k, x, z),
             r,
             seed: id
-        });
+        };
+        if (id === homaryId) {
+            const rug = items.find((a)=>a.seed === 'living-kibek-2127760017' && a.k === bodensee);
+            const old = items[3];
+            const example = old && old.k === 3 && !old.seed && !old.off && old.x === 309 && old.z === 335 && old.r === 1 && old.w === 116 && old.d === 67 && old.h === 43 && old.name === 'Couchtisch' && old.color === '#c79c70' && old.price == null && !old.product;
+            if (rug && !rug.off && whichRoom(rug) === 0) {
+                const others = items.filter((a)=>!a.off && !isRug(a) && (!example || a !== old)).flatMap(furnitureAreas);
+                let best = Infinity;
+                for(let i = -16; i <= 16; i++)for(let j = -16; j <= 16; j++){
+                    const cost = i * i + j * j;
+                    if (cost >= best) continue;
+                    const u = rug.x + i * 5 * px, v = rug.z + j * 5 * px;
+                    const area = footprint({
+                        ...next,
+                        x: u,
+                        z: v
+                    });
+                    if (!covers([
+                        footprint(rug)
+                    ], area) || !covers(zones[0].parts, area) || others.some((p)=>overlap(area, p)) || placementBarriers.some((p)=>overlap(area, p)) || doorAreas.some((p)=>overlap(area, p))) continue;
+                    next.x = u;
+                    next.z = v;
+                    best = cost;
+                }
+                if (!Number.isFinite(best)) next.off = true;
+            } else next.off = true;
+            if (example && !next.off) {
+                items[3] = next;
+                ids.add(id);
+                continue;
+            }
+        }
+        items.push(next);
         ids.add(id);
     }
     return items;
@@ -2888,7 +2975,77 @@ function tint(c, f) {
         0
     ].reduce((n, k)=>n | Math.min(255, Math.round((c >> k & 255) * f)) << k, 0);
 }
-function furniture(out, a, index) {
+const trayProfile = [
+    [
+        .478,
+        -.5
+    ],
+    [
+        .497,
+        -.5
+    ],
+    [
+        .5,
+        -.46
+    ],
+    [
+        .5,
+        .46
+    ],
+    [
+        .497,
+        .5
+    ],
+    [
+        .481,
+        .5
+    ],
+    [
+        .478,
+        .46
+    ],
+    [
+        .478,
+        -.46
+    ],
+    [
+        .478,
+        -.5
+    ]
+];
+function homaryTable(out, a, index, lift) {
+    const { w, d, h } = a, angle = a.r * Math.PI / 2, c = Math.cos(angle), s = Math.sin(angle);
+    const oak = parseInt(a.color.slice(1), 16), honey = tint(oak, 1.08), brass = 0xb78a4c;
+    function part(u, v, lo, hi, diam, col, axis = 6, twist = 0, kind) {
+        const x = a.x + px * (u * w * c - v * d * s), z = a.z + px * (u * w * s + v * d * c);
+        out.push(shape(index, x, z, lift + (lo + hi) * h / 2, diam * w, diam * d, (hi - lo) * h, col, -angle + twist, axis, kind));
+    }
+    for(let j = 0; j < 3; j++){
+        const t = -Math.PI / 2 + j * 2 * Math.PI / 3, u = .442 * Math.cos(t), v = .442 * Math.sin(t);
+        part(u, v, 0, .009, .046, 0x47413a);
+        part(u, v, .009, .532, .05, oak, 6, 0, 'oak');
+        part(u, v, .475, .5, .062, tint(oak, .83));
+        const length = Math.hypot(u * w, v * d);
+        const strut = shape(index, a.x + px * (u * w * c - v * d * s) / 2, a.z + px * (u * w * s + v * d * c) / 2, lift + h * .195, w * .013, d * .013, length, brass, -angle - Math.atan2(v * d, u * w), 0);
+        out.push(strut);
+        part(u * 1.05, v * 1.05, .184, .206, .009, tint(oak, .7), 3);
+        part(u * .95, v * .95, .532, .54, .017, 0x908679);
+    }
+    part(0, 0, .169, .221, .039, brass);
+    part(0, 0, .22, .224, .029, 0xdfb774);
+    part(0, 0, .493, .528, .995, tint(oak, .8), 10, 0, 'oak');
+    part(0, 0, .528, .532, .957, tint(oak, .94), 10, 0, 'oak');
+    part(0, 0, .519, .79, 1, oak, 9, 0, 'oak');
+    part(trayPivot, 0, .532, .799, .053, tint(oak, .86), 6, 0, 'oak');
+    part(trayPivot, 0, .783, .801, .061, brass);
+    const p = trayOffset(a);
+    part(p.x, p.z, .795, .83, 1, honey, 10, p.turn, 'oak');
+    part(p.x, p.z, .83, .914, 1, oak, 9, p.turn, 'oak');
+    part(p.x, p.z, .83, .833, .956, tint(oak, 1.18), 10, p.turn, 'oak');
+    part(trayPivot, 0, .833, .993, .055, oak, 6, 0, 'oak');
+    part(trayPivot, 0, .993, 1, .052, honey, 6, 0, 'oak');
+}
+function furniture(out, a, index, lift = 0) {
     const { w, d, h } = a, angle = a.r * Math.PI / 2, C = Math.cos(angle), S = Math.sin(angle);
     const color = parseInt(a.color.slice(1), 16), dark = tint(color, .73), light = tint(color, 1.13), kind = catalog[a.k][1];
     const wood = 0xb58a5b, ink = 0x273337, chrome = 0xa9bbc0, white = 0xf6f8f6, linen = 0xf1ede3;
@@ -3018,6 +3175,9 @@ function furniture(out, a, index) {
                 -1,
                 1
             ])b(q * .46, .997, 0, .008, .006, .93, light);
+            break;
+        case 'trayTable':
+            homaryTable(out, a, index, lift);
             break;
         case 'table':
             feet(.93);
@@ -3219,10 +3379,11 @@ function furniture(out, a, index) {
 }
 function apartmentGraph(items, high, finish = 3, walkMode = false) {
     const shapes = building(high, finish, walkMode).slice();
+    const rugs = items.filter((a)=>!a.off && isRug(a));
     const indices = [];
     items.forEach((a, i)=>{
         if (a.gym !== undefined) indices[a.gym] = i;
-        else if (!a.off) furniture(shapes, a, i);
+        else if (!a.off) furniture(shapes, a, i, a.k === homary ? supportHeight(a, rugs) : 0);
     });
     if (!indices.length) return shapes;
     const equipment = gymArray(items);
@@ -3569,12 +3730,33 @@ function symbol(a,i){
   patch(x,y,b,h,'url(#softLight)',r)
  }
  if(a.gym===undefined){
-  const round=['plant','lamp','wc','chair','patioChair'].includes(k)
+  const round=['trayTable','plant','lamp','wc','chair','patioChair'].includes(k)
   if(!round){
    out+=rectSvg(1.6,2.2,w+1,d+1,'#192e3433',radius)
    cushion(0,0,1,1,dark,k==='table'?3:radius)
   }else patch(0,0,1,1,'transparent')
   switch(k){
+   case 'trayTable':{
+    const p=trayOffset(a)
+    oval(.515,.53,1,1,'#33201838')
+    oval(.5,.5,1,1,tone,'stroke="#604629" stroke-width=".8"')
+    oval(.5,.5,.956,.956,dark)
+    for(let i=0;i<3;i++){
+     const t=-pi/2+i*2*pi/3
+     oval(.5+.42*C(t),.5+.42*S(t),.021,.021,'#ddc69b')
+    }
+    const tx=.5+p.x,ty=.5+p.z
+    oval(tx,ty,1,1,tone,'stroke="#745434" stroke-width=".75"')
+    oval(tx,ty,.956,.956,light,'stroke="#9e7042" stroke-width=".55"')
+    out+='<g transform="rotate('+(-p.turn*180/pi)+' '+tx*w+' '+ty*d+')">'
+    for(let j=-5;j<=5;j++){
+     const l=Math.sqrt(.45**2-(j*.08)**2)*w
+     out+='<path d="M'+(tx*w-l)+' '+((ty+j*.08)*d)+' q'+l+' '+(j%2?1:-1)+' '+(2*l)+' 0" fill="none" stroke="#98582555" stroke-width=".48"/>'
+    }
+    out+='</g>'
+    oval(.5+trayPivot,.5,.064,.064,ivory,'stroke="#80522f" stroke-width=".85"')
+    break
+   }
    case 'patioTable':
     patch(.01,.01,.98,.98,inkColor,2)
     for(let i=0;i<8;i++){
@@ -3735,7 +3917,10 @@ function symbol(a,i){
   out+=rectSvg(labelX-label/2,labelY-7,label,14,'#142229ea',5)
   out+='<text x="'+labelX+'" y="'+(labelY+3)+'" font-size="'+Math.min(11,w/short.length*1.6)+'" font-weight="600" text-anchor="middle" fill="white">'+short+'</text>'
  }
- if(i===selected)out+=rectSvg(-3,-3,w+6,d+6,'none',5,'stroke="#007c62" stroke-width="3" vector-effect="non-scaling-stroke"')
+ if(i===selected&&k==='trayTable'){
+  const p=trayOffset(a)
+  oval(.5+p.x,.5+p.z,1.08,1.08,'none','stroke="#007c62" stroke-width="2" vector-effect="non-scaling-stroke"')
+ }else if(i===selected)out+=rectSvg(-3,-3,w+6,d+6,'none',5,'stroke="#007c62" stroke-width="3" vector-effect="non-scaling-stroke"')
 
  return '<g data-i="'+i+'" transform="'+symbolTransform(a)+'"><title>'+safe(a.name)+'</title>'+out+'</g>'
 }
@@ -3872,6 +4057,8 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function primitive(s){
   const {w,d,h,axis,surface}=s
+  if(axis===9)return 'trayRim'
+  if(axis===10)return 'trayBase'
   if(axis===8)return 'corner'
   if(axis===3)return 'sphere'
   if(axis===4||axis===5||axis===7)return 'ring/'+w+'/'+h
@@ -3881,6 +4068,8 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function geometry(type,s){
   switch(type){
+   case 'trayRim':return new T.LatheGeometry(trayProfile.map(([x,y])=>new T.Vector2(x,y)),64)
+   case 'trayBase':return new T.CylinderGeometry(.5,.5,1,64)
    case 'corner':{
     const g=new T.BufferGeometry()
     const vertices=[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,.5,-.5],[.5,.5,-.5],[.5,.5,.5]]
@@ -4009,7 +4198,18 @@ function appendSolid(s){
  const ring=s.axis===4||s.axis===5||s.axis===7
  const first=triangles.length
  origin={x,y,z,r:-s.angle*2/pi,roll:s.roll,tilt:s.axis===2?pi/2:s.tilt,ring}
- if(s.axis===8){
+ if(s.axis===9||s.axis===10){
+  // Hollow rims need inward faces too, and caps only on the two solid plates.
+  origin.ring=true
+  const profile=s.axis===9?trayProfile:[[0,-.5],[.5,-.5],[.5,.5],[0,.5]]
+  const section=t=>profile.map(([r,h])=>pt(r*s.w*100*C(t),y+h*s.h*100,r*s.d*100*S(t)))
+  let prev=section(0)
+  for(let i=1;i<=48;i++){
+   const next=section(i*pi/24)
+   for(let j=1;j<profile.length;j++)quad(prev[j-1],prev[j],next[j],next[j-1],s.surface.color)
+   prev=next
+  }
+ }else if(s.axis===8){
   const a=s.w*50,b=s.d*50,t=s.h*50
   const [A,B,C,D,E,F]=[-t,t].flatMap(k=>[pt(-a,y+k,-b),pt(a,y+k,-b),pt(a,y+k,b)])
   const c=s.surface.color
@@ -4244,12 +4444,13 @@ function floor(){
 }
 function warnings(){
  const a=get();if(!a)return gymIssues()
- const r=footprint(a),out=[]
- if(barriers.some(p=>overlap(p,r))||!withinPlan(r))out.push('Wand oder Raumgrenze')
- if(heating.some(p=>overlap(p,r))&&!isRug(a))out.push('Heizkörper')
- if(wetAreas.some(p=>overlap(p,r)))out.push('Bodengleiche Dusche')
- if(doorAreas.some(p=>overlap(p,r)))out.push('Türbereich prüfen')
- for(const b of items)if(!b.off&&b!==a&&!isRug(a)&&!isRug(b)&&overlap(r,footprint(b))){
+ const areas=furnitureAreas(a),out=[]
+ const hits=p=>areas.some(r=>overlap(p,r))
+ if(barriers.some(hits)||areas.some(r=>!withinPlan(r)))out.push('Wand oder Raumgrenze')
+ if(heating.some(hits)&&!isRug(a))out.push('Heizkörper')
+ if(wetAreas.some(hits))out.push('Bodengleiche Dusche')
+ if(doorAreas.some(hits))out.push('Türbereich prüfen')
+ for(const b of items)if(!b.off&&b!==a&&!isRug(a)&&!isRug(b)&&furnitureAreas(b).some(hits)){
   if((a.gym===0&&b.gym===1)||(a.gym===1&&b.gym===0))continue // Bench inside its rack.
   const pair=[catalog[a.k][1],catalog[b.k][1]]
   if(!(pair.includes('table')&&pair.includes('chair')))out.push(b.name)
@@ -4267,6 +4468,11 @@ function refresh(){
  $('active').value=selected
  $('editor').hidden=!get()
  const a=get()
+ $('tray').hidden=a?.k!==homary
+ if(a?.k===homary){
+  $('tray').textContent=a.trayOpen?'Tablett schließen':'Tablett aufschwenken'
+  $('tray').setAttribute('aria-expanded',String(!!a.trayOpen))
+ }
  if(a){
   for(const [id,val] of Object.entries({label:a.name,b:a.w,t:a.d,h:a.h,color:a.gym===8?'#141414':a.color,cx:Math.round((a.x-leftEdge)/px),cy:Math.round((a.z-topEdge)/px),move:whichRoom(a),price:a.price??'',product:a.product||''}))$(id).value=val
  }
@@ -4284,7 +4490,7 @@ function place(a,n){
  for(const [x,z,w,h] of [...parts].sort((a,b)=>b[2]*b[3]-a[2]*a[3])){
   for(let y=z+d/2;y<=z+h-d/2+1;y+=5)for(let u=x+b/2;u<=x+w-b/2+1;u+=5){
    const r=[u-b/2,y-d/2,b,d]
-   if(items.some(o=>o!==a&&!o.off&&isRug(a)===isRug(o)&&overlap(r,footprint(o)))||placementBarriers.some(o=>overlap(r,o))||doorAreas.some(o=>overlap(r,o)))continue
+   if(items.some(o=>o!==a&&!o.off&&isRug(a)===isRug(o)&&furnitureAreas(o).some(p=>overlap(r,p)))||placementBarriers.some(o=>overlap(r,o))||doorAreas.some(o=>overlap(r,o)))continue
    a.x=u;a.z=y;return
   }
  }
@@ -4300,7 +4506,7 @@ function choose(k){
  const n=zone>=0?zone:Math.max(0,suggestions.findIndex(ns=>ns.includes(k)))
  change(()=>{
   if(replace&&get()){
-   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,w:a.w,d:a.d,seed:a.seed}
+   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(k===homary?{}:{w:a.w,d:a.d}),seed:a.seed}
   }else{
    const a=makeItem(k,0,0);place(a,n);selected=items.push(a)-1
   }
@@ -4555,6 +4761,7 @@ $('catalog').onclick=e=>{
  const device=e.target.closest('[data-device]')
  if(device&&gymFocus(zone)){restore(+device.dataset.device);$('picker').close();return}
  const fav=e.target.closest('[data-fav]');if(fav){useFavorite(+fav.dataset.fav);return}const el=e.target.closest('[data-k]');if(el)choose(+el.dataset.k)}
+$('tray').onclick=()=>{if(get()?.k===homary)change(()=>{get().trayOpen=!get().trayOpen})}
 $('turn').onclick=()=>change(()=>get().r=(get().r+1)%4)
 $('move').onchange=e=>{const n=+e.target.value;if(n>=0)change(()=>{place(get(),n);zone=n;three=false});else refresh()}
 $('copy').onclick=()=>canAdd()&&change(()=>{const a={...get()};delete a.seed;place(a,Math.max(0,whichRoom(a)));selected=items.push(a)-1})

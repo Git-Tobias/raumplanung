@@ -17,7 +17,18 @@ function appendSolid(s){
  const ring=s.axis===4||s.axis===5||s.axis===7
  const first=triangles.length
  origin={x,y,z,r:-s.angle*2/pi,roll:s.roll,tilt:s.axis===2?pi/2:s.tilt,ring}
- if(s.axis===8){
+ if(s.axis===9||s.axis===10){
+  // Hollow rims need inward faces too, and caps only on the two solid plates.
+  origin.ring=true
+  const profile=s.axis===9?trayProfile:[[0,-.5],[.5,-.5],[.5,.5],[0,.5]]
+  const section=t=>profile.map(([r,h])=>pt(r*s.w*100*C(t),y+h*s.h*100,r*s.d*100*S(t)))
+  let prev=section(0)
+  for(let i=1;i<=48;i++){
+   const next=section(i*pi/24)
+   for(let j=1;j<profile.length;j++)quad(prev[j-1],prev[j],next[j],next[j-1],s.surface.color)
+   prev=next
+  }
+ }else if(s.axis===8){
   const a=s.w*50,b=s.d*50,t=s.h*50
   const [A,B,C,D,E,F]=[-t,t].flatMap(k=>[pt(-a,y+k,-b),pt(a,y+k,-b),pt(a,y+k,b)])
   const c=s.surface.color

@@ -81,7 +81,7 @@ function withinPlan([x,z,w,d]:Region){
  const pad=Math.min(.75,w/4,d/4)
  return covers(roomParts,[x+pad,z+pad,w-2*pad,d-2*pad])
 }
-type ModelKind='sofa'|'pad'|'table'|'tv'|'cab'|'shelf'|'chair'|'bed'|'sink'|'wc'|'shower'|'tub'|'washer'|'fridge'|'hob'|'rug'|'plant'|'lamp'|'patioTable'|'patioChair'
+type ModelKind='trayTable'|'sofa'|'pad'|'table'|'tv'|'cab'|'shelf'|'chair'|'bed'|'sink'|'wc'|'shower'|'tub'|'washer'|'fridge'|'hob'|'rug'|'plant'|'lamp'|'patioTable'|'patioChair'
 type Spec=[name:string,kind:ModelKind,width:number,depth:number,height:number,color:string]
 const maxItems=500
 const catalog:Spec[]=[
@@ -92,16 +92,38 @@ const catalog:Spec[]=[
  ['Kühlschrank','fridge',65,70,190,'#afbdc0'],['Küchenzeile','cab',180,60,91,'#b8aa96'],['Spüle','sink',80,60,91,'#a0b7bc'],['Herd','hob',60,60,91,'#67767a'],['Geschirrspüler','washer',60,60,85,'#b1bfc1'],['Kücheninsel','cab',140,80,92,'#bf9367'],
  ['Teppich','rug',200,140,2,'#d4ab93'],['Pflanze','plant',42,42,98,'#67997c'],['Freies Möbel','cab',80,50,80,'#b1a3b7'],['Stehlampe','lamp',38,38,155,'#e1b45c'],['Hocker','pad',42,42,45,'#be997d'],['Wickeltisch','cab',95,77,97,'#bcac97'],
  ['Terrassentisch','patioTable',180,90,75,'#bf936b'],['Gartenstuhl','patioChair',54,57,84,'#556865'],
- ['Kibek Bodensee · Wollteppich Hellbeige','rug',200,250,1,'#eee2cf']
+ ['Kibek Bodensee · Wollteppich Hellbeige','rug',200,250,1,'#eee2cf'],
+ ['Homary · Runder Couchtisch Natur','trayTable',60,60,40,'#cb955e']
 ]
-type Furn={seed?:string,gym?:number,assembled?:boolean,price?:number,product?:string,name:string,k:number,x:number,z:number,w:number,d:number,h:number,r:number,color:string,off:boolean}
+type Furn={trayOpen?:boolean,seed?:string,gym?:number,assembled?:boolean,price?:number,product?:string,name:string,k:number,x:number,z:number,w:number,d:number,h:number,r:number,color:string,off:boolean}
 // Manufacturer dimensions, height and displayed EUR price on 30.12.2026.
 // Yarn colours and the scale of the woven loops are visual approximations.
 const bodensee=40
+// Homary DE 12774. Dimensioned drawing and specs: Ø600 × 400 mm including
+// the pin (listing headline rounds to 61 cm). Offer on 30.12.2026.
+const homary=41,homaryId='living-homary-12774'
+const trayPivot=.44
+// The pivot and opening angle are estimated from the open and closed views.
+// The frame remains stationary. Offsets are fractions of the local diameter.
+function trayOffset(a:Furn){
+ const turn=a.trayOpen?Math.PI/3:0
+ return {x:trayPivot*(1-Math.cos(turn)),z:trayPivot*Math.sin(turn),turn}
+}
+function furnitureAreas(a:Furn):Region[]{
+ const base=footprint(a)
+ if(a.k!==homary||!a.trayOpen)return [base]
+ const {x,z}=trayOffset(a),angle=a.r*Math.PI/2,c=Math.cos(angle),s=Math.sin(angle)
+ return [base,[base[0]+px*(x*a.w*c-z*a.d*s),base[1]+px*(z*a.d*c+x*a.w*s),base[2],base[3]]]
+}
+function supportHeight(a:Furn,rugs:Furn[]){
+ const base=footprint(a)
+ return rugs.reduce((h,r)=>covers([footprint(r)],base)?Math.max(h,r.h):h,0)
+}
 const isRug=(a:Furn)=>catalog[a.k][1]==='rug'
 function makeItem(k:number,x:number,z:number):Furn{
  const [name,,w,d,h,color]=catalog[k]
- const info=k===bodensee?{product:'https://www.kibek.de/p/2127760017/bodensee',price:899}:{}
+ const info=k===bodensee?{product:'https://www.kibek.de/p/2127760017/bodensee',price:899}:
+  k===homary?{product:'https://de.homary.com/lditem/modern-round-wood-rotating-tray-coffee-table-with-storage-metal-legs-in-natural-12774.html',price:329.99}:{}
  return {k,name,x,z,w,d,h,color,r:0,off:false,...info}
 }
 function footprint(a:Furn):Region{
@@ -112,7 +134,7 @@ function inside(x:number,z:number,parts:Region[]){return parts.some(([u,v,w,d])=
 function whichRoom(a:Furn){return zoneAt(a.x,a.z)}
 function overlap(a:Region,b:Region,pad=.7){return a[0]+pad<b[0]+b[2]&&b[0]+pad<a[0]+a[2]&&a[1]+pad<b[1]+b[3]&&b[1]+pad<a[1]+a[3]}
 function validItems(items:Furn[]){
- return Array.isArray(items)&&items.length<=maxItems&&items.every(a=>a&&Number.isInteger(a.k)&&catalog[a.k]&&typeof a.name==='string'&&a.name.length<=60&&typeof a.off==='boolean'&&typeof a.color==='string'&&(a.seed===undefined||typeof a.seed==='string'&&a.seed.length<=80)&&/^#[a-f0-9]{6}$/i.test(a.color)&&[0,1,2,3].includes(a.r)&&[a.w,a.d,a.h].every(n=>Number.isFinite(n)&&n>0&&n<=1200)&&[a.x,a.z].every(n=>Number.isFinite(n)&&Math.abs(n)<5000))
+ return Array.isArray(items)&&items.length<=maxItems&&items.every(a=>a&&Number.isInteger(a.k)&&catalog[a.k]&&typeof a.name==='string'&&a.name.length<=60&&(a.trayOpen===undefined||typeof a.trayOpen==='boolean')&&typeof a.off==='boolean'&&typeof a.color==='string'&&(a.seed===undefined||typeof a.seed==='string'&&a.seed.length<=80)&&/^#[a-f0-9]{6}$/i.test(a.color)&&[0,1,2,3].includes(a.r)&&[a.w,a.d,a.h].every(n=>Number.isFinite(n)&&n>0&&n<=1200)&&[a.x,a.z].every(n=>Number.isFinite(n)&&Math.abs(n)<5000))
 }
 
 const data:[string,number,number,number,number,number,string][]=[
@@ -143,7 +165,7 @@ function gymArray(list:Furn[]):Device[]{
  })
 }
 function snapItem(a:Furn,list:Furn[]){
- const candidates=placementBarriers.concat(list.filter(b=>b!==a&&!b.off&&!isRug(b)&&!isRug(a)).map(footprint))
+ const candidates=placementBarriers.concat(list.filter(b=>b!==a&&!b.off&&!isRug(b)&&!isRug(a)).flatMap(furnitureAreas))
  const [x,z,w,d]=footprint(a)
  const near=(l:number,s:number,lo:number,span:number,axis:number)=>{
   let best=7*px,delta=0
@@ -160,7 +182,34 @@ function snapItem(a:Furn,list:Furn[]){
 function seedFurniture(items:Furn[]){
  const ids=new Set(items.map(a=>a.seed))
  for(const {id,k,x,z,r} of additions)if(!ids.has(id)&&items.length<maxItems){
-  items.push({...makeItem(k,x,z),r,seed:id})
+  const next={...makeItem(k,x,z),r,seed:id}
+  if(id===homaryId){
+   const rug=items.find(a=>a.seed==='living-kibek-2127760017'&&a.k===bodensee)
+   // Replace only the untouched example in its original slot. Keep edits,
+   // archived items and later type changes intact.
+   const old=items[3]
+   const example=old&&old.k===3&&!old.seed&&!old.off&&old.x===309&&old.z===335&&old.r===1&&
+    old.w===116&&old.d===67&&old.h===43&&old.name==='Couchtisch'&&old.color==='#c79c70'&&
+    old.price==null&&!old.product
+   if(rug&&!rug.off&&whichRoom(rug)===0){
+    const others=items.filter(a=>!a.off&&!isRug(a)&&(!example||a!==old)).flatMap(furnitureAreas)
+    // Prefer the centre, then the nearest clear 5 cm grid point on a moved rug.
+    let best=Infinity
+    for(let i=-16;i<=16;i++)for(let j=-16;j<=16;j++){
+     const cost=i*i+j*j
+     if(cost>=best)continue
+     const u=rug.x+i*5*px,v=rug.z+j*5*px
+     const area=footprint({...next,x:u,z:v})
+     if(!covers([footprint(rug)],area)||!covers(zones[0].parts,area)||
+        others.some(p=>overlap(area,p))||placementBarriers.some(p=>overlap(area,p))||
+        doorAreas.some(p=>overlap(area,p)))continue
+     next.x=u;next.z=v;best=cost
+    }
+    if(!Number.isFinite(best))next.off=true
+   }else next.off=true
+   if(example&&!next.off){items[3]=next;ids.add(id);continue}
+  }
+  items.push(next)
   ids.add(id)
  }
  return items

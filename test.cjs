@@ -51,19 +51,52 @@ legacy.items=legacy.items.filter(o=>!o.seed)
 legacy.light=[0,12,2]
 const revised=draft(legacy)
 assert.equal(revised.light[0],automaticNorth)
-assert.equal(revised.items.length,legacy.items.length+8)
+assert.equal(revised.items.length,legacy.items.length+9)
 assert.equal(draft(revised).items.length,revised.items.length)
 revised.light[0]=0
 assert.equal(draft(revised).light[0],0,'explizite Wahl des Nordpfeils merken')
 const rugs=revised.items.filter(o=>o.seed==='living-kibek-2127760017')
 assert.equal(rugs.length,1)
-const rug=rugs[0],coffee=revised.items.find(o=>o.k===3)
+const rug=rugs[0],coffee=revised.items.find(o=>o.k===homary)
 assert.equal(whichRoom(rug),0)
 assert(isRug(rug)&&isRug(makeItem(32,0,0)))
 assert.equal(rug.product,'https://www.kibek.de/p/2127760017/bodensee')
 assert.equal(rug.price,899)
 assert.deepEqual([rug.w,rug.d,rug.h,rug.x,rug.z],[200,250,1,coffee.x,coffee.z])
 assert(covers([footprint(rug)],footprint(coffee)))
+assert.equal(coffee.price,329.99)
+assert(coffee.product.endsWith('natural-12774.html'))
+assert.deepEqual([coffee.w,coffee.d,coffee.h],[60,60,40])
+const beforeTable=JSON.parse(state())
+beforeTable.items[3]={...makeItem(3,309,335),w:116,d:67,r:1}
+const upgraded=draft(beforeTable)
+assert.equal(upgraded.items.length,items.length)
+assert.equal(upgraded.items[3].seed,homaryId)
+assert.equal(upgraded.items.filter(o=>o.k===homary).length,1)
+const moved=JSON.parse(JSON.stringify(beforeTable))
+moved.items.find(o=>o.k===bodensee).z+=18
+assert.equal(draft(moved).items[3].z,353,'verschobener Teppich')
+beforeTable.items[3].name='Eigener Tisch'
+const custom=draft(beforeTable)
+assert.equal(custom.items[3].name,'Eigener Tisch')
+assert(!overlap(footprint(custom.items[3]),footprint(custom.items.find(o=>o.k===homary))))
+upgraded.items[3].off=true
+assert(draft(upgraded).items[3].off)
+assert.equal(supportHeight(coffee,[rug]),1)
+for(let r=0;r<4;r++)for(const trayOpen of [false,true]){
+ const a={...coffee,r,trayOpen},areas=furnitureAreas(a)
+ assert(areas.every(area=>covers([footprint(rug)],area)))
+ const pieces=[]
+ furniture(pieces,a,3,1)
+ const rims=pieces.filter(p=>p.axis===9)
+ assert.equal(rims.length,2)
+ assert.equal(pieces.filter(p=>p.axis===0).length,3)
+ assert(Math.abs(Math.max(...pieces.map(p=>p.y+((p.axis===0?p.w:p.h)/2)))-.41)<1e-8)
+ assert.equal(pieces.filter(p=>Math.abs(p.y-p.h/2-.01)<1e-8&&p.axis===6).length,3)
+ const [u,v,w,d]=areas.at(-1),lid=rims[1]
+ assert(Math.abs((lid.x*100*px+leftEdge)-(u+w/2))<1e-7)
+ assert(Math.abs((lid.z*100*px+topEdge)-(v+d/2))<1e-7)
+}
 for(let r=0;r<4;r++){
  const a={...rug,r},base=footprint(a),parts=[]
  assert(withinPlan(base)&&!placementBarriers.concat(doorAreas).some(b=>overlap(base,b)))
@@ -384,6 +417,6 @@ gpu=createView(mock,Mock,$('gl'));overview();assert(gpu&&renders)
 const allocatedBefore=allocated;drawFlat();assert.equal(allocatedBefore,allocated);overview();assert.equal(allocatedBefore,allocated)
 walk(1);assert(gpu);gpu.dispose();assert(released>5)
 `)
-console.log('OK · Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 41 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
+console.log('OK · Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 42 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

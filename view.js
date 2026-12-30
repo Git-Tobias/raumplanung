@@ -111,6 +111,8 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function primitive(s){
   const {w,d,h,axis,surface}=s
+  if(axis===9)return 'trayRim'
+  if(axis===10)return 'trayBase'
   if(axis===8)return 'corner'
   if(axis===3)return 'sphere'
   if(axis===4||axis===5||axis===7)return 'ring/'+w+'/'+h
@@ -120,6 +122,8 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function geometry(type,s){
   switch(type){
+   case 'trayRim':return new T.LatheGeometry(trayProfile.map(([x,y])=>new T.Vector2(x,y)),64)
+   case 'trayBase':return new T.CylinderGeometry(.5,.5,1,64)
    case 'corner':{
     const g=new T.BufferGeometry()
     const vertices=[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,.5,-.5],[.5,.5,-.5],[.5,.5,.5]]

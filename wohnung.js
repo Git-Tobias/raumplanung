@@ -62,12 +62,13 @@ function floor(){
 }
 function warnings(){
  const a=get();if(!a)return gymIssues()
- const r=footprint(a),out=[]
- if(barriers.some(p=>overlap(p,r))||!withinPlan(r))out.push('Wand oder Raumgrenze')
- if(heating.some(p=>overlap(p,r))&&!isRug(a))out.push('Heizkörper')
- if(wetAreas.some(p=>overlap(p,r)))out.push('Bodengleiche Dusche')
- if(doorAreas.some(p=>overlap(p,r)))out.push('Türbereich prüfen')
- for(const b of items)if(!b.off&&b!==a&&!isRug(a)&&!isRug(b)&&overlap(r,footprint(b))){
+ const areas=furnitureAreas(a),out=[]
+ const hits=p=>areas.some(r=>overlap(p,r))
+ if(barriers.some(hits)||areas.some(r=>!withinPlan(r)))out.push('Wand oder Raumgrenze')
+ if(heating.some(hits)&&!isRug(a))out.push('Heizkörper')
+ if(wetAreas.some(hits))out.push('Bodengleiche Dusche')
+ if(doorAreas.some(hits))out.push('Türbereich prüfen')
+ for(const b of items)if(!b.off&&b!==a&&!isRug(a)&&!isRug(b)&&furnitureAreas(b).some(hits)){
   if((a.gym===0&&b.gym===1)||(a.gym===1&&b.gym===0))continue // Bench inside its rack.
   const pair=[catalog[a.k][1],catalog[b.k][1]]
   if(!(pair.includes('table')&&pair.includes('chair')))out.push(b.name)
@@ -85,6 +86,11 @@ function refresh(){
  $('active').value=selected
  $('editor').hidden=!get()
  const a=get()
+ $('tray').hidden=a?.k!==homary
+ if(a?.k===homary){
+  $('tray').textContent=a.trayOpen?'Tablett schließen':'Tablett aufschwenken'
+  $('tray').setAttribute('aria-expanded',String(!!a.trayOpen))
+ }
  if(a){
   for(const [id,val] of Object.entries({label:a.name,b:a.w,t:a.d,h:a.h,color:a.gym===8?'#141414':a.color,cx:Math.round((a.x-leftEdge)/px),cy:Math.round((a.z-topEdge)/px),move:whichRoom(a),price:a.price??'',product:a.product||''}))$(id).value=val
  }
@@ -102,7 +108,7 @@ function place(a,n){
  for(const [x,z,w,h] of [...parts].sort((a,b)=>b[2]*b[3]-a[2]*a[3])){
   for(let y=z+d/2;y<=z+h-d/2+1;y+=5)for(let u=x+b/2;u<=x+w-b/2+1;u+=5){
    const r=[u-b/2,y-d/2,b,d]
-   if(items.some(o=>o!==a&&!o.off&&isRug(a)===isRug(o)&&overlap(r,footprint(o)))||placementBarriers.some(o=>overlap(r,o))||doorAreas.some(o=>overlap(r,o)))continue
+   if(items.some(o=>o!==a&&!o.off&&isRug(a)===isRug(o)&&furnitureAreas(o).some(p=>overlap(r,p)))||placementBarriers.some(o=>overlap(r,o))||doorAreas.some(o=>overlap(r,o)))continue
    a.x=u;a.z=y;return
   }
  }
@@ -118,7 +124,7 @@ function choose(k){
  const n=zone>=0?zone:Math.max(0,suggestions.findIndex(ns=>ns.includes(k)))
  change(()=>{
   if(replace&&get()){
-   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,w:a.w,d:a.d,seed:a.seed}
+   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(k===homary?{}:{w:a.w,d:a.d}),seed:a.seed}
   }else{
    const a=makeItem(k,0,0);place(a,n);selected=items.push(a)-1
   }
@@ -373,6 +379,7 @@ $('catalog').onclick=e=>{
  const device=e.target.closest('[data-device]')
  if(device&&gymFocus(zone)){restore(+device.dataset.device);$('picker').close();return}
  const fav=e.target.closest('[data-fav]');if(fav){useFavorite(+fav.dataset.fav);return}const el=e.target.closest('[data-k]');if(el)choose(+el.dataset.k)}
+$('tray').onclick=()=>{if(get()?.k===homary)change(()=>{get().trayOpen=!get().trayOpen})}
 $('turn').onclick=()=>change(()=>get().r=(get().r+1)%4)
 $('move').onchange=e=>{const n=+e.target.value;if(n>=0)change(()=>{place(get(),n);zone=n;three=false});else refresh()}
 $('copy').onclick=()=>canAdd()&&change(()=>{const a={...get()};delete a.seed;place(a,Math.max(0,whichRoom(a)));selected=items.push(a)-1})
