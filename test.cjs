@@ -51,10 +51,30 @@ legacy.items=legacy.items.filter(o=>!o.seed)
 legacy.light=[0,12,2]
 const revised=draft(legacy)
 assert.equal(revised.light[0],automaticNorth)
-assert.equal(revised.items.length,legacy.items.length+7)
+assert.equal(revised.items.length,legacy.items.length+8)
 assert.equal(draft(revised).items.length,revised.items.length)
 revised.light[0]=0
 assert.equal(draft(revised).light[0],0,'explizite Wahl des Nordpfeils merken')
+const rugs=revised.items.filter(o=>o.seed==='living-kibek-2127760017')
+assert.equal(rugs.length,1)
+const rug=rugs[0],coffee=revised.items.find(o=>o.k===3)
+assert.equal(whichRoom(rug),0)
+assert(isRug(rug)&&isRug(makeItem(32,0,0)))
+assert.equal(rug.product,'https://www.kibek.de/p/2127760017/bodensee')
+assert.equal(rug.price,899)
+assert.deepEqual([rug.w,rug.d,rug.h,rug.x,rug.z],[200,250,1,coffee.x,coffee.z])
+assert(covers([footprint(rug)],footprint(coffee)))
+for(let r=0;r<4;r++){
+ const a={...rug,r},base=footprint(a),parts=[]
+ assert(withinPlan(base)&&!placementBarriers.concat(doorAreas).some(b=>overlap(base,b)))
+ furniture(parts,a,7)
+ assert(parts.some(p=>p.surface.mapKind==='wool'&&Math.abs(p.y+p.h/2-.01)<1e-8))
+ assert(symbol(a,7).includes('url(#woolLoop)'))
+ assert.equal(base[2],(r%2?250:200)*px)
+}
+rug.off=true
+assert(draft(revised).items.find(o=>o.seed===rug.seed).off,'entfernter Teppich bleibt entfernt')
+assert(map.innerHTML.indexOf('data-i="'+items.findIndex(o=>o.k===bodensee)+'"')<map.innerHTML.indexOf('data-i="3"'))
 const original=state()
 assert($('clearRoom').hidden&&$('panel').hidden&&$('erg').hidden)
 assert(!$('rooms').hidden&&!$('reset').hidden)
@@ -98,7 +118,7 @@ for(const [i,r] of zones.entries()){
  if(i===patio){
   assert(map.innerHTML.includes('stoneBed'))
   const saved=draft(JSON.parse(state()))
-  assert.equal(saved.items.filter(a=>a.seed&&!a.off).length,0)
+  assert.equal(saved.items.filter(a=>a.seed&&!a.off&&whichRoom(a)===patio).length,0)
  }
  $('undo').onclick()
  assert.equal(state(),original)
@@ -364,6 +384,6 @@ gpu=createView(mock,Mock,$('gl'));overview();assert(gpu&&renders)
 const allocatedBefore=allocated;drawFlat();assert.equal(allocatedBefore,allocated);overview();assert.equal(allocatedBefore,allocated)
 walk(1);assert(gpu);gpu.dispose();assert(released>5)
 `)
-console.log('OK · Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 40 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
+console.log('OK · Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 41 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

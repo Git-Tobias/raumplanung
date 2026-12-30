@@ -1276,6 +1276,7 @@ const suggestions = [
         1,
         2,
         3,
+        40,
         4,
         5,
         6,
@@ -1591,6 +1592,13 @@ for (const x of [
         r: x < 380 ? 3 : 1
     });
 }
+additions.push({
+    id: 'living-kibek-2127760017',
+    k: 40,
+    x: 309,
+    z: 335,
+    r: 0
+});
 
 const leftEdge = Math.min(...walls.map((p)=>p[0])), topEdge = Math.min(...walls.map((p)=>p[1]));
 const rightEdge = Math.max(...walls.map((p)=>p[0] + p[2])), bottomEdge = Math.max(...walls.map((p)=>p[1] + p[3]));
@@ -2072,10 +2080,24 @@ const catalog = [
         57,
         84,
         '#556865'
+    ],
+    [
+        'Kibek Bodensee · Wollteppich Hellbeige',
+        'rug',
+        200,
+        250,
+        1,
+        '#eee2cf'
     ]
 ];
+const bodensee = 40;
+const isRug = (a)=>catalog[a.k][1] === 'rug';
 function makeItem(k, x, z) {
     const [name, , w, d, h, color] = catalog[k];
+    const info = k === bodensee ? {
+        product: 'https://www.kibek.de/p/2127760017/bodensee',
+        price: 899
+    } : {};
     return {
         k,
         name,
@@ -2086,7 +2108,8 @@ function makeItem(k, x, z) {
         h,
         color,
         r: 0,
-        off: false
+        off: false,
+        ...info
     };
 }
 function footprint(a) {
@@ -2289,7 +2312,7 @@ function gymArray(list) {
     });
 }
 function snapItem(a, list) {
-    const candidates = placementBarriers.concat(list.filter((b)=>b !== a && !b.off && b.k !== 32).map(footprint));
+    const candidates = placementBarriers.concat(list.filter((b)=>b !== a && !b.off && !isRug(b) && !isRug(a)).map(footprint));
     const [x, z, w, d] = footprint(a);
     const near = (l, s, lo, span, axis)=>{
         let best = 7 * px, delta = 0;
@@ -2340,7 +2363,7 @@ function shape(device, x, z, y, w, d, h, color, angle = 0, axis = -1, mapKind, t
         surface: {
             color,
             mapKind,
-            roughness: mapKind === 'steel' ? .52 : mapKind === 'boards' ? .65 : mapKind === 'slate' ? .77 : mapKind === 'paint' ? .94 : mapKind === 'enamel' ? .39 : metal ? .32 : glossy ? .24 : mapKind === 'fabric' ? .9 : .7,
+            roughness: mapKind === 'wool' ? .98 : mapKind === 'steel' ? .52 : mapKind === 'boards' ? .65 : mapKind === 'slate' ? .77 : mapKind === 'paint' ? .94 : mapKind === 'enamel' ? .39 : metal ? .32 : glossy ? .24 : mapKind === 'fabric' ? .9 : .7,
             metalness: metal ? .68 : .035
         }
     };
@@ -3168,6 +3191,21 @@ function furniture(out, a, index) {
             ])b(0, y, 0, 1, .012, 1, dark, undefined, 2);
             break;
         case 'rug':
+            if (a.k === bodensee) {
+                const edge = Math.min(.012, 1.05 / w), hem = Math.min(.025, 2.4 / d);
+                b(0, .27, 0, 1, .54, 1, tint(color, .81));
+                b(0, .76, 0, 1 - edge * 2, .48, 1 - hem * 2, color, 'wool');
+                for (const q of [
+                    -1,
+                    1
+                ]){
+                    b(q * (.5 - edge / 2), .73, 0, edge, .46, 1, tint(color, .93), 'fabric');
+                    b(0, .69, q * (.5 - hem / 2), 1 - 2 * edge, .36, hem, tint(color, .94), 'fabric');
+                    b(0, .89, q * (.5 - hem * .78), 1 - 2 * edge, .05, hem * .12, tint(color, .8));
+                    b(0, .89, q * (.5 - hem * .27), 1 - 2 * edge, .05, hem * .18, light);
+                }
+                break;
+            }
             b(0, .38, 0, 1, .76, 1, dark, 'fabric');
             b(0, .795, 0, .94, .14, .92, linen, 'fabric');
             b(0, .93, 0, .92, .14, .9, color, 'fabric');
@@ -3299,6 +3337,26 @@ function edgeField(){
 }
 function rectSvg(x,z,w,d,color,rx=0,more=''){return '<rect x="'+x+'" y="'+z+'" width="'+w+'" height="'+d+'" rx="'+rx+'" fill="'+color+'" '+more+'/>'}
 function swatch(c,factor){return '#'+tint(parseInt(c.slice(1),16),factor).toString(16).padStart(6,'0')}
+// A repeatable 25 cm swatch. Two offset rows of wool loops alternate with
+// a finer recessed weft. Generate once for the offline and WebGL renderers.
+let woolSample
+function woolWeave(){
+ if(woolSample)return woolSample
+ const n=256,rgba=new Uint8Array(n*n*4)
+ let seed=12776
+ const random=()=>((seed=seed*16807%2147483647)/2147483647)-.5
+ for(let y=0;y<n;y++){
+  const row=y>>3,dy=(y%8-3.5)/4,shift=(row%2)*4
+  for(let x=0;x<n;x++){
+   const k=(y*n+x)*4,cell=(x+shift)%256
+   const dx=(cell%8-3.5)/4,thread=Math.sin((cell>>3)*77+row*27)
+   const ridge=1-Math.min(1,dx*dx+dy*dy*(row%2?1.26:.87))
+   const tone=Math.min(255,154+ridge*94+thread*15+random()*32+(row%2?0:12))
+   rgba[k]=tone;rgba[k+1]=tone;rgba[k+2]=Math.max(0,tone-4);rgba[k+3]=255
+  }
+ }
+ return woolSample={rgba,n}
+}
 function floorPatterns(){
  const step=21*px,len=137*px
  const pattern=(name,w,h,body)=>'<pattern id="'+name+'" patternUnits="userSpaceOnUse" width="'+w+'" height="'+h+'">'+body+'</pattern>'
@@ -3310,6 +3368,7 @@ function floorPatterns(){
   for(let j=0;j<3;j++)plank+=rectSvg(6+j*23,y+3+j*5,34-j*6,.46,'#9060341b')
  }
  let defs=pattern('planks',len,step*3,plank)
+ defs+=pattern('woolLoop',4,3,'<path d="M0 .6H4M0 2.2H4" stroke="#755536" stroke-opacity=".19" stroke-width=".55"/><path d="M0 1.4H4M1 2.8H3" stroke="#fff" stroke-opacity=".55" stroke-dasharray="1.25 .75" stroke-width=".7"/>')
  if(interior){
   const w=boardWidth*px,h=boardLength*px
   let oak=''
@@ -3609,6 +3668,13 @@ function symbol(a,i){
     for(let i=0;i<4;i++)oval(.34+.11*i,.94,.045,.045,ivory)
     break
    case 'rug':
+    if(a.k===bodensee){
+     const hem=Math.min(d*.025,2.4*px),edge=Math.min(w*.012,1.05*px)
+     out+=rectSvg(0,0,w,d,swatch(tone,.92),.55)
+     for(const fill of [tone,'url(#woolLoop)'])out+=rectSvg(edge,hem,w-2*edge,d-2*hem,fill)
+     for(const y of [hem*.78,d-hem*.78])out+=rectSvg(edge,y-.18,w-2*edge,.36,dark)
+     break
+    }
     patch(.015,.02,.97,.96,ivory,0);patch(.034,.046,.932,.908,tone,1)
     break
    case 'lamp':
@@ -3772,6 +3838,15 @@ function createView(T,RoundedBoxGeometry,canvas){
   if(!kind||['steel','splash','enamel','sash'].includes(kind)||kind==='glass'||kind==='clearGlass')return null
   if(kind==='rubber')return rubber
   if(maps.has(kind))return maps.get(kind)
+  if(kind==='wool'){
+   const {rgba,n}=woolWeave()
+   const t=new T.DataTexture(rgba,n,n,T.RGBAFormat)
+   t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(8,10)
+   t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter
+   t.anisotropy=4;t.generateMipmaps=true;t.needsUpdate=true
+   maps.set(kind,t)
+   return t
+  }
   const field=surfaceField(kind)
   if(field){
    const t=new T.DataTexture(new Uint8Array(field.rgba.buffer),field.n,field.n)
@@ -3850,7 +3925,7 @@ function createView(T,RoundedBoxGeometry,canvas){
      const m=new T.MeshStandardMaterial({
      ...(field?{map,bumpMap:map,bumpScale:field.paint?.00065:.0016}:{}),
      ...(mapKind==='sash'?{transparent:true,opacity:.23,depthWrite:false}:{}),
-     roughness,metalness,...(map&&!field?{map,roughnessMap:map,bumpMap:map,bumpScale:.001}:{}),
+     roughness,metalness,...(map&&!field?{map,...(mapKind==='wool'?{}:{roughnessMap:map}),bumpMap:map,bumpScale:mapKind==='wool'?.003:.001}:{}),
      ...(mapKind==='glass'||mapKind==='clearGlass'?{transparent:true,opacity:mapKind==='clearGlass' ? .19 : .32,depthWrite:false}:{})
      })
      if(field)finishMaterial(m,field)
@@ -3883,7 +3958,7 @@ function createView(T,RoundedBoxGeometry,canvas){
   contacts.count=0
   for(const a of room.A)if(!a.off){
    const [x,z,w,d]=bounds(a)
-   dummy.position.set((x+w/2)/100,.008,(z+d/2)/100);dummy.rotation.set(-Math.PI/2,0,0)
+   dummy.position.set((x+w/2)/100,.008+(a.contactHeight||0)/100,(z+d/2)/100);dummy.rotation.set(-Math.PI/2,0,0)
    dummy.scale.set(w/80,d/80,1);dummy.updateMatrix();contacts.setMatrixAt(contacts.count++,dummy.matrix)
   }
   dummy.scale.set(1,1,1);contacts.instanceMatrix.needsUpdate=true;contacts.computeBoundingSphere()
@@ -3944,7 +4019,8 @@ function appendSolid(s){
  else wheel(0,y,0,s.w*50,s.h*100,s.surface.color,s.axis,s.d*50)
  const radius=50*(ring?s.w+s.h:Math.hypot(s.w,s.h,s.d))
  const kind=s.surface.mapKind
- solids.push({x,y,z,radius,first,end:triangles.length,field:surfaceField(kind),glass:kind==='clearGlass'||kind==='sash'})
+ const wool=kind==='wool'?{...woolWeave(),c:C(s.angle),s:S(s.angle),sx:8/(s.w*100),sz:10/(s.d*100)}:null
+ solids.push({x,y,z,radius,first,end:triangles.length,wool,field:surfaceField(kind),glass:kind==='clearGlass'||kind==='sash'})
 }
 // Draw clear screens after the opaque scene so tiles and fittings remain
 // visible in the offline renderer. The panes never overlap except at seams.
@@ -4065,6 +4141,19 @@ for(const solid of solids){
   if(right<=left)continue
   const step=(U-L)/(right-left),start=max(0,ceil(left)),end=min(w,right)
   let val=L+(start-left)*step
+  if(solid.wool&&face[14]>0){
+   const {rgba,n,c,s,sx,sz}=solid.wool,along=(y-h/2)/f*sp-cp
+   for(let j=start,k=y*w+start;j<end;j++,k++,val+=step){
+    if(val<=depth[k])continue
+    depth[k]=val
+    const dx=(j-w/2)/f,u=eyeX-solid.x+(dx*cy+along*sy)/val,v=eyeZ-solid.z+(along*cy-dx*sy)/val
+    const i=Math.floor((u*c-v*s)*sx*n)&(n-1),t=Math.floor((v*c+u*s)*sz*n)&(n-1)
+    const shade=.96+(rgba[4*(t*n+i)]-196)*min(.0013,val*.18)
+    const r=min(255,(color&255)*shade),g=min(255,((color>>>8)&255)*shade),b=min(255,((color>>>16)&255)*shade)
+    pixels[k]=0xff000000|(b<<16)|(g<<8)|(r|0)
+   }
+   continue
+  }
   if(mapped){
    const {rgba,n,width,length,paint}=field
    const dy=(y-h/2)/f,vertical=-dy*cp-sp,along=dy*sp-cp
@@ -4133,13 +4222,13 @@ function floor(){
  const finish=$('finish').selectedIndex
  let html=orientationSvg()+legendSvg()
  const ids=items.map((_,i)=>i).filter(i=>!items[i].off)
- ids.sort((i,j)=>(items[i].k===32?-1:0)-(items[j].k===32?-1:0))
- for(const i of ids)if(i!==selected){
+ ids.sort((i,j)=>(isRug(items[i])?-1:0)-(isRug(items[j])?-1:0))
+ for(const i of ids)if(i!==selected||isRug(items[i])){
   if(zone>=0&&!overlap(footprint(items[i]),box,0))continue
   const node=symbol(items[i],i)
   html+=belongsHere(items[i])?node:'<g opacity=".38" pointer-events="none">'+node+'</g>'
  }
- const front=(get()&&!get().off?symbol(get(),selected):'')+overlays()
+ const front=(get()&&!get().off&&!isRug(get())?symbol(get(),selected):'')+overlays()
  // Keep the many fixed boards and fittings in the DOM while editing furniture.
  // The clip hides unrelated rooms in the margins of a non-square viewport.
  const layer=map.querySelector?.('#architecture')
@@ -4157,10 +4246,10 @@ function warnings(){
  const a=get();if(!a)return gymIssues()
  const r=footprint(a),out=[]
  if(barriers.some(p=>overlap(p,r))||!withinPlan(r))out.push('Wand oder Raumgrenze')
- if(heating.some(p=>overlap(p,r))&&a.k!==32)out.push('Heizkörper')
+ if(heating.some(p=>overlap(p,r))&&!isRug(a))out.push('Heizkörper')
  if(wetAreas.some(p=>overlap(p,r)))out.push('Bodengleiche Dusche')
  if(doorAreas.some(p=>overlap(p,r)))out.push('Türbereich prüfen')
- for(const b of items)if(!b.off&&b!==a&&a.k!==32&&b.k!==32&&overlap(r,footprint(b))){
+ for(const b of items)if(!b.off&&b!==a&&!isRug(a)&&!isRug(b)&&overlap(r,footprint(b))){
   if((a.gym===0&&b.gym===1)||(a.gym===1&&b.gym===0))continue // Bench inside its rack.
   const pair=[catalog[a.k][1],catalog[b.k][1]]
   if(!(pair.includes('table')&&pair.includes('chair')))out.push(b.name)
@@ -4195,7 +4284,7 @@ function place(a,n){
  for(const [x,z,w,h] of [...parts].sort((a,b)=>b[2]*b[3]-a[2]*a[3])){
   for(let y=z+d/2;y<=z+h-d/2+1;y+=5)for(let u=x+b/2;u<=x+w-b/2+1;u+=5){
    const r=[u-b/2,y-d/2,b,d]
-   if(items.some(o=>o!==a&&!o.off&&overlap(r,footprint(o)))||placementBarriers.some(o=>overlap(r,o))||doorAreas.some(o=>overlap(r,o)))continue
+   if(items.some(o=>o!==a&&!o.off&&isRug(a)===isRug(o)&&overlap(r,footprint(o)))||placementBarriers.some(o=>overlap(r,o))||doorAreas.some(o=>overlap(r,o)))continue
    a.x=u;a.z=y;return
   }
  }
@@ -4307,7 +4396,10 @@ function drawFlat(){
  if(dirty){
   const shapes=apartmentGraph(items,$('high').checked||v===2,$('finish').selectedIndex,v===2)
   if(gpu){
-   const A=items.filter(a=>!a.off&&a.k!==32).map(a=>({...a,x:(a.x-leftEdge)/px,z:(a.z-topEdge)/px}))
+   const rugs=items.filter(a=>!a.off&&isRug(a))
+   const A=items.filter(a=>!a.off&&!isRug(a)).map(a=>({...a,
+    contactHeight:Math.max(0,...rugs.filter(b=>overlap(footprint(a),footprint(b))).map(b=>b.h)),
+    x:(a.x-leftEdge)/px,z:(a.z-topEdge)/px}))
    try{gpu.update(shapes,{A,W:sceneW,D:sceneD,light:lightState()})}catch{gpu.dispose();gpu=null}
   }
   if(!gpu){

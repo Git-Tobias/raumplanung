@@ -91,12 +91,18 @@ const catalog:Spec[]=[
  ['Waschtisch','sink',90,45,85,'#b8ced2'],['Badschrank','cab',55,38,172,'#a1bec4'],['WC','wc',40,65,46,'#c2d6dc'],['Dusche','shower',90,90,10,'#aed1d8'],['Badewanne','tub',170,75,60,'#a8cbd3'],['Waschmaschine','washer',60,60,85,'#afc2c7'],
  ['Kühlschrank','fridge',65,70,190,'#afbdc0'],['Küchenzeile','cab',180,60,91,'#b8aa96'],['Spüle','sink',80,60,91,'#a0b7bc'],['Herd','hob',60,60,91,'#67767a'],['Geschirrspüler','washer',60,60,85,'#b1bfc1'],['Kücheninsel','cab',140,80,92,'#bf9367'],
  ['Teppich','rug',200,140,2,'#d4ab93'],['Pflanze','plant',42,42,98,'#67997c'],['Freies Möbel','cab',80,50,80,'#b1a3b7'],['Stehlampe','lamp',38,38,155,'#e1b45c'],['Hocker','pad',42,42,45,'#be997d'],['Wickeltisch','cab',95,77,97,'#bcac97'],
- ['Terrassentisch','patioTable',180,90,75,'#bf936b'],['Gartenstuhl','patioChair',54,57,84,'#556865']
+ ['Terrassentisch','patioTable',180,90,75,'#bf936b'],['Gartenstuhl','patioChair',54,57,84,'#556865'],
+ ['Kibek Bodensee · Wollteppich Hellbeige','rug',200,250,1,'#eee2cf']
 ]
 type Furn={seed?:string,gym?:number,assembled?:boolean,price?:number,product?:string,name:string,k:number,x:number,z:number,w:number,d:number,h:number,r:number,color:string,off:boolean}
+// Manufacturer dimensions, height and displayed EUR price on 30.12.2026.
+// Yarn colours and the scale of the woven loops are visual approximations.
+const bodensee=40
+const isRug=(a:Furn)=>catalog[a.k][1]==='rug'
 function makeItem(k:number,x:number,z:number):Furn{
  const [name,,w,d,h,color]=catalog[k]
- return {k,name,x,z,w,d,h,color,r:0,off:false}
+ const info=k===bodensee?{product:'https://www.kibek.de/p/2127760017/bodensee',price:899}:{}
+ return {k,name,x,z,w,d,h,color,r:0,off:false,...info}
 }
 function footprint(a:Furn):Region{
  const w=(a.r%2?a.d:a.w)*px,d=(a.r%2?a.w:a.d)*px
@@ -137,7 +143,7 @@ function gymArray(list:Furn[]):Device[]{
  })
 }
 function snapItem(a:Furn,list:Furn[]){
- const candidates=placementBarriers.concat(list.filter(b=>b!==a&&!b.off&&b.k!==32).map(footprint))
+ const candidates=placementBarriers.concat(list.filter(b=>b!==a&&!b.off&&!isRug(b)&&!isRug(a)).map(footprint))
  const [x,z,w,d]=footprint(a)
  const near=(l:number,s:number,lo:number,span:number,axis:number)=>{
   let best=7*px,delta=0

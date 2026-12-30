@@ -79,6 +79,26 @@ function edgeField(){
 }
 function rectSvg(x,z,w,d,color,rx=0,more=''){return '<rect x="'+x+'" y="'+z+'" width="'+w+'" height="'+d+'" rx="'+rx+'" fill="'+color+'" '+more+'/>'}
 function swatch(c,factor){return '#'+tint(parseInt(c.slice(1),16),factor).toString(16).padStart(6,'0')}
+// A repeatable 25 cm swatch. Two offset rows of wool loops alternate with
+// a finer recessed weft. Generate once for the offline and WebGL renderers.
+let woolSample
+function woolWeave(){
+ if(woolSample)return woolSample
+ const n=256,rgba=new Uint8Array(n*n*4)
+ let seed=12776
+ const random=()=>((seed=seed*16807%2147483647)/2147483647)-.5
+ for(let y=0;y<n;y++){
+  const row=y>>3,dy=(y%8-3.5)/4,shift=(row%2)*4
+  for(let x=0;x<n;x++){
+   const k=(y*n+x)*4,cell=(x+shift)%256
+   const dx=(cell%8-3.5)/4,thread=Math.sin((cell>>3)*77+row*27)
+   const ridge=1-Math.min(1,dx*dx+dy*dy*(row%2?1.26:.87))
+   const tone=Math.min(255,154+ridge*94+thread*15+random()*32+(row%2?0:12))
+   rgba[k]=tone;rgba[k+1]=tone;rgba[k+2]=Math.max(0,tone-4);rgba[k+3]=255
+  }
+ }
+ return woolSample={rgba,n}
+}
 function floorPatterns(){
  const step=21*px,len=137*px
  const pattern=(name,w,h,body)=>'<pattern id="'+name+'" patternUnits="userSpaceOnUse" width="'+w+'" height="'+h+'">'+body+'</pattern>'
@@ -90,6 +110,7 @@ function floorPatterns(){
   for(let j=0;j<3;j++)plank+=rectSvg(6+j*23,y+3+j*5,34-j*6,.46,'#9060341b')
  }
  let defs=pattern('planks',len,step*3,plank)
+ defs+=pattern('woolLoop',4,3,'<path d="M0 .6H4M0 2.2H4" stroke="#755536" stroke-opacity=".19" stroke-width=".55"/><path d="M0 1.4H4M1 2.8H3" stroke="#fff" stroke-opacity=".55" stroke-dasharray="1.25 .75" stroke-width=".7"/>')
  if(interior){
   const w=boardWidth*px,h=boardLength*px
   let oak=''
@@ -389,6 +410,13 @@ function symbol(a,i){
     for(let i=0;i<4;i++)oval(.34+.11*i,.94,.045,.045,ivory)
     break
    case 'rug':
+    if(a.k===bodensee){
+     const hem=Math.min(d*.025,2.4*px),edge=Math.min(w*.012,1.05*px)
+     out+=rectSvg(0,0,w,d,swatch(tone,.92),.55)
+     for(const fill of [tone,'url(#woolLoop)'])out+=rectSvg(edge,hem,w-2*edge,d-2*hem,fill)
+     for(const y of [hem*.78,d-hem*.78])out+=rectSvg(edge,y-.18,w-2*edge,.36,dark)
+     break
+    }
     patch(.015,.02,.97,.96,ivory,0);patch(.034,.046,.932,.908,tone,1)
     break
    case 'lamp':

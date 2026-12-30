@@ -33,3 +33,5 @@
 - Die sechs Innenaufnahmen dienen allein als Vorlage für feste Bauteile. Keine Fotos, Personen, Dekoration oder Möbel daraus übernehmen. Sportzimmer samt Fenster, Boden, Wänden und Ausstattung aussparen.
 - In der Standardansicht verlaufen die Dielen längs zur Terrasse. Flur und Schlafzimmer sind in diesem Stil angenähert. Der anthrazitfarbene Küchenbelag, die gläserne Rückwand, Heizkörper und der Stahlträger bleiben beim Leerräumen erhalten. Badbelag und Deck bleiben eigenständig. Oberflächenwahl und Kennungen der gespeicherten Varianten beibehalten.
 - Die Maße der fotografierten Details und Farbtöne sind Schätzungen. Bei weiteren Aufnahmen die Zuordnung in plan.ts und alle Darstellungen gemeinsam prüfen.
+
+- Teppiche sind bewegliche Einrichtungsgegenstände unter den Möbeln. Kollisionen mit Möbeln unterdrücken, Wände und Türbereiche weiter prüfen. Kibek Bodensee (2127760017) einmalig als entfernbaren Teppich im Wohnbereich ergänzen.

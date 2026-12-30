@@ -77,6 +77,15 @@ function createView(T,RoundedBoxGeometry,canvas){
   if(!kind||['steel','splash','enamel','sash'].includes(kind)||kind==='glass'||kind==='clearGlass')return null
   if(kind==='rubber')return rubber
   if(maps.has(kind))return maps.get(kind)
+  if(kind==='wool'){
+   const {rgba,n}=woolWeave()
+   const t=new T.DataTexture(rgba,n,n,T.RGBAFormat)
+   t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(8,10)
+   t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter
+   t.anisotropy=4;t.generateMipmaps=true;t.needsUpdate=true
+   maps.set(kind,t)
+   return t
+  }
   const field=surfaceField(kind)
   if(field){
    const t=new T.DataTexture(new Uint8Array(field.rgba.buffer),field.n,field.n)
@@ -155,7 +164,7 @@ function createView(T,RoundedBoxGeometry,canvas){
      const m=new T.MeshStandardMaterial({
      ...(field?{map,bumpMap:map,bumpScale:field.paint?.00065:.0016}:{}),
      ...(mapKind==='sash'?{transparent:true,opacity:.23,depthWrite:false}:{}),
-     roughness,metalness,...(map&&!field?{map,roughnessMap:map,bumpMap:map,bumpScale:.001}:{}),
+     roughness,metalness,...(map&&!field?{map,...(mapKind==='wool'?{}:{roughnessMap:map}),bumpMap:map,bumpScale:mapKind==='wool'?.003:.001}:{}),
      ...(mapKind==='glass'||mapKind==='clearGlass'?{transparent:true,opacity:mapKind==='clearGlass' ? .19 : .32,depthWrite:false}:{})
      })
      if(field)finishMaterial(m,field)
@@ -188,7 +197,7 @@ function createView(T,RoundedBoxGeometry,canvas){
   contacts.count=0
   for(const a of room.A)if(!a.off){
    const [x,z,w,d]=bounds(a)
-   dummy.position.set((x+w/2)/100,.008,(z+d/2)/100);dummy.rotation.set(-Math.PI/2,0,0)
+   dummy.position.set((x+w/2)/100,.008+(a.contactHeight||0)/100,(z+d/2)/100);dummy.rotation.set(-Math.PI/2,0,0)
    dummy.scale.set(w/80,d/80,1);dummy.updateMatrix();contacts.setMatrixAt(contacts.count++,dummy.matrix)
   }
   dummy.scale.set(1,1,1);contacts.instanceMatrix.needsUpdate=true;contacts.computeBoundingSphere()

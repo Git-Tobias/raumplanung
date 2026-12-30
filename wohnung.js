@@ -40,13 +40,13 @@ function floor(){
  const finish=$('finish').selectedIndex
  let html=orientationSvg()+legendSvg()
  const ids=items.map((_,i)=>i).filter(i=>!items[i].off)
- ids.sort((i,j)=>(items[i].k===32?-1:0)-(items[j].k===32?-1:0))
- for(const i of ids)if(i!==selected){
+ ids.sort((i,j)=>(isRug(items[i])?-1:0)-(isRug(items[j])?-1:0))
+ for(const i of ids)if(i!==selected||isRug(items[i])){
   if(zone>=0&&!overlap(footprint(items[i]),box,0))continue
   const node=symbol(items[i],i)
   html+=belongsHere(items[i])?node:'<g opacity=".38" pointer-events="none">'+node+'</g>'
  }
- const front=(get()&&!get().off?symbol(get(),selected):'')+overlays()
+ const front=(get()&&!get().off&&!isRug(get())?symbol(get(),selected):'')+overlays()
  // Keep the many fixed boards and fittings in the DOM while editing furniture.
  // The clip hides unrelated rooms in the margins of a non-square viewport.
  const layer=map.querySelector?.('#architecture')
@@ -64,10 +64,10 @@ function warnings(){
  const a=get();if(!a)return gymIssues()
  const r=footprint(a),out=[]
  if(barriers.some(p=>overlap(p,r))||!withinPlan(r))out.push('Wand oder Raumgrenze')
- if(heating.some(p=>overlap(p,r))&&a.k!==32)out.push('Heizkörper')
+ if(heating.some(p=>overlap(p,r))&&!isRug(a))out.push('Heizkörper')
  if(wetAreas.some(p=>overlap(p,r)))out.push('Bodengleiche Dusche')
  if(doorAreas.some(p=>overlap(p,r)))out.push('Türbereich prüfen')
- for(const b of items)if(!b.off&&b!==a&&a.k!==32&&b.k!==32&&overlap(r,footprint(b))){
+ for(const b of items)if(!b.off&&b!==a&&!isRug(a)&&!isRug(b)&&overlap(r,footprint(b))){
   if((a.gym===0&&b.gym===1)||(a.gym===1&&b.gym===0))continue // Bench inside its rack.
   const pair=[catalog[a.k][1],catalog[b.k][1]]
   if(!(pair.includes('table')&&pair.includes('chair')))out.push(b.name)
@@ -102,7 +102,7 @@ function place(a,n){
  for(const [x,z,w,h] of [...parts].sort((a,b)=>b[2]*b[3]-a[2]*a[3])){
   for(let y=z+d/2;y<=z+h-d/2+1;y+=5)for(let u=x+b/2;u<=x+w-b/2+1;u+=5){
    const r=[u-b/2,y-d/2,b,d]
-   if(items.some(o=>o!==a&&!o.off&&overlap(r,footprint(o)))||placementBarriers.some(o=>overlap(r,o))||doorAreas.some(o=>overlap(r,o)))continue
+   if(items.some(o=>o!==a&&!o.off&&isRug(a)===isRug(o)&&overlap(r,footprint(o)))||placementBarriers.some(o=>overlap(r,o))||doorAreas.some(o=>overlap(r,o)))continue
    a.x=u;a.z=y;return
   }
  }
@@ -214,7 +214,10 @@ function drawFlat(){
  if(dirty){
   const shapes=apartmentGraph(items,$('high').checked||v===2,$('finish').selectedIndex,v===2)
   if(gpu){
-   const A=items.filter(a=>!a.off&&a.k!==32).map(a=>({...a,x:(a.x-leftEdge)/px,z:(a.z-topEdge)/px}))
+   const rugs=items.filter(a=>!a.off&&isRug(a))
+   const A=items.filter(a=>!a.off&&!isRug(a)).map(a=>({...a,
+    contactHeight:Math.max(0,...rugs.filter(b=>overlap(footprint(a),footprint(b))).map(b=>b.h)),
+    x:(a.x-leftEdge)/px,z:(a.z-topEdge)/px}))
    try{gpu.update(shapes,{A,W:sceneW,D:sceneD,light:lightState()})}catch{gpu.dispose();gpu=null}
   }
   if(!gpu){

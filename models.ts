@@ -6,7 +6,7 @@ function shape(device:number,x:number,z:number,y:number,w:number,d:number,h:numb
  const glossy=mapKind==='splash'||mapKind==='sash'||color===0xf6f8f6||color===0x233541||mapKind==='glass'||mapKind==='clearGlass'
  return {device,x:(x-leftEdge)/px/100,z:(z-topEdge)/px/100,y:y/100,
   w:w/100,d:d/100,h:h/100,roll,tilt,axis,angle,
-  surface:{color,mapKind,roughness:mapKind==='steel'?.52:mapKind==='boards'?.65:mapKind==='slate'?.77:mapKind==='paint'?.94:mapKind==='enamel'?.39:metal?.32:glossy?.24:mapKind==='fabric'?.9:.7,metalness:metal?.68:.035}}
+  surface:{color,mapKind,roughness:mapKind==='wool'?.98:mapKind==='steel'?.52:mapKind==='boards'?.65:mapKind==='slate'?.77:mapKind==='paint'?.94:mapKind==='enamel'?.39:metal?.32:glossy?.24:mapKind==='fabric'?.9:.7,metalness:metal?.68:.035}}
 }
 const floorChoices:TextureKind[]=['oak','walnut','concrete']
 const floorTones=[0xe3c39b,0x966347,0xc0c1ba]
@@ -640,6 +640,19 @@ function furniture(out:Shape[],a:Furn,index:number){
    for(const y of [.765,.994])b(0,y,0,1,.012,1,dark,undefined,2)
    break
   case 'rug':
+   if(a.k===bodensee){
+    // Woven core, double-weft face, bound sides and narrow flat end weaves.
+    const edge=Math.min(.012,1.05/w),hem=Math.min(.025,2.4/d)
+    b(0,.27,0,1,.54,1,tint(color,.81))
+    b(0,.76,0,1-edge*2,.48,1-hem*2,color,'wool')
+    for(const q of [-1,1]){
+     b(q*(.5-edge/2),.73,0,edge,.46,1,tint(color,.93),'fabric')
+     b(0,.69,q*(.5-hem/2),1-2*edge,.36,hem,tint(color,.94),'fabric')
+     b(0,.89,q*(.5-hem*.78),1-2*edge,.05,hem*.12,tint(color,.8))
+     b(0,.89,q*(.5-hem*.27),1-2*edge,.05,hem*.18,light)
+    }
+    break
+   }
    b(0,.38,0,1,.76,1,dark,'fabric')
    b(0,.795,0,.94,.14,.92,linen,'fabric')
    b(0,.93,0,.92,.14,.9,color,'fabric')

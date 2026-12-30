@@ -27,7 +27,8 @@ function appendSolid(s){
  else wheel(0,y,0,s.w*50,s.h*100,s.surface.color,s.axis,s.d*50)
  const radius=50*(ring?s.w+s.h:Math.hypot(s.w,s.h,s.d))
  const kind=s.surface.mapKind
- solids.push({x,y,z,radius,first,end:triangles.length,field:surfaceField(kind),glass:kind==='clearGlass'||kind==='sash'})
+ const wool=kind==='wool'?{...woolWeave(),c:C(s.angle),s:S(s.angle),sx:8/(s.w*100),sz:10/(s.d*100)}:null
+ solids.push({x,y,z,radius,first,end:triangles.length,wool,field:surfaceField(kind),glass:kind==='clearGlass'||kind==='sash'})
 }
 // Draw clear screens after the opaque scene so tiles and fittings remain
 // visible in the offline renderer. The panes never overlap except at seams.
@@ -148,6 +149,19 @@ for(const solid of solids){
   if(right<=left)continue
   const step=(U-L)/(right-left),start=max(0,ceil(left)),end=min(w,right)
   let val=L+(start-left)*step
+  if(solid.wool&&face[14]>0){
+   const {rgba,n,c,s,sx,sz}=solid.wool,along=(y-h/2)/f*sp-cp
+   for(let j=start,k=y*w+start;j<end;j++,k++,val+=step){
+    if(val<=depth[k])continue
+    depth[k]=val
+    const dx=(j-w/2)/f,u=eyeX-solid.x+(dx*cy+along*sy)/val,v=eyeZ-solid.z+(along*cy-dx*sy)/val
+    const i=Math.floor((u*c-v*s)*sx*n)&(n-1),t=Math.floor((v*c+u*s)*sz*n)&(n-1)
+    const shade=.96+(rgba[4*(t*n+i)]-196)*min(.0013,val*.18)
+    const r=min(255,(color&255)*shade),g=min(255,((color>>>8)&255)*shade),b=min(255,((color>>>16)&255)*shade)
+    pixels[k]=0xff000000|(b<<16)|(g<<8)|(r|0)
+   }
+   continue
+  }
   if(mapped){
    const {rgba,n,width,length,paint}=field
    const dy=(y-h/2)/f,vertical=-dy*cp-sp,along=dy*sp-cp
