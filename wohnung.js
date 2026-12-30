@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id), map=$('map'),prefix='gym.profiles.'
 const pi=Math.PI,C=Math.cos,S=Math.sin
 let profile=0,items=[],selected=-1,zone=-1,undo=[],grab=null,three=false,replace=false,mem=Object.create(null),gpu=null,dirty=true,yaw=.03,pitch=1.04,zoom=1,keys={}
-const get=()=>items[selected], state=()=>JSON.stringify({planId,orientationVersion:1,items,light:lightState()}),safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const get=()=>items[selected], state=()=>JSON.stringify({planId,orientationVersion:1,examplesArchived:true,items,light:lightState()}),safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 const names=['Wohnung']
 function save(){

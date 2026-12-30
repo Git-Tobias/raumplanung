@@ -187,6 +187,20 @@ function snapItem(a:Furn,list:Furn[]){
  a.x+=near(x,w,z,d,0);a.z+=near(z,d,x,w,1)
 }
 
+// Match only unchanged historic examples in their original slots. Never infer
+// ownership from the catalogue type alone. Keep array indices for shared drafts.
+function archiveExamples(list:Furn[]){
+ const slots=furnished()
+ const terrace=new Map(additions.filter(a=>a.id.startsWith('deck-')).map(a=>
+  [a.id,{...makeItem(a.k,a.x,a.z),r:a.r}]))
+ return list.map((a,i)=>{
+  if(a.off||a.gym!==undefined||gymFocus(whichRoom(a))||a.price!=null||a.product)return a
+  const ref=a.seed?terrace.get(a.seed):slots[i]
+  if(!ref||ref.seed||a.k!==ref.k||a.name!==ref.name||a.color!==ref.color||
+    a.x!==ref.x||a.z!==ref.z||a.r!==ref.r||a.w!==ref.w||a.d!==ref.d||a.h!==ref.h)return a
+  return {...a,off:true}
+ })
+}
 function seedFurniture(items:Furn[]){
  const ids=new Set(items.map(a=>a.seed))
  for(const {id,k,x,z,r} of additions)if(!ids.has(id)&&items.length<maxItems){

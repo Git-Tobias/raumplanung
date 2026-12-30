@@ -20,7 +20,7 @@ function initialPlan(i,old){
  if(Array.isArray(p?.[0])&&p[0].length===data.length&&p[0].every((o,j)=>o&&o.name===data[j][0]&&typeof o.off==='boolean'&&[o.x,o.z,o.w,o.d].every(Number.isFinite)&&o.w>0&&o.d>0&&o.w<=1200&&o.d<=1200&&[0,1,2,3].includes(o.r))){
   gym=p[0];gym[4].assembled=gym[4].assembled??(p[4]===1)
  }
- return {planId,items:seedFurniture(gymZone<0?list:list.concat(gym.map(asFurniture))),light:[automaticNorth,13,0]}
+ return draft({planId,items:gymZone<0?list:list.concat(gym.map(asFurniture)),light:[automaticNorth,13,0]})
 }
 function validExtra(o){
  return (o.price==null||Number.isFinite(o.price)&&o.price>=0&&o.price<=1e8)&&
@@ -37,7 +37,10 @@ function checkPlan(q){
 function draft(q){
  const light=q.light.slice()
  if(!q.orientationVersion&&light[0]===0)light[0]=automaticNorth
- return {planId,orientationVersion:1,items:seedFurniture(q.items.slice()),light}
+ const seeded=seedFurniture(q.items.slice())
+ // Only once per draft, so a restored example survives reload, links and undo.
+ const items=legacyPlan&&q.examplesArchived!==true?archiveExamples(seeded):seeded
+ return {planId,orientationVersion:1,examplesArchived:true,items,light}
 }
 function lightState(){return [$('north').selectedIndex,+$('hour').value,$('finish').selectedIndex]}
 function applyState(q){

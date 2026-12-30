@@ -188,6 +188,37 @@ for(let r=0;r<4;r++){
 rug.off=true
 assert(draft(revised).items.find(o=>o.seed===rug.seed).off,'entfernter Teppich bleibt entfernt')
 assert(map.innerHTML.indexOf('data-i="'+items.findIndex(o=>o.k===bodensee)+'"')<map.innerHTML.indexOf('data-i="3"'))
+const activeOutside=list=>list.filter(a=>!a.off&&a.gym===undefined&&whichRoom(a)!==gymZone)
+assert.deepEqual(activeOutside(items).map(a=>a.k).sort(),[40,41,42,43])
+assert.equal(items.filter(a=>a.gym!==undefined&&!a.off).length,10)
+assert(items.filter(a=>a.seed?.startsWith('deck-')).every(a=>a.off))
+assert.deepEqual(activeOutside(initialPlan(-1).items).map(a=>a.k).sort(),[40,41,42,43])
+const archived=state(),older=JSON.parse(archived)
+delete older.examplesArchived
+for(const a of older.items)if(a.gym===undefined&&!gymFocus(whichRoom(a)))a.off=false
+const extra=makeItem(9,865,768)
+older.items.push(extra,{...older.items[2]})
+older.items[4].color='#223344'
+older.items[5].x+=5
+older.items[6].price=25
+older.items.find(a=>a.seed==='deck-table').name='Mein Tisch'
+const copied=JSON.stringify(older),clean=draft(older)
+assert.equal(JSON.stringify(older),copied)
+assert(clean.items[2].off&&!clean.items.at(-1).off&&!clean.items.at(-2).off)
+assert(!clean.items[4].off&&!clean.items[5].off&&!clean.items[6].off)
+assert(!clean.items.find(a=>a.seed==='deck-table').off)
+assert.deepEqual(clean.items.filter(a=>a.gym!==undefined),older.items.filter(a=>a.gym!==undefined))
+focus(patio)
+const restored=items.findIndex(a=>a.seed==='deck-table')
+restore(restored)
+assert(!draft(JSON.parse(state())).items[restored].off)
+$('undo').onclick()
+assert.equal(state(),archived)
+focus(-1)
+assert(map.innerHTML.includes('stoneBed'))
+// Exercise the room controls with a populated test fixture in every room.
+for(const a of items)if(!gymFocus(whichRoom(a))&&a.k!==1)a.off=false
+refresh()
 const original=state()
 assert($('clearRoom').hidden&&$('panel').hidden&&$('erg').hidden)
 assert(!$('rooms').hidden&&!$('reset').hidden)
@@ -307,6 +338,8 @@ assert(solids.at(-1).glass&&solids.at(-2).glass)
 focus(bath)
 assert($('roomInfo').textContent.includes('geschätzt'))
 assert(map.innerHTML.includes('data-fixture="shower"'))
+assert(!roomItems().length&&$('clearRoom').disabled)
+restore(items.findIndex(a=>a.k===20&&whichRoom(a)===bath))
 const before=state()
 globalThis.confirm=()=>true
 $('clearRoom').onclick()
@@ -498,6 +531,6 @@ gpu=createView(mock,Mock,$('gl'));overview();assert(gpu&&renders)
 const allocatedBefore=allocated;drawFlat();assert.equal(allocatedBefore,allocated);overview();assert.equal(allocatedBefore,allocated)
 walk(1);assert(gpu);gpu.dispose();assert(released>5)
 `)
-console.log('OK · Ande Frosty Blue, Westwing Melva, Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 44 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
+console.log('OK · Beispielmöbel archivieren und wiederherstellen, Ande Frosty Blue, Westwing Melva, Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 44 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

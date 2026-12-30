@@ -2433,6 +2433,25 @@ function snapItem(a, list) {
     a.x += near(x, w, z, d, 0);
     a.z += near(z, d, x, w, 1);
 }
+function archiveExamples(list) {
+    const slots = furnished();
+    const terrace = new Map(additions.filter((a)=>a.id.startsWith('deck-')).map((a)=>[
+            a.id,
+            {
+                ...makeItem(a.k, a.x, a.z),
+                r: a.r
+            }
+        ]));
+    return list.map((a, i)=>{
+        if (a.off || a.gym !== undefined || gymFocus(whichRoom(a)) || a.price != null || a.product) return a;
+        const ref = a.seed ? terrace.get(a.seed) : slots[i];
+        if (!ref || ref.seed || a.k !== ref.k || a.name !== ref.name || a.color !== ref.color || a.x !== ref.x || a.z !== ref.z || a.r !== ref.r || a.w !== ref.w || a.d !== ref.d || a.h !== ref.h) return a;
+        return {
+            ...a,
+            off: true
+        };
+    });
+}
 function seedFurniture(items) {
     const ids = new Set(items.map((a)=>a.seed));
     for (const { id, k, x, z, r } of additions)if (!ids.has(id) && items.length < maxItems) {
@@ -4931,7 +4950,7 @@ ctx.putImageData(g,0,0)
 const $=id=>document.getElementById(id), map=$('map'),prefix='gym.profiles.'
 const pi=Math.PI,C=Math.cos,S=Math.sin
 let profile=0,items=[],selected=-1,zone=-1,undo=[],grab=null,three=false,replace=false,mem=Object.create(null),gpu=null,dirty=true,yaw=.03,pitch=1.04,zoom=1,keys={}
-const get=()=>items[selected], state=()=>JSON.stringify({planId,orientationVersion:1,items,light:lightState()}),safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const get=()=>items[selected], state=()=>JSON.stringify({planId,orientationVersion:1,examplesArchived:true,items,light:lightState()}),safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 const names=['Wohnung']
 function save(){
@@ -5368,7 +5387,7 @@ function initialPlan(i,old){
  if(Array.isArray(p?.[0])&&p[0].length===data.length&&p[0].every((o,j)=>o&&o.name===data[j][0]&&typeof o.off==='boolean'&&[o.x,o.z,o.w,o.d].every(Number.isFinite)&&o.w>0&&o.d>0&&o.w<=1200&&o.d<=1200&&[0,1,2,3].includes(o.r))){
   gym=p[0];gym[4].assembled=gym[4].assembled??(p[4]===1)
  }
- return {planId,items:seedFurniture(gymZone<0?list:list.concat(gym.map(asFurniture))),light:[automaticNorth,13,0]}
+ return draft({planId,items:gymZone<0?list:list.concat(gym.map(asFurniture)),light:[automaticNorth,13,0]})
 }
 function validExtra(o){
  return (o.price==null||Number.isFinite(o.price)&&o.price>=0&&o.price<=1e8)&&
@@ -5385,7 +5404,10 @@ function checkPlan(q){
 function draft(q){
  const light=q.light.slice()
  if(!q.orientationVersion&&light[0]===0)light[0]=automaticNorth
- return {planId,orientationVersion:1,items:seedFurniture(q.items.slice()),light}
+ const seeded=seedFurniture(q.items.slice())
+ // Only once per draft, so a restored example survives reload, links and undo.
+ const items=legacyPlan&&q.examplesArchived!==true?archiveExamples(seeded):seeded
+ return {planId,orientationVersion:1,examplesArchived:true,items,light}
 }
 function lightState(){return [$('north').selectedIndex,+$('hour').value,$('finish').selectedIndex]}
 function applyState(q){
@@ -5727,7 +5749,7 @@ function combine(old,local,remote){
  if(equal(old,remote)||equal(remote,local))return local
  const sameLight=equal(old.light,local.light)
  if(!sameLight&&!equal(old.light,remote.light)&&!equal(local.light,remote.light))return null
- const out={planId,orientationVersion:1,items:[],light:sameLight?remote.light:local.light}
+ const out={planId,orientationVersion:1,examplesArchived:true,items:[],light:sameLight?remote.light:local.light}
  if(local.items.length<old.items.length||remote.items.length<old.items.length)return null
  for(let i=0;i<old.items.length;i++){
   const a=old.items[i],b=local.items[i],d=remote.items[i]

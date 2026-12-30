@@ -56,6 +56,7 @@ zones[0].interior={
  beam:[198,544,300,14],backPanel:[661,682,1,232],kitchenOpening:[498,752,9,105]
 }
 const suggestions=[[42,43,0,1,2,41,40,3,4,5,6,7,8],[6,19,32,35,36,33],[17,18,19,13],[20,21,22,25],[10,12,11,13,9],[26,27,28,29,30,31,7,8]]
+// Retain historic slots as restore targets and for matching pre-cleanup drafts.
 function furnished(){
  const list:Furn[]=[]
  function put(k:number,x:number,y:number,w:number,d:number,r=0,name=''){
@@ -113,7 +114,7 @@ const deckArea=deck.reduce((sum,[,,w,d])=>sum+w*d,0)/(100*px)**2
 zones.push({name:'Dachterrasse',finish:'deck',area:'ca. '+deckArea.toFixed(1).replace('.',','),
  parts:deck,outdoor:terrace,label:[717,1100],start:[385,962,-2.16],color:'#c28b61'})
 suggestions.push([38,39,33,19,36,2,7,8,32])
-// Only the table group is unambiguous. Table size and six seats are approximate.
+// Legacy terrace examples stay in the archive with their original IDs.
 additions.push({id:'deck-table',k:38,x:380,z:1092,r:1})
 for(const x of [295,465])for(const z of [1041,1092,1143]){
  additions.push({id:'deck-seat-'+x+'-'+z,k:39,x,z,r:x<380?3:1})
