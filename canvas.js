@@ -17,7 +17,11 @@ function appendSolid(s){
  const ring=s.axis===4||s.axis===5||s.axis===7
  const first=triangles.length
  origin={x,y,z,r:-s.angle*2/pi,roll:s.roll,tilt:s.axis===2?pi/2:s.tilt,ring}
- if(s.axis===9||s.axis===10){
+ if(melvaSections[s.axis]){
+  const {vertices,faces}=melvaMesh(s.axis,2)
+  const points=vertices.map(([u,v,w])=>pt(u*s.w*100,y+v*s.h*100,w*s.d*100))
+  for(const [a,b,c,d=a] of faces)quad(points[a],points[b],points[c],points[d],s.surface.color)
+ }else if(s.axis===9||s.axis===10){
   // Hollow rims need inward faces too, and caps only on the two solid plates.
   origin.ring=true
   const profile=s.axis===9?trayProfile:[[0,-.5],[.5,-.5],[.5,.5],[0,.5]]

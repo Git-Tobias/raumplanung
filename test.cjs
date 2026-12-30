@@ -51,13 +51,65 @@ legacy.items=legacy.items.filter(o=>!o.seed)
 legacy.light=[0,12,2]
 const revised=draft(legacy)
 assert.equal(revised.light[0],automaticNorth)
-assert.equal(revised.items.length,legacy.items.length+9)
+assert.equal(revised.items.length,legacy.items.length+10)
 assert.equal(draft(revised).items.length,revised.items.length)
 revised.light[0]=0
 assert.equal(draft(revised).light[0],0,'explizite Wahl des Nordpfeils merken')
 const rugs=revised.items.filter(o=>o.seed==='living-kibek-2127760017')
 assert.equal(rugs.length,1)
 const rug=rugs[0],coffee=revised.items.find(o=>o.k===homary)
+const sofa=items[0]
+assert.equal(sofa.seed,melvaId)
+assert.equal(sofa.k,melva)
+assert.equal(sofa.price,1749)
+assert(sofa.product.endsWith('sofa-melva-3-sitzer-156176.html'))
+assert.deepEqual([sofa.w,sofa.d,sofa.h,sofa.r,sofa.z],[238,101,75,3,coffee.z])
+assert(items[1].off&&!sofa.off)
+assert(footprint(sofa)[0]>165&&whichRoom(sofa)===0)
+const gap=(coffee.x-sofa.x)/px-(coffee.w+sofa.d)/2
+assert(gap>38&&gap<40)
+selected=0
+assert.equal(warnings(),'')
+selected=-1
+const preMelva=JSON.parse(state())
+preMelva.items[0]={...makeItem(0,197.5,324),r:3,w:333,d:78}
+preMelva.items[1].off=false
+const migrated=draft(preMelva)
+assert.deepEqual(migrated.items[0],sofa)
+assert(migrated.items[1].off&&!preMelva.items[1].off)
+assert.equal(draft(migrated).items.filter(o=>o.k===melva).length,1)
+migrated.items[0].off=true
+assert(draft(migrated).items[0].off)
+for(const i of [0,1]){
+ const edited=JSON.parse(JSON.stringify(preMelva))
+ edited.items[i].price=562
+ const result=draft(edited)
+ assert.equal(result.items[i].price,562)
+ assert(result.items.find(o=>o.k===melva).off)
+ assert(!result.items[0].off&&!result.items[1].off)
+}
+for(const axis of [11,12,13]){
+ const {vertices,faces}=melvaMesh(axis,5)
+ assert(vertices.every(p=>p.every(n=>Number.isFinite(n)&&Math.abs(n)<=.500001)))
+ assert(faces.every(f=>f.length>=3&&f.every(i=>vertices[i])))
+}
+for(let r=0;r<4;r++){
+ const sections=[]
+ furniture(sections,{...sofa,r},0)
+ const tops=[11,12,13].map(axis=>{
+  const pieces=sections.filter(s=>s.axis===axis)
+  assert.equal(pieces.length,2)
+  assert(pieces.every(s=>s.surface.mapKind==='weave'&&s.surface.color===0xeee6d9))
+  return Math.round(100*(pieces[0].y+pieces[0].h/2))
+ })
+ assert.deepEqual(tops,[45,75,58])
+ const [x0,z0,b,d]=footprint({...sofa,r})
+ for(const s of sections){
+  const u=s.x*100*px+leftEdge,v=s.z*100*px+topEdge
+  const dx=(r%2?s.d:s.w)*50*px,dz=(r%2?s.w:s.d)*50*px
+  assert(u-dx>=x0-1e-6&&v-dz>=z0-1e-6&&u+dx<=x0+b+1e-6&&v+dz<=z0+d+1e-6)
+ }
+}
 assert.equal(whichRoom(rug),0)
 assert(isRug(rug)&&isRug(makeItem(32,0,0)))
 assert.equal(rug.product,'https://www.kibek.de/p/2127760017/bodensee')
@@ -406,6 +458,7 @@ class Mock{
   this.color=this.repeat=this.position=this.rotation=this.scale=this.target=this
   this.shadowMap={};this.shadow={camera:this,mapSize:this,dispose:()=>{}}
  }
+ setIndex(){} toNonIndexed(){this.attributes={position:{count:0}};return this}
  setAttribute(){} computeVertexNormals(){} setColorAt(){} setHex(){return this} setRGB(){} set(){return this} copy(){return this} add(){return this} sub(){return this}
  addScaledVector(){return this} rotateX(){} rotateZ(){} updateMatrix(){} setMatrixAt(){}
  computeBoundingSphere(){} updateProjectionMatrix(){} remove(){} lookAt(){} setSize(){}
@@ -417,6 +470,6 @@ gpu=createView(mock,Mock,$('gl'));overview();assert(gpu&&renders)
 const allocatedBefore=allocated;drawFlat();assert.equal(allocatedBefore,allocated);overview();assert.equal(allocatedBefore,allocated)
 walk(1);assert(gpu);gpu.dispose();assert(released>5)
 `)
-console.log('OK · Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 42 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
+console.log('OK · Westwing Melva, Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 43 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

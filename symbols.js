@@ -317,6 +317,20 @@ function symbol(a,i){
    cushion(0,0,1,1,dark,k==='table'?3:radius)
   }else patch(0,0,1,1,'transparent')
   switch(k){
+   case 'melva':{
+    // Two joined modules, 29 cm arms set back from the full-width front.
+    const arm=29/238,back=29/101,depth=84/101
+    for(const side of [0,.5]){
+     const x=side?side:arm
+     cushion(side+.001,back,.498,1-back,tone,7)
+     cushion(x+.001,0,.499-arm,back,swatch(tone,.95),7)
+     cushion(side?1-arm:0,0,arm,depth,tone,6)
+     patch(x+.018,.035,.462-arm,.009,'#fff8',1)
+     patch(x+.018,.268,.462-arm,.016,'#65523b25',1)
+     patch(side+.023,.942,.454,.009,'#816c542e',1)
+    }
+    break
+   }
    case 'trayTable':{
     const p=trayOffset(a)
     oval(.515,.53,1,1,'#33201838')

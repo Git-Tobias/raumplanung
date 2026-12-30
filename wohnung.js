@@ -124,7 +124,7 @@ function choose(k){
  const n=zone>=0?zone:Math.max(0,suggestions.findIndex(ns=>ns.includes(k)))
  change(()=>{
   if(replace&&get()){
-   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(k===homary?{}:{w:a.w,d:a.d}),seed:a.seed}
+   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(k===homary||k===melva?{}:{w:a.w,d:a.d}),seed:a.seed}
   }else{
    const a=makeItem(k,0,0);place(a,n);selected=items.push(a)-1
   }

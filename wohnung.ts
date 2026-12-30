@@ -81,7 +81,7 @@ function withinPlan([x,z,w,d]:Region){
  const pad=Math.min(.75,w/4,d/4)
  return covers(roomParts,[x+pad,z+pad,w-2*pad,d-2*pad])
 }
-type ModelKind='trayTable'|'sofa'|'pad'|'table'|'tv'|'cab'|'shelf'|'chair'|'bed'|'sink'|'wc'|'shower'|'tub'|'washer'|'fridge'|'hob'|'rug'|'plant'|'lamp'|'patioTable'|'patioChair'
+type ModelKind='melva'|'trayTable'|'sofa'|'pad'|'table'|'tv'|'cab'|'shelf'|'chair'|'bed'|'sink'|'wc'|'shower'|'tub'|'washer'|'fridge'|'hob'|'rug'|'plant'|'lamp'|'patioTable'|'patioChair'
 type Spec=[name:string,kind:ModelKind,width:number,depth:number,height:number,color:string]
 const maxItems=500
 const catalog:Spec[]=[
@@ -93,7 +93,8 @@ const catalog:Spec[]=[
  ['Teppich','rug',200,140,2,'#d4ab93'],['Pflanze','plant',42,42,98,'#67997c'],['Freies Möbel','cab',80,50,80,'#b1a3b7'],['Stehlampe','lamp',38,38,155,'#e1b45c'],['Hocker','pad',42,42,45,'#be997d'],['Wickeltisch','cab',95,77,97,'#bcac97'],
  ['Terrassentisch','patioTable',180,90,75,'#bf936b'],['Gartenstuhl','patioChair',54,57,84,'#556865'],
  ['Kibek Bodensee · Wollteppich Hellbeige','rug',200,250,1,'#eee2cf'],
- ['Homary · Runder Couchtisch Natur','trayTable',60,60,40,'#cb955e']
+ ['Homary · Runder Couchtisch Natur','trayTable',60,60,40,'#cb955e'],
+ ['Westwing Melva · 3-Sitzer · Webstoff Off-White','melva',238,101,75,'#eee6d9']
 ]
 type Furn={trayOpen?:boolean,seed?:string,gym?:number,assembled?:boolean,price?:number,product?:string,name:string,k:number,x:number,z:number,w:number,d:number,h:number,r:number,color:string,off:boolean}
 // Manufacturer dimensions, height and displayed EUR price on 30.12.2026.
@@ -102,6 +103,8 @@ const bodensee=40
 // Homary DE 12774. Dimensioned drawing and specs: Ø600 × 400 mm including
 // the pin (listing headline rounds to 61 cm). Offer on 30.12.2026.
 const homary=41,homaryId='living-homary-12774'
+// Westwing Collection DEQ23WES84556-200415, Webstoff Off White, 31.12.2026.
+const melva=42,melvaId='living-westwing-200415'
 const trayPivot=.44
 // The pivot and opening angle are estimated from the open and closed views.
 // The frame remains stationary. Offsets are fractions of the local diameter.
@@ -123,7 +126,8 @@ const isRug=(a:Furn)=>catalog[a.k][1]==='rug'
 function makeItem(k:number,x:number,z:number):Furn{
  const [name,,w,d,h,color]=catalog[k]
  const info=k===bodensee?{product:'https://www.kibek.de/p/2127760017/bodensee',price:899}:
-  k===homary?{product:'https://de.homary.com/lditem/modern-round-wood-rotating-tray-coffee-table-with-storage-metal-legs-in-natural-12774.html',price:329.99}:{}
+  k===homary?{product:'https://de.homary.com/lditem/modern-round-wood-rotating-tray-coffee-table-with-storage-metal-legs-in-natural-12774.html',price:329.99}:
+  k===melva?{product:'https://www.westwing.de/sofa-melva-3-sitzer-156176.html',price:1749}:{}
  return {k,name,x,z,w,d,h,color,r:0,off:false,...info}
 }
 function footprint(a:Furn):Region{
@@ -183,6 +187,23 @@ function seedFurniture(items:Furn[]){
  const ids=new Set(items.map(a=>a.seed))
  for(const {id,k,x,z,r} of additions)if(!ids.has(id)&&items.length<maxItems){
   const next={...makeItem(k,x,z),r,seed:id}
+  if(id===melvaId){
+   const [old,pad]=items
+   // Only retire the original two pieces when the replacement actually fits.
+   const example=(a:Furn,k:number,X:number,Z:number,w:number,d:number,r:number,name:string)=>
+    a&&a.k===k&&!a.off&&!a.seed&&a.gym===undefined&&a.x===X&&a.z===Z&&a.w===w&&a.d===d&&
+    a.h===catalog[k][4]&&a.color===catalog[k][5]&&a.r===r&&a.name===name&&a.price==null&&!a.product
+   const swap=example(old,0,197.5,324,333,78,3,'Sofa')
+   const retire=swap&&example(pad,1,250,246.5,48,107,0,'Sofaverlängerung')
+   const area=footprint(next)
+   next.off=!!(old?.k===0&&old.off)||items.some(a=>!a.off&&!isRug(a)&&
+    !(swap&&a===old)&&!(retire&&a===pad)&&furnitureAreas(a).some(p=>overlap(area,p)))
+   if(swap&&!next.off){
+    items[0]=next
+    if(retire)items[1]={...pad,off:true}
+    ids.add(id);continue
+   }
+  }
   if(id===homaryId){
    const rug=items.find(a=>a.seed==='living-kibek-2127760017'&&a.k===bodensee)
    // Replace only the untouched example in its original slot. Keep edits,

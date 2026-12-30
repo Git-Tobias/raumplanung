@@ -55,7 +55,7 @@ zones[0].interior={
  radiators:[[245,171,168,8.5],[176,654,10,162]],
  beam:[198,544,300,14],backPanel:[661,682,1,232],kitchenOpening:[498,752,9,105]
 }
-const suggestions=[[0,1,2,41,40,3,4,5,6,7,8],[6,19,32,35,36,33],[17,18,19,13],[20,21,22,25],[10,12,11,13,9],[26,27,28,29,30,31,7,8]]
+const suggestions=[[42,0,1,2,41,40,3,4,5,6,7,8],[6,19,32,35,36,33],[17,18,19,13],[20,21,22,25],[10,12,11,13,9],[26,27,28,29,30,31,7,8]]
 function furnished(){
  const list:Furn[]=[]
  function put(k:number,x:number,y:number,w:number,d:number,r=0,name=''){
@@ -63,7 +63,11 @@ function furnished(){
   Object.assign(item,{w:Math.round((r%2?d:w)/px),d:Math.round((r%2?w:d)/px),r,name:name||item.name})
   list.push(item)
  }
- put(0,165,186,65,276,3);put(1,230,202,40,89,0,'Sofaverlängerung');put(2,270,180,111,107)
+ const sofa=additions.find(a=>a.id===melvaId)!
+ list.push({...makeItem(sofa.k,sofa.x,sofa.z),r:sofa.r,seed:sofa.id})
+ put(1,230,202,40,89,0,'Sofaverlängerung')
+ list[1].off=true // Keep the extension restorable and the other item indices stable.
+ put(2,270,180,111,107)
  list.push({...makeItem(homary,309,335),seed:homaryId})
  put(4,457,240,39,156,1);put(5,464,423,32,120,1);put(6,165,467,39,63,3)
  put(13,198,540,82,65);put(5,458,671,38,72,1);put(7,247,637,84,147,1)
@@ -120,3 +124,5 @@ for(const x of [295,465])for(const z of [1041,1092,1143]){
 additions.push({id:'living-kibek-2127760017',k:40,x:309,z:335,r:0})
 // Homary 12774, centred on the existing rug. Use the same ID in older plans.
 additions.push({id:'living-homary-12774',k:41,x:309,z:335,r:0})
+// Westwing Melva opposite the TV. Centre line shared with the rug and table.
+additions.push({id:'living-westwing-200415',k:42,x:210,z:335,r:3})

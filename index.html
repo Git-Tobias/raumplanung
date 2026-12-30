@@ -1273,6 +1273,7 @@ zones[0].interior = {
 };
 const suggestions = [
     [
+        42,
         0,
         1,
         2,
@@ -1335,8 +1336,14 @@ function furnished() {
         });
         list.push(item);
     }
-    put(0, 165, 186, 65, 276, 3);
+    const sofa = additions.find((a)=>a.id === melvaId);
+    list.push({
+        ...makeItem(sofa.k, sofa.x, sofa.z),
+        r: sofa.r,
+        seed: sofa.id
+    });
     put(1, 230, 202, 40, 89, 0, 'Sofaverlängerung');
+    list[1].off = true;
     put(2, 270, 180, 111, 107);
     list.push({
         ...makeItem(homary, 309, 335),
@@ -1610,6 +1617,13 @@ additions.push({
     x: 309,
     z: 335,
     r: 0
+});
+additions.push({
+    id: 'living-westwing-200415',
+    k: 42,
+    x: 210,
+    z: 335,
+    r: 3
 });
 
 const leftEdge = Math.min(...walls.map((p)=>p[0])), topEdge = Math.min(...walls.map((p)=>p[1]));
@@ -2108,10 +2122,19 @@ const catalog = [
         60,
         40,
         '#cb955e'
+    ],
+    [
+        'Westwing Melva · 3-Sitzer · Webstoff Off-White',
+        'melva',
+        238,
+        101,
+        75,
+        '#eee6d9'
     ]
 ];
 const bodensee = 40;
 const homary = 41, homaryId = 'living-homary-12774';
+const melva = 42, melvaId = 'living-westwing-200415';
 const trayPivot = .44;
 function trayOffset(a) {
     const turn = a.trayOpen ? Math.PI / 3 : 0;
@@ -2152,6 +2175,9 @@ function makeItem(k, x, z) {
     } : k === homary ? {
         product: 'https://de.homary.com/lditem/modern-round-wood-rotating-tray-coffee-table-with-storage-metal-legs-in-natural-12774.html',
         price: 329.99
+    } : k === melva ? {
+        product: 'https://www.westwing.de/sofa-melva-3-sitzer-156176.html',
+        price: 1749
     } : {};
     return {
         k,
@@ -2395,6 +2421,23 @@ function seedFurniture(items) {
             r,
             seed: id
         };
+        if (id === melvaId) {
+            const [old, pad] = items;
+            const example = (a, k, X, Z, w, d, r, name)=>a && a.k === k && !a.off && !a.seed && a.gym === undefined && a.x === X && a.z === Z && a.w === w && a.d === d && a.h === catalog[k][4] && a.color === catalog[k][5] && a.r === r && a.name === name && a.price == null && !a.product;
+            const swap = example(old, 0, 197.5, 324, 333, 78, 3, 'Sofa');
+            const retire = swap && example(pad, 1, 250, 246.5, 48, 107, 0, 'Sofaverlängerung');
+            const area = footprint(next);
+            next.off = !!(old?.k === 0 && old.off) || items.some((a)=>!a.off && !isRug(a) && !(swap && a === old) && !(retire && a === pad) && furnitureAreas(a).some((p)=>overlap(area, p)));
+            if (swap && !next.off) {
+                items[0] = next;
+                if (retire) items[1] = {
+                    ...pad,
+                    off: true
+                };
+                ids.add(id);
+                continue;
+            }
+        }
         if (id === homaryId) {
             const rug = items.find((a)=>a.seed === 'living-kibek-2127760017' && a.k === bodensee);
             const old = items[3];
@@ -2450,7 +2493,7 @@ function shape(device, x, z, y, w, d, h, color, angle = 0, axis = -1, mapKind, t
         surface: {
             color,
             mapKind,
-            roughness: mapKind === 'wool' ? .98 : mapKind === 'steel' ? .52 : mapKind === 'boards' ? .65 : mapKind === 'slate' ? .77 : mapKind === 'paint' ? .94 : mapKind === 'enamel' ? .39 : metal ? .32 : glossy ? .24 : mapKind === 'fabric' ? .9 : .7,
+            roughness: mapKind === 'wool' || mapKind === 'weave' ? .98 : mapKind === 'steel' ? .52 : mapKind === 'boards' ? .65 : mapKind === 'slate' ? .77 : mapKind === 'paint' ? .94 : mapKind === 'enamel' ? .39 : metal ? .32 : glossy ? .24 : mapKind === 'fabric' ? .9 : .7,
             metalness: metal ? .68 : .035
         }
     };
@@ -3045,6 +3088,393 @@ function homaryTable(out, a, index, lift) {
     part(trayPivot, 0, .833, .993, .055, oak, 6, 0, 'oak');
     part(trayPivot, 0, .993, 1, .052, honey, 6, 0, 'oak');
 }
+const melvaSections = {
+    11: {
+        w: 118.25,
+        d: 72,
+        h: 41,
+        rows: [
+            [
+                0,
+                2,
+                2,
+                2,
+                4
+            ],
+            [
+                .6,
+                .7,
+                .8,
+                .8,
+                4
+            ],
+            [
+                2.5,
+                .2,
+                .3,
+                .2,
+                4
+            ],
+            [
+                11,
+                0,
+                0,
+                0,
+                4.4
+            ],
+            [
+                30,
+                0,
+                0,
+                0,
+                5
+            ],
+            [
+                34,
+                .35,
+                .15,
+                .4,
+                5
+            ],
+            [
+                36.45,
+                .95,
+                .3,
+                1.22,
+                5
+            ],
+            [
+                36.6,
+                1,
+                .32,
+                1.3,
+                5
+            ],
+            [
+                36.75,
+                1.07,
+                .35,
+                1.4,
+                5
+            ],
+            [
+                38.4,
+                2.4,
+                .9,
+                3.3,
+                6
+            ],
+            [
+                39.6,
+                5,
+                2,
+                6,
+                6
+            ],
+            [
+                40.6,
+                12,
+                6,
+                13,
+                7
+            ],
+            [
+                41,
+                26,
+                15,
+                22,
+                6
+            ]
+        ]
+    },
+    12: {
+        w: 89.8,
+        d: 29,
+        h: 71,
+        rows: [
+            [
+                0,
+                2,
+                2,
+                2,
+                3
+            ],
+            [
+                .7,
+                .6,
+                .7,
+                .8,
+                3
+            ],
+            [
+                3,
+                .25,
+                .3,
+                .3,
+                3
+            ],
+            [
+                38,
+                .05,
+                0,
+                .7,
+                3.5
+            ],
+            [
+                45,
+                0,
+                0,
+                0,
+                4
+            ],
+            [
+                52,
+                0,
+                .1,
+                .4,
+                4
+            ],
+            [
+                60,
+                .1,
+                .3,
+                2.4,
+                4
+            ],
+            [
+                64.85,
+                .34,
+                .58,
+                4.7,
+                4
+            ],
+            [
+                65,
+                .35,
+                .6,
+                4.8,
+                4
+            ],
+            [
+                65.15,
+                .37,
+                .62,
+                4.9,
+                4
+            ],
+            [
+                68,
+                1,
+                1.4,
+                6.6,
+                4
+            ],
+            [
+                69.8,
+                2.6,
+                3,
+                8.6,
+                4
+            ],
+            [
+                70.7,
+                6,
+                5,
+                11,
+                3
+            ],
+            [
+                71,
+                16,
+                8,
+                14,
+                2
+            ]
+        ]
+    },
+    13: {
+        w: 29,
+        d: 84,
+        h: 54,
+        rows: [
+            [
+                0,
+                1.7,
+                1.7,
+                1.7,
+                3
+            ],
+            [
+                .6,
+                .55,
+                .55,
+                .55,
+                3
+            ],
+            [
+                3,
+                .2,
+                .2,
+                .2,
+                3.5
+            ],
+            [
+                28,
+                0,
+                0,
+                0,
+                4
+            ],
+            [
+                44,
+                0,
+                0,
+                0,
+                4.5
+            ],
+            [
+                47.85,
+                .38,
+                .28,
+                .42,
+                4.5
+            ],
+            [
+                48,
+                .4,
+                .3,
+                .45,
+                4.5
+            ],
+            [
+                48.15,
+                .44,
+                .32,
+                .5,
+                4.5
+            ],
+            [
+                51,
+                1.6,
+                1,
+                1.8,
+                4.5
+            ],
+            [
+                52.7,
+                3.8,
+                2.8,
+                4,
+                4
+            ],
+            [
+                53.6,
+                7,
+                6,
+                8,
+                4
+            ],
+            [
+                54,
+                11,
+                14,
+                17,
+                2
+            ]
+        ]
+    }
+};
+function melvaMesh(axis, steps) {
+    const { w, d, h, rows } = melvaSections[axis], count = 4 * (steps + 1);
+    const vertices = [], faces = [];
+    for (const [height, inset, back, front, r] of rows){
+        const first = vertices.length;
+        for(let corner = 0; corner < 4; corner++){
+            const x = (corner === 0 || corner === 3 ? 1 : -1) * (w / 2 - inset - r);
+            const z = corner < 2 ? d / 2 - front - r : -d / 2 + back + r;
+            for(let j = 0; j <= steps; j++){
+                const t = (corner + j / steps) * Math.PI / 2;
+                vertices.push([
+                    (x + r * Math.cos(t)) / w,
+                    height / h - .5,
+                    (z + r * Math.sin(t)) / d
+                ]);
+            }
+        }
+        if (first) for(let i = 0; i < count; i++){
+            const a = first + i, b = first + (i + 1) % count;
+            faces.push([
+                a - count,
+                a,
+                b,
+                b - count
+            ]);
+        }
+    }
+    for (const top of [
+        false,
+        true
+    ]){
+        const offset = top ? vertices.length - count : 0;
+        for(let i = 1; i < count - 1; i++){
+            const face = [
+                offset,
+                offset + i,
+                offset + i + 1
+            ];
+            faces.push(top ? face.reverse() : face);
+        }
+    }
+    return {
+        vertices,
+        faces
+    };
+}
+function melvaSofa(out, a, index, lift, color) {
+    const angle = a.r * Math.PI / 2, c = Math.cos(angle), s = Math.sin(angle);
+    const sx = a.w / 238, sy = a.h / 75, sz = a.d / 101;
+    function part(x, z, y, w, d, h, col, axis) {
+        const u = x * sx, v = z * sz;
+        out.push(shape(index, a.x + px * (u * c - v * s), a.z + px * (u * s + v * c), lift + y * sy, w * sx, d * sz, h * sy, col, -angle, axis, axis >= 11 ? 'weave' : undefined));
+    }
+    for (const side of [
+        -1,
+        1
+    ]){
+        for (const [axis, x, z] of [
+            [
+                11,
+                59.3,
+                14.5
+            ],
+            [
+                12,
+                45,
+                -36
+            ],
+            [
+                13,
+                104.5,
+                -8.5
+            ]
+        ]){
+            const { w, d, h } = melvaSections[axis];
+            part(side * x, z, 4 + h / 2, w, d, h, color, axis);
+        }
+        part(side * 59.5, 0, 4, 111, 93, 1.6, 0x423e37, -1);
+        for (const x of [
+            5,
+            113
+        ])for (const z of [
+            -45,
+            42
+        ]){
+            part(side * x, z, 2.15, 5, 5, 3.7, 0x292724, 6);
+            part(side * x, z, .15, 4.5, 4.5, .3, 0x49443e, 6);
+        }
+    }
+    part(0, 0, 3.68, 16, 6, .45, 0x555354, -1);
+}
 function furniture(out, a, index, lift = 0) {
     const { w, d, h } = a, angle = a.r * Math.PI / 2, C = Math.cos(angle), S = Math.sin(angle);
     const color = parseInt(a.color.slice(1), 16), dark = tint(color, .73), light = tint(color, 1.13), kind = catalog[a.k][1];
@@ -3144,6 +3574,9 @@ function furniture(out, a, index, lift = 0) {
                 pillows(.702, -.29, .91, count);
                 break;
             }
+        case 'melva':
+            melvaSofa(out, a, index, lift, color);
+            break;
         case 'sofa':
             {
                 feet(.13);
@@ -3383,7 +3816,7 @@ function apartmentGraph(items, high, finish = 3, walkMode = false) {
     const indices = [];
     items.forEach((a, i)=>{
         if (a.gym !== undefined) indices[a.gym] = i;
-        else if (!a.off) furniture(shapes, a, i, a.k === homary ? supportHeight(a, rugs) : 0);
+        else if (!a.off) furniture(shapes, a, i, a.k === homary || a.k === melva ? supportHeight(a, rugs) : 0);
     });
     if (!indices.length) return shapes;
     const equipment = gymArray(items);
@@ -3736,6 +4169,20 @@ function symbol(a,i){
    cushion(0,0,1,1,dark,k==='table'?3:radius)
   }else patch(0,0,1,1,'transparent')
   switch(k){
+   case 'melva':{
+    // Two joined modules, 29 cm arms set back from the full-width front.
+    const arm=29/238,back=29/101,depth=84/101
+    for(const side of [0,.5]){
+     const x=side?side:arm
+     cushion(side+.001,back,.498,1-back,tone,7)
+     cushion(x+.001,0,.499-arm,back,swatch(tone,.95),7)
+     cushion(side?1-arm:0,0,arm,depth,tone,6)
+     patch(x+.018,.035,.462-arm,.009,'#fff8',1)
+     patch(x+.018,.268,.462-arm,.016,'#65523b25',1)
+     patch(side+.023,.942,.454,.009,'#816c542e',1)
+    }
+    break
+   }
    case 'trayTable':{
     const p=trayOffset(a)
     oval(.515,.53,1,1,'#33201838')
@@ -4023,6 +4470,21 @@ function createView(T,RoundedBoxGeometry,canvas){
   if(!kind||['steel','splash','enamel','sash'].includes(kind)||kind==='glass'||kind==='clearGlass')return null
   if(kind==='rubber')return rubber
   if(maps.has(kind))return maps.get(kind)
+  if(kind==='weave'){
+   const data=new Uint8Array(128*128*4)
+   for(let i=0;i<128;i++)for(let j=0;j<128;j++){
+    const k=4*(i*128+j),warp=((i>>2)+(j>>2))%2===0
+    const thread=(warp?i:j)%4,edge=thread===0||thread===3
+    const yarn=grain[4*(128*(i>>2)*4+(j>>2)*4)]-220
+    const n=Math.min(255,(edge?199:245)+(grain[k]-220)*.48+yarn*.63+(warp?2:-4))
+    data.set([n,n,n,255],k)
+   }
+   const t=texture(data)
+   t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4
+   t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter
+   maps.set(kind,t)
+   return t
+  }
   if(kind==='wool'){
    const {rgba,n}=woolWeave()
    const t=new T.DataTexture(rgba,n,n,T.RGBAFormat)
@@ -4057,6 +4519,7 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function primitive(s){
   const {w,d,h,axis,surface}=s
+  if(melvaSections[axis])return 'melva'
   if(axis===9)return 'trayRim'
   if(axis===10)return 'trayBase'
   if(axis===8)return 'corner'
@@ -4068,6 +4531,35 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function geometry(type,s){
   switch(type){
+   case 'melva':{
+    const {w,d,h}=melvaSections[s.axis],{vertices,faces}=melvaMesh(s.axis,5)
+    const temp=new T.BufferGeometry()
+    temp.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3))
+    // Light falls off in the joins and along the fine sewn edge.
+    const seam=[36.6,65,48][s.axis-11]
+    const tones=vertices.flatMap(([x,y,z])=>{
+     const height=(y+.5)*h
+     const edge=Math.abs(x)>.485&&Math.abs(z)<.41
+     const tuck=s.axis===12&&z>.38?Math.max(0,1-Math.abs(height-41)/12):0
+     const shade=(Math.abs(height-seam)<.01?.64:1)*(edge?.74:1)*(1-.48*tuck)*(height<3?.69:1)
+     return [shade,shade,shade]
+    })
+    temp.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+    temp.setIndex(faces.flatMap(([a,b,c,d])=>d===undefined?[a,b,c]:[a,b,c,a,c,d]))
+    temp.computeVertexNormals()
+    const g=temp.toNonIndexed(),p=g.attributes.position,uv=[]
+    temp.dispose()
+    // Project the weave in centimetres on each face, including the crown.
+    const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3()
+    for(let i=0;i<p.count;i+=3){
+     a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2)
+     const n=b.sub(a).cross(c.sub(a)),x=Math.abs(n.x/w),y=Math.abs(n.y/h),z=Math.abs(n.z/d)
+     for(let j=i;j<i+3;j++)uv.push((x>y&&x>z?p.getZ(j)*d:p.getX(j)*w)/16,
+      (y>x&&y>z?p.getZ(j)*d:p.getY(j)*h)/16)
+    }
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    return g
+   }
    case 'trayRim':return new T.LatheGeometry(trayProfile.map(([x,y])=>new T.Vector2(x,y)),64)
    case 'trayBase':return new T.CylinderGeometry(.5,.5,1,64)
    case 'corner':{
@@ -4112,6 +4604,7 @@ function createView(T,RoundedBoxGeometry,canvas){
     if(!materials.has(mat)){
      const field=surfaceField(mapKind)
      const m=new T.MeshStandardMaterial({
+     vertexColors:mapKind==='weave',
      ...(field?{map,bumpMap:map,bumpScale:field.paint?.00065:.0016}:{}),
      ...(mapKind==='sash'?{transparent:true,opacity:.23,depthWrite:false}:{}),
      roughness,metalness,...(map&&!field?{map,...(mapKind==='wool'?{}:{roughnessMap:map}),bumpMap:map,bumpScale:mapKind==='wool'?.003:.001}:{}),
@@ -4198,7 +4691,11 @@ function appendSolid(s){
  const ring=s.axis===4||s.axis===5||s.axis===7
  const first=triangles.length
  origin={x,y,z,r:-s.angle*2/pi,roll:s.roll,tilt:s.axis===2?pi/2:s.tilt,ring}
- if(s.axis===9||s.axis===10){
+ if(melvaSections[s.axis]){
+  const {vertices,faces}=melvaMesh(s.axis,2)
+  const points=vertices.map(([u,v,w])=>pt(u*s.w*100,y+v*s.h*100,w*s.d*100))
+  for(const [a,b,c,d=a] of faces)quad(points[a],points[b],points[c],points[d],s.surface.color)
+ }else if(s.axis===9||s.axis===10){
   // Hollow rims need inward faces too, and caps only on the two solid plates.
   origin.ring=true
   const profile=s.axis===9?trayProfile:[[0,-.5],[.5,-.5],[.5,.5],[0,.5]]
@@ -4506,7 +5003,7 @@ function choose(k){
  const n=zone>=0?zone:Math.max(0,suggestions.findIndex(ns=>ns.includes(k)))
  change(()=>{
   if(replace&&get()){
-   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(k===homary?{}:{w:a.w,d:a.d}),seed:a.seed}
+   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(k===homary||k===melva?{}:{w:a.w,d:a.d}),seed:a.seed}
   }else{
    const a=makeItem(k,0,0);place(a,n);selected=items.push(a)-1
   }

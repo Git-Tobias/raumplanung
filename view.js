@@ -77,6 +77,21 @@ function createView(T,RoundedBoxGeometry,canvas){
   if(!kind||['steel','splash','enamel','sash'].includes(kind)||kind==='glass'||kind==='clearGlass')return null
   if(kind==='rubber')return rubber
   if(maps.has(kind))return maps.get(kind)
+  if(kind==='weave'){
+   const data=new Uint8Array(128*128*4)
+   for(let i=0;i<128;i++)for(let j=0;j<128;j++){
+    const k=4*(i*128+j),warp=((i>>2)+(j>>2))%2===0
+    const thread=(warp?i:j)%4,edge=thread===0||thread===3
+    const yarn=grain[4*(128*(i>>2)*4+(j>>2)*4)]-220
+    const n=Math.min(255,(edge?199:245)+(grain[k]-220)*.48+yarn*.63+(warp?2:-4))
+    data.set([n,n,n,255],k)
+   }
+   const t=texture(data)
+   t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4
+   t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter
+   maps.set(kind,t)
+   return t
+  }
   if(kind==='wool'){
    const {rgba,n}=woolWeave()
    const t=new T.DataTexture(rgba,n,n,T.RGBAFormat)
@@ -111,6 +126,7 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function primitive(s){
   const {w,d,h,axis,surface}=s
+  if(melvaSections[axis])return 'melva'
   if(axis===9)return 'trayRim'
   if(axis===10)return 'trayBase'
   if(axis===8)return 'corner'
@@ -122,6 +138,35 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function geometry(type,s){
   switch(type){
+   case 'melva':{
+    const {w,d,h}=melvaSections[s.axis],{vertices,faces}=melvaMesh(s.axis,5)
+    const temp=new T.BufferGeometry()
+    temp.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3))
+    // Light falls off in the joins and along the fine sewn edge.
+    const seam=[36.6,65,48][s.axis-11]
+    const tones=vertices.flatMap(([x,y,z])=>{
+     const height=(y+.5)*h
+     const edge=Math.abs(x)>.485&&Math.abs(z)<.41
+     const tuck=s.axis===12&&z>.38?Math.max(0,1-Math.abs(height-41)/12):0
+     const shade=(Math.abs(height-seam)<.01?.64:1)*(edge?.74:1)*(1-.48*tuck)*(height<3?.69:1)
+     return [shade,shade,shade]
+    })
+    temp.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+    temp.setIndex(faces.flatMap(([a,b,c,d])=>d===undefined?[a,b,c]:[a,b,c,a,c,d]))
+    temp.computeVertexNormals()
+    const g=temp.toNonIndexed(),p=g.attributes.position,uv=[]
+    temp.dispose()
+    // Project the weave in centimetres on each face, including the crown.
+    const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3()
+    for(let i=0;i<p.count;i+=3){
+     a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2)
+     const n=b.sub(a).cross(c.sub(a)),x=Math.abs(n.x/w),y=Math.abs(n.y/h),z=Math.abs(n.z/d)
+     for(let j=i;j<i+3;j++)uv.push((x>y&&x>z?p.getZ(j)*d:p.getX(j)*w)/16,
+      (y>x&&y>z?p.getZ(j)*d:p.getY(j)*h)/16)
+    }
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    return g
+   }
    case 'trayRim':return new T.LatheGeometry(trayProfile.map(([x,y])=>new T.Vector2(x,y)),64)
    case 'trayBase':return new T.CylinderGeometry(.5,.5,1,64)
    case 'corner':{
@@ -166,6 +211,7 @@ function createView(T,RoundedBoxGeometry,canvas){
     if(!materials.has(mat)){
      const field=surfaceField(mapKind)
      const m=new T.MeshStandardMaterial({
+     vertexColors:mapKind==='weave',
      ...(field?{map,bumpMap:map,bumpScale:field.paint?.00065:.0016}:{}),
      ...(mapKind==='sash'?{transparent:true,opacity:.23,depthWrite:false}:{}),
      roughness,metalness,...(map&&!field?{map,...(mapKind==='wool'?{}:{roughnessMap:map}),bumpMap:map,bumpScale:mapKind==='wool'?.003:.001}:{}),
