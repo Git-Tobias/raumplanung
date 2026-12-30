@@ -331,6 +331,33 @@ function symbol(a,i){
     }
     break
    }
+   case 'kitchen':{
+    const wood='#907967',steel='#bfc3c3'
+    patch(0,0,1,1,a.k===44?tone:wood,1)
+    if(a.k===44){
+     patch(.01,.84,.98,.12,light,2);patch(.08,.95,.27,.04,dark,1)
+    }else if(a.k===46){
+     patch(.03,.07,.94,.86,'#252629',2)
+     for(const x of [.27,.73])for(const y of [.29,.68]){
+      const r=(x<.5)===(y<.5)?.34:.27
+      oval(x,y,r,r,'none','stroke="#a5a9aa" stroke-width=".75"')
+     }
+     for(let i=0;i<4;i++)oval(.42+i*.06,.88,.025,.025,ivory)
+    }else if(a.k===48){
+     patch(.03,.19,.94,.75,steel,2)
+     patch(.07,.24,.63,.64,'#697377',3)
+     patch(.11,.29,.55,.54,'#959e9e',2)
+     oval(.38,.57,.11,.11,inkColor)
+     for(let i=0;i<7;i++)patch(.74,.26+i*.09,.19,.03,'#e5e6e3',1)
+     patch(.35,.07,.06,.37,ivory,1)
+    }else if(a.k===45){
+     patch(.025,.01,.95,.64,steel,1);patch(.07,.58,.68,.07,inkColor,1)
+    }else if(a.k===49){
+     for(const x of [.325,.66])patch(x,.83,.003,.17,dark,0)
+    }
+    patch(.01,.975,.98,.025,tone,0)
+    break
+   }
    case 'ande':{
     const centre=20.8/40.8
     oval(.53,centre+.04,1,40/40.8,'#192e3433')

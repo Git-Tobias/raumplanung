@@ -77,6 +77,22 @@ function createView(T,RoundedBoxGeometry,canvas){
   if(!kind||['steel','splash','enamel','sash'].includes(kind)||kind==='glass'||kind==='clearGlass')return null
   if(kind==='rubber')return rubber
   if(maps.has(kind))return maps.get(kind)
+  if(kind==='frosted'||kind==='brushed'){
+   // Broad soft reflections behind satin glass and fine horizontal brushing.
+   const pixels=new Uint8Array(128*128*4)
+   for(let j=0;j<128;j++)for(let i=0;i<128;i++){
+    const k=4*(j*128+i),x=i/128,y=j/128
+    const n=kind==='frosted'?145+38*y+42*Math.sin(11*x+2*y)+
+     32*Math.cos(23*x)*Math.sin(4*y)+28*Math.sin(8*y)+.19*(grain[k]-220):
+     217+22*Math.cos(6*x-1.6*y)+.29*(grain[j*512]-220)+.19*(grain[k]-220)
+    const v=Math.max(0,Math.min(255,n))
+    pixels.set([v,v,v,255],k)
+   }
+   const t=texture(pixels)
+   t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter
+   maps.set(kind,t)
+   return t
+  }
   if(kind==='weave'){
    const data=new Uint8Array(128*128*4)
    for(let i=0;i<128;i++)for(let j=0;j<128;j++){
@@ -214,7 +230,7 @@ function createView(T,RoundedBoxGeometry,canvas){
      vertexColors:mapKind==='weave',
      ...(field?{map,bumpMap:map,bumpScale:field.paint?.00065:.0016}:{}),
      ...(mapKind==='sash'?{transparent:true,opacity:.23,depthWrite:false}:{}),
-     roughness,metalness,...(map&&!field?{map,...(mapKind==='wool'?{}:{roughnessMap:map}),bumpMap:map,bumpScale:mapKind==='wool'?.003:.001}:{}),
+     roughness,metalness,...(map&&!field?{map,...(['wool','brushed','frosted'].includes(mapKind)?{}:{roughnessMap:map}),bumpMap:map,bumpScale:mapKind==='wool'?.003:.001}:{}),
      ...(mapKind==='glass'||mapKind==='clearGlass'?{transparent:true,opacity:mapKind==='clearGlass' ? .19 : .32,depthWrite:false}:{})
      })
      if(field)finishMaterial(m,field)

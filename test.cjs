@@ -51,7 +51,7 @@ legacy.items=legacy.items.filter(o=>!o.seed)
 legacy.light=[0,12,2]
 const revised=draft(legacy)
 assert.equal(revised.light[0],automaticNorth)
-assert.equal(revised.items.length,legacy.items.length+11)
+assert.equal(revised.items.length,legacy.items.length+17)
 assert.equal(draft(revised).items.length,revised.items.length)
 revised.light[0]=0
 assert.equal(draft(revised).light[0],0,'explizite Wahl des Nordpfeils merken')
@@ -189,10 +189,33 @@ rug.off=true
 assert(draft(revised).items.find(o=>o.seed===rug.seed).off,'entfernter Teppich bleibt entfernt')
 assert(map.innerHTML.indexOf('data-i="'+items.findIndex(o=>o.k===bodensee)+'"')<map.innerHTML.indexOf('data-i="3"'))
 const activeOutside=list=>list.filter(a=>!a.off&&a.gym===undefined&&whichRoom(a)!==gymZone)
-assert.deepEqual(activeOutside(items).map(a=>a.k).sort(),[40,41,42,43])
+assert.deepEqual(activeOutside(items).map(a=>a.k).sort(),[40,41,42,43,44,45,46,47,48,49])
 assert.equal(items.filter(a=>a.gym!==undefined&&!a.off).length,10)
 assert(items.filter(a=>a.seed?.startsWith('deck-')).every(a=>a.off))
-assert.deepEqual(activeOutside(initialPlan(-1).items).map(a=>a.k).sort(),[40,41,42,43])
+assert.deepEqual(activeOutside(initialPlan(-1).items).map(a=>a.k).sort(),[40,41,42,43,44,45,46,47,48,49])
+const kitchen=list=>list.filter(a=>a.seed?.startsWith('kitchen-'))
+const units=kitchen(items)
+assert.equal(units.length,6)
+for(const unit of units){
+ assert(!unit.off&&whichRoom(unit)===5&&withinPlan(footprint(unit)))
+ assert(!placementBarriers.concat(doorAreas).some(r=>overlap(footprint(unit),r)))
+ assert(!units.some(a=>a!==unit&&overlap(footprint(unit),footprint(a))))
+ const parts=[]
+ furniture(parts,unit,77)
+ assert(parts.every(s=>s.y+s.h/2<=unit.h/100+1e-6&&s.y-s.h/2>=-1e-6))
+ if(unit.k===48)assert(parts.filter(s=>s.tilt).length===16&&parts.some(s=>s.surface.mapKind==='frosted'))
+ if(unit.k===46)assert(parts.filter(s=>s.axis===10).length>=8)
+}
+const previousKitchen=JSON.parse(state())
+previousKitchen.items=previousKitchen.items.filter(a=>!a.seed?.startsWith('kitchen-'))
+assert.deepEqual(kitchen(draft(previousKitchen).items),units)
+previousKitchen.items[26].off=false
+previousKitchen.items[26].name='Eigener Kühlschrank'
+const retained=draft(previousKitchen)
+assert(!retained.items[26].off&&kitchen(retained.items)[0].off)
+const removedKitchen=JSON.parse(state())
+for(const o of kitchen(removedKitchen.items))o.off=true
+assert(kitchen(draft(removedKitchen).items).every(a=>a.off))
 const archived=state(),older=JSON.parse(archived)
 delete older.examplesArchived
 for(const a of older.items)if(a.gym===undefined&&!gymFocus(whichRoom(a)))a.off=false
@@ -217,7 +240,7 @@ assert.equal(state(),archived)
 focus(-1)
 assert(map.innerHTML.includes('stoneBed'))
 // Exercise the room controls with a populated test fixture in every room.
-for(const a of items)if(!gymFocus(whichRoom(a))&&a.k!==1)a.off=false
+for(const a of items)if(!gymFocus(whichRoom(a))&&whichRoom(a)!==5&&a.k!==1)a.off=false
 refresh()
 const original=state()
 assert($('clearRoom').hidden&&$('panel').hidden&&$('erg').hidden)
@@ -531,6 +554,6 @@ gpu=createView(mock,Mock,$('gl'));overview();assert(gpu&&renders)
 const allocatedBefore=allocated;drawFlat();assert.equal(allocatedBefore,allocated);overview();assert.equal(allocatedBefore,allocated)
 walk(1);assert(gpu);gpu.dispose();assert(released>5)
 `)
-console.log('OK · Beispielmöbel archivieren und wiederherstellen, Ande Frosty Blue, Westwing Melva, Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 44 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
+console.log('OK · Fotoküche, Beispielmöbel archivieren und wiederherstellen, Ande Frosty Blue, Westwing Melva, Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 50 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

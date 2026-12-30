@@ -81,7 +81,7 @@ function withinPlan([x,z,w,d]:Region){
  const pad=Math.min(.75,w/4,d/4)
  return covers(roomParts,[x+pad,z+pad,w-2*pad,d-2*pad])
 }
-type ModelKind='ande'|'melva'|'trayTable'|'sofa'|'pad'|'table'|'tv'|'cab'|'shelf'|'chair'|'bed'|'sink'|'wc'|'shower'|'tub'|'washer'|'fridge'|'hob'|'rug'|'plant'|'lamp'|'patioTable'|'patioChair'
+type ModelKind='kitchen'|'ande'|'melva'|'trayTable'|'sofa'|'pad'|'table'|'tv'|'cab'|'shelf'|'chair'|'bed'|'sink'|'wc'|'shower'|'tub'|'washer'|'fridge'|'hob'|'rug'|'plant'|'lamp'|'patioTable'|'patioChair'
 type Spec=[name:string,kind:ModelKind,width:number,depth:number,height:number,color:string]
 const maxItems=500
 const catalog:Spec[]=[
@@ -95,7 +95,13 @@ const catalog:Spec[]=[
  ['Kibek Bodensee · Wollteppich Hellbeige','rug',200,250,1,'#eee2cf'],
  ['Homary · Runder Couchtisch Natur','trayTable',60,60,40,'#cb955e'],
  ['Westwing Melva · 3-Sitzer · Webstoff Off-White','melva',238,101,75,'#eee6d9'],
- ['noo.ma Ande · Frosty Blue','ande',40,40.8,57,'#8298b8']
+ ['noo.ma Ande · Frosty Blue','ande',40,40.8,57,'#8298b8'],
+ ['Kühl-Gefrierkombination · Edelstahl','kitchen',60,68,198,'#bdbbb8'],
+ ['Auszüge · Mikrowelle und Oberschrank','kitchen',45,60,231,'#eee3d1'],
+ ['Backofen · Kochfeld und Abzug','kitchen',60,60,246,'#eee3d1'],
+ ['Geschirrspüler · Glasoberschrank','kitchen',55,60,231,'#eee3d1'],
+ ['Spüle · Armatur und Glasoberschrank','kitchen',62,60,231,'#eee3d1'],
+ ['Fensterzeile · Ecke und Unterschränke','kitchen',185,60,231,'#eee3d1']
 ]
 type Furn={trayOpen?:boolean,seed?:string,gym?:number,assembled?:boolean,price?:number,product?:string,name:string,k:number,x:number,z:number,w:number,d:number,h:number,r:number,color:string,off:boolean}
 // Manufacturer dimensions, height and displayed EUR price on 30.12.2026.
@@ -205,6 +211,19 @@ function seedFurniture(items:Furn[]){
  const ids=new Set(items.map(a=>a.seed))
  for(const {id,k,x,z,r} of additions)if(!ids.has(id)&&items.length<maxItems){
   const next={...makeItem(k,x,z),r,seed:id}
+  if(id.startsWith('kitchen-')){
+   const area=footprint(next)
+   // Older versions may still have the original generic kitchen in place.
+   // Preserve edited pieces, then fit each new module independently.
+   const slots=furnished()
+   for(let i=26;i<=30;i++){
+    const a=items[i],ref=slots[i]
+    if(a&&!a.off&&!a.seed&&a.gym===undefined&&a.price==null&&!a.product&&
+       a.k===ref.k&&a.x===ref.x&&a.z===ref.z&&a.w===ref.w&&a.d===ref.d&&
+       a.r===ref.r&&a.h===ref.h&&a.name===ref.name&&a.color===ref.color)items[i]={...a,off:true}
+   }
+   next.off=items.some(a=>!a.off&&!isRug(a)&&furnitureAreas(a).some(p=>overlap(area,p)))
+  }
   if(id===andeId){
    const area=footprint(next)
    // Respect cleared rooms, custom furniture and open trays.

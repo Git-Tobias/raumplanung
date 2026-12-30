@@ -144,7 +144,7 @@ function roomControls(){
  $('clearRoom').disabled=!active.length
  $('clearRoom').textContent=room?.outdoor?'Terrasse leerräumen':'Raum leerräumen'
  $('reset').hidden=!whole
- $('roomInfo').textContent=room?.outdoor?deckInfo(room.outdoor):room?.shower?showerInfo(room):''
+ $('roomInfo').textContent=room?.outdoor?deckInfo(room.outdoor):room?.shower?showerInfo(room):room?.name==='Küche'?'Nach Fotos nachgebildet. Schrankmaße, Geräte und Farbtöne sind angenähert.':''
  $('roomInfo').hidden=!$('roomInfo').textContent
  $('cost').textContent=(whole?'Gesamt':room?.outdoor?'Terrasse':'Raum')+' · '+active.reduce((sum,o)=>sum+(o.price||0),0).toLocaleString('de-DE',{style:'currency',currency:'EUR'})
  const removed=items.filter(canRestore)

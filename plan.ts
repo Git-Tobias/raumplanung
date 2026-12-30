@@ -55,7 +55,7 @@ zones[0].interior={
  radiators:[[245,171,168,8.5],[176,654,10,162]],
  beam:[198,544,300,14],backPanel:[661,682,1,232],kitchenOpening:[498,752,9,105]
 }
-const suggestions=[[42,43,0,1,2,41,40,3,4,5,6,7,8],[6,19,32,35,36,33],[17,18,19,13],[20,21,22,25],[10,12,11,13,9],[26,27,28,29,30,31,7,8]]
+const suggestions=[[42,43,0,1,2,41,40,3,4,5,6,7,8],[6,19,32,35,36,33],[17,18,19,13],[20,21,22,25],[10,12,11,13,9],[44,45,46,47,48,49,26,27,28,29,30,31,7,8]]
 // Retain historic slots as restore targets and for matching pre-cleanup drafts.
 function furnished(){
  const list:Furn[]=[]
@@ -129,3 +129,13 @@ additions.push({id:'living-homary-12774',k:41,x:309,z:335,r:0})
 additions.push({id:'living-westwing-200415',k:42,x:210,z:335,r:3})
 // Window end of the Melva, upright facing the window.
 additions.push({id:'living-nooma-fur1087',k:43,x:222,z:213,r:0})
+
+// Two kitchen photos. Approximate runs in the existing recess and along
+// the east and window walls. Front of the east run faces the doorway.
+additions.push({id:'kitchen-fridge',k:44,x:534,z:679,r:0})
+let cabinetStart=681.4
+for(const [k,width] of [[45,45],[46,60],[47,55],[48,62]]){
+ additions.push({id:'kitchen-'+k,k,x:661-30*px,z:cabinetStart+width*px/2,r:1})
+ cabinetStart+=width*px
+}
+additions.push({id:'kitchen-window',k:49,x:661-92.5*px,z:cabinetStart+30*px,r:2})

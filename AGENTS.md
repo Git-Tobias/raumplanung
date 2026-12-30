@@ -39,3 +39,4 @@
 - Westwing Melva (DEQ23WES84556-200415) in Webstoff Off-White, 238 × 101 × 75 cm. Die beiden gepolsterten Module bilden zusammen einen Dreisitzer. Nur das unveränderte Beispielsofa samt Verlängerung ablösen. Bei belegtem Platz die Melva im Archiv bereithalten.
 - noo.ma Ande FUR1087 in Frosty Blue neben der Melva. Tiefe 40,8 cm laut Maßzeichnung. Platte auf 55 cm, seitliches Rohr bis 57 cm. Beim Drehen den Rohrüberstand mitführen.
 - Wohnung 08 startet außerhalb des Sportzimmers nur mit den persönlich ausgewählten Möbeln. Unveränderte Beispiele einschließlich Terrassengruppe einmal je Entwurf archivieren. Eigene Ergänzungen, bearbeitete und wiederhergestellte Möbel erhalten.
+- Die L-Küche aus den beiden Fotos ist eine ausdrückliche Ergänzung. Sechs einzeln verschiebbare Module mit angenäherten Maßen. Keine losen Gegenstände übernehmen. Beim Laden eigene Änderungen, entfernte Module und das Sportzimmer erhalten.
