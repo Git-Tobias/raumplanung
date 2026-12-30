@@ -55,7 +55,7 @@ zones[0].interior={
  radiators:[[245,171,168,8.5],[176,654,10,162]],
  beam:[198,544,300,14],backPanel:[661,682,1,232],kitchenOpening:[498,752,9,105]
 }
-const suggestions=[[42,0,1,2,41,40,3,4,5,6,7,8],[6,19,32,35,36,33],[17,18,19,13],[20,21,22,25],[10,12,11,13,9],[26,27,28,29,30,31,7,8]]
+const suggestions=[[42,43,0,1,2,41,40,3,4,5,6,7,8],[6,19,32,35,36,33],[17,18,19,13],[20,21,22,25],[10,12,11,13,9],[26,27,28,29,30,31,7,8]]
 function furnished(){
  const list:Furn[]=[]
  function put(k:number,x:number,y:number,w:number,d:number,r=0,name=''){
@@ -126,3 +126,5 @@ additions.push({id:'living-kibek-2127760017',k:40,x:309,z:335,r:0})
 additions.push({id:'living-homary-12774',k:41,x:309,z:335,r:0})
 // Westwing Melva opposite the TV. Centre line shared with the rug and table.
 additions.push({id:'living-westwing-200415',k:42,x:210,z:335,r:3})
+// Window end of the Melva, upright facing the window.
+additions.push({id:'living-nooma-fur1087',k:43,x:222,z:213,r:0})

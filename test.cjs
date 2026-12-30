@@ -51,7 +51,7 @@ legacy.items=legacy.items.filter(o=>!o.seed)
 legacy.light=[0,12,2]
 const revised=draft(legacy)
 assert.equal(revised.light[0],automaticNorth)
-assert.equal(revised.items.length,legacy.items.length+10)
+assert.equal(revised.items.length,legacy.items.length+11)
 assert.equal(draft(revised).items.length,revised.items.length)
 revised.light[0]=0
 assert.equal(draft(revised).light[0],0,'explizite Wahl des Nordpfeils merken')
@@ -109,6 +109,34 @@ for(let r=0;r<4;r++){
   const dx=(r%2?s.d:s.w)*50*px,dz=(r%2?s.w:s.d)*50*px
   assert(u-dx>=x0-1e-6&&v-dz>=z0-1e-6&&u+dx<=x0+b+1e-6&&v+dz<=z0+d+1e-6)
  }
+}
+const side=items.find(a=>a.seed===andeId)
+assert.equal(side.k,ande)
+assert.deepEqual([side.w,side.d,side.h,side.price],[40,40.8,57,155])
+assert(side.product.endsWith('ande-side-table-frosty-blue')&&!side.off)
+assert.equal(whichRoom(side),0)
+selected=items.indexOf(side)
+assert.equal(warnings(),'')
+selected=-1
+const preAnde=items.filter(a=>a.seed!==andeId)
+const loaded=seedFurniture(preAnde.slice())
+assert.deepEqual(loaded.at(-1),side)
+loaded.at(-1).off=true
+assert.equal(seedFurniture(loaded).filter(a=>a.k===ande&&!a.off).length,0)
+assert(seedFurniture([...preAnde,makeItem(2,side.x,side.z)]).at(-1).off)
+for(let r=0;r<4;r++){
+ const parts=[],a={...side,r}
+ furniture(parts,a,0)
+ const [u,v,b,d]=footprint(a)
+ for(const s of parts){
+  const x=s.x*100*px+leftEdge,z=s.z*100*px+topEdge
+  assert(x-s.w*50*px>=u-1e-6&&x+s.w*50*px<=u+b+1e-6)
+  assert(z-s.d*50*px>=v-1e-6&&z+s.d*50*px<=v+d+1e-6)
+ }
+ const height=list=>Math.round(1000*Math.max(...list.map(s=>s.y+s.h/2)))
+ assert.equal(height(parts),570)
+ assert.equal(height(parts.filter(s=>s.w>.39)),550)
+ assert(parts.some(s=>s.w===.025&&s.h>.55))
 }
 assert.equal(whichRoom(rug),0)
 assert(isRug(rug)&&isRug(makeItem(32,0,0)))
@@ -470,6 +498,6 @@ gpu=createView(mock,Mock,$('gl'));overview();assert(gpu&&renders)
 const allocatedBefore=allocated;drawFlat();assert.equal(allocatedBefore,allocated);overview();assert.equal(allocatedBefore,allocated)
 walk(1);assert(gpu);gpu.dispose();assert(released>5)
 `)
-console.log('OK · Westwing Melva, Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 43 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
+console.log('OK · Ande Frosty Blue, Westwing Melva, Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 44 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

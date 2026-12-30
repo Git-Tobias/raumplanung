@@ -37,3 +37,4 @@
 - Teppiche sind bewegliche Einrichtungsgegenstände unter den Möbeln. Kollisionen mit Möbeln unterdrücken, Wände und Türbereiche weiter prüfen. Kibek Bodensee (2127760017) einmalig als entfernbaren Teppich im Wohnbereich ergänzen.
 - Der runde Homary 12774 ersetzt den unveränderten Beispiel-Couchtisch auf dem Kibek. Maßzeichnung Ø 60 × 40 cm. Das Tablett schwenkt um den seitlichen Zapfen, der Öffnungswinkel ist geschätzt. Eigene Möbel und entfernte Modelle beim Laden erhalten.
 - Westwing Melva (DEQ23WES84556-200415) in Webstoff Off-White, 238 × 101 × 75 cm. Die beiden gepolsterten Module bilden zusammen einen Dreisitzer. Nur das unveränderte Beispielsofa samt Verlängerung ablösen. Bei belegtem Platz die Melva im Archiv bereithalten.
+- noo.ma Ande FUR1087 in Frosty Blue neben der Melva. Tiefe 40,8 cm laut Maßzeichnung. Platte auf 55 cm, seitliches Rohr bis 57 cm. Beim Drehen den Rohrüberstand mitführen.

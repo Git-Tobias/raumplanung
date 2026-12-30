@@ -311,7 +311,7 @@ function symbol(a,i){
   patch(x,y,b,h,'url(#softLight)',r)
  }
  if(a.gym===undefined){
-  const round=['trayTable','plant','lamp','wc','chair','patioChair'].includes(k)
+  const round=['ande','trayTable','plant','lamp','wc','chair','patioChair'].includes(k)
   if(!round){
    out+=rectSvg(1.6,2.2,w+1,d+1,'#192e3433',radius)
    cushion(0,0,1,1,dark,k==='table'?3:radius)
@@ -329,6 +329,14 @@ function symbol(a,i){
      patch(x+.018,.268,.462-arm,.016,'#65523b25',1)
      patch(side+.023,.942,.454,.009,'#816c542e',1)
     }
+    break
+   }
+   case 'ande':{
+    const centre=20.8/40.8
+    oval(.53,centre+.04,1,40/40.8,'#192e3433')
+    oval(.5,centre,1,40/40.8,tone,'stroke="#354964" stroke-width=".58"')
+    oval(.5,centre,.98,39.2/40.8,'url(#softLight)')
+    oval(.5,1.25/40.8,2.5/40,2.5/40.8,light,'stroke="#32465a" stroke-width=".62"')
     break
    }
    case 'trayTable':{

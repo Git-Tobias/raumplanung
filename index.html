@@ -83,7 +83,7 @@ html.roomOpen,html.roomOpen body{overflow:hidden;overscroll-behavior:none}
 <select id=active aria-label="Objekt auswählen"></select>
 <div id=editor hidden>
 <label>Name<input id=label maxlength=60></label>
-<div class=grid><label>Breite · cm<input type=number id=b min=1 max=1200></label><label>Tiefe · cm<input type=number id=t min=1 max=1200></label><label>Höhe · cm<input type=number id=h min=1 max=1200></label>
+<div class=grid><label>Breite · cm<input type=number id=b min=1 max=1200></label><label>Tiefe · cm<input type=number id=t step=0.1 min=1 max=1200></label><label>Höhe · cm<input type=number id=h min=1 max=1200></label>
 <label>Mitte X · cm<input id=cx type=number></label><label>Mitte Y · cm<input id=cy type=number></label><label>Farbe<input id=color type=color></label></div>
 <label>In einen Raum stellen<select id=move></select></label>
 <div class=row><button id=turn>↻ 90°</button><button id=copy>Kopieren</button><button id=remove class=danger>Entfernen</button></div>
@@ -1274,6 +1274,7 @@ zones[0].interior = {
 const suggestions = [
     [
         42,
+        43,
         0,
         1,
         2,
@@ -1624,6 +1625,13 @@ additions.push({
     x: 210,
     z: 335,
     r: 3
+});
+additions.push({
+    id: 'living-nooma-fur1087',
+    k: 43,
+    x: 222,
+    z: 213,
+    r: 0
 });
 
 const leftEdge = Math.min(...walls.map((p)=>p[0])), topEdge = Math.min(...walls.map((p)=>p[1]));
@@ -2130,11 +2138,20 @@ const catalog = [
         101,
         75,
         '#eee6d9'
+    ],
+    [
+        'noo.ma Ande · Frosty Blue',
+        'ande',
+        40,
+        40.8,
+        57,
+        '#8298b8'
     ]
 ];
 const bodensee = 40;
 const homary = 41, homaryId = 'living-homary-12774';
 const melva = 42, melvaId = 'living-westwing-200415';
+const ande = 43, andeId = 'living-nooma-fur1087';
 const trayPivot = .44;
 function trayOffset(a) {
     const turn = a.trayOpen ? Math.PI / 3 : 0;
@@ -2178,6 +2195,9 @@ function makeItem(k, x, z) {
     } : k === melva ? {
         product: 'https://www.westwing.de/sofa-melva-3-sitzer-156176.html',
         price: 1749
+    } : k === ande ? {
+        product: 'https://noo.ma/de/products/ande-side-table-frosty-blue',
+        price: 155
     } : {};
     return {
         k,
@@ -2421,6 +2441,10 @@ function seedFurniture(items) {
             r,
             seed: id
         };
+        if (id === andeId) {
+            const area = footprint(next);
+            next.off = !items.some((a)=>!a.off && whichRoom(a) === 0) || items.some((a)=>!a.off && !isRug(a) && furnitureAreas(a).some((p)=>overlap(area, p))) || placementBarriers.concat(doorAreas).some((p)=>overlap(area, p));
+        }
         if (id === melvaId) {
             const [old, pad] = items;
             const example = (a, k, X, Z, w, d, r, name)=>a && a.k === k && !a.off && !a.seed && a.gym === undefined && a.x === X && a.z === Z && a.w === w && a.d === d && a.h === catalog[k][4] && a.color === catalog[k][5] && a.r === r && a.name === name && a.price == null && !a.product;
@@ -3609,6 +3633,25 @@ function furniture(out, a, index, lift = 0) {
                 1
             ])b(q * .46, .997, 0, .008, .006, .93, light);
             break;
+        case 'ande':
+            {
+                const post = 1.25, centre = 20.8;
+                function disc(z, lo, hi, diam, tone) {
+                    const v = (z / 40.8 - .5) * d;
+                    out.push(shape(index, a.x - px * v * S, a.z + px * v * C, lift + (lo + hi) * h / 114, diam * w / 40, diam * d / 40.8, (hi - lo) * h / 57, tone, -angle, 10, 'enamel'));
+                }
+                disc(centre, 0, .09, 38.8, tint(color, .59));
+                disc(centre, .09, .51, 40, tint(color, .91));
+                disc(centre, .51, .56, 39.9, color);
+                disc(post, .1, 56.9, 2.5, color);
+                disc(post, .56, .67, 2.5, tint(color, .85));
+                disc(post, 54.32, 54.58, 2.5, tint(color, .86));
+                disc(centre, 54.58, 54.95, 40, tint(color, .9));
+                disc(centre, 54.95, 55, 39.9, color);
+                disc(post, 56.9, 56.95, 2.5, tint(color, .74));
+                disc(post, 56.95, 57, 2.44, tint(color, 1.05));
+                break;
+            }
         case 'trayTable':
             homaryTable(out, a, index, lift);
             break;
@@ -3816,7 +3859,7 @@ function apartmentGraph(items, high, finish = 3, walkMode = false) {
     const indices = [];
     items.forEach((a, i)=>{
         if (a.gym !== undefined) indices[a.gym] = i;
-        else if (!a.off) furniture(shapes, a, i, a.k === homary || a.k === melva ? supportHeight(a, rugs) : 0);
+        else if (!a.off) furniture(shapes, a, i, a.k === homary || a.k === melva || a.k === ande ? supportHeight(a, rugs) : 0);
     });
     if (!indices.length) return shapes;
     const equipment = gymArray(items);
@@ -4163,7 +4206,7 @@ function symbol(a,i){
   patch(x,y,b,h,'url(#softLight)',r)
  }
  if(a.gym===undefined){
-  const round=['trayTable','plant','lamp','wc','chair','patioChair'].includes(k)
+  const round=['ande','trayTable','plant','lamp','wc','chair','patioChair'].includes(k)
   if(!round){
    out+=rectSvg(1.6,2.2,w+1,d+1,'#192e3433',radius)
    cushion(0,0,1,1,dark,k==='table'?3:radius)
@@ -4181,6 +4224,14 @@ function symbol(a,i){
      patch(x+.018,.268,.462-arm,.016,'#65523b25',1)
      patch(side+.023,.942,.454,.009,'#816c542e',1)
     }
+    break
+   }
+   case 'ande':{
+    const centre=20.8/40.8
+    oval(.53,centre+.04,1,40/40.8,'#192e3433')
+    oval(.5,centre,1,40/40.8,tone,'stroke="#354964" stroke-width=".58"')
+    oval(.5,centre,.98,39.2/40.8,'url(#softLight)')
+    oval(.5,1.25/40.8,2.5/40,2.5/40.8,light,'stroke="#32465a" stroke-width=".62"')
     break
    }
    case 'trayTable':{
@@ -5003,7 +5054,7 @@ function choose(k){
  const n=zone>=0?zone:Math.max(0,suggestions.findIndex(ns=>ns.includes(k)))
  change(()=>{
   if(replace&&get()){
-   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(k===homary||k===melva?{}:{w:a.w,d:a.d}),seed:a.seed}
+   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(k===homary||k===melva||k===ande?{}:{w:a.w,d:a.d}),seed:a.seed}
   }else{
    const a=makeItem(k,0,0);place(a,n);selected=items.push(a)-1
   }

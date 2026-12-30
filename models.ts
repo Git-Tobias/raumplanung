@@ -641,6 +641,27 @@ function furniture(out:Shape[],a:Furn,index:number,lift=0){
    b(0,.854,0,1,.292,1,color,'fabric')
    for(const q of [-1,1])b(q*.46,.997,0,.008,.006,.93,light)
    break
+  case 'ande':{
+   // Centimetres from the rear edge. The post defines the back of the
+   // envelope. Edge bevels, pads, thicknesses and coating tone are estimates.
+   const post=1.25,centre=20.8
+   function disc(z:number,lo:number,hi:number,diam:number,tone:number){
+    const v=(z/40.8-.5)*d
+    out.push(shape(index,a.x-px*v*S,a.z+px*v*C,lift+(lo+hi)*h/114,
+     diam*w/40,diam*d/40.8,(hi-lo)*h/57,tone,-angle,10,'enamel'))
+   }
+   disc(centre,0,.09,38.8,tint(color,.59))
+   disc(centre,.09,.51,40,tint(color,.91))
+   disc(centre,.51,.56,39.9,color)
+   disc(post,.1,56.9,2.5,color)
+   disc(post,.56,.67,2.5,tint(color,.85))
+   disc(post,54.32,54.58,2.5,tint(color,.86))
+   disc(centre,54.58,54.95,40,tint(color,.9))
+   disc(centre,54.95,55,39.9,color)
+   disc(post,56.9,56.95,2.5,tint(color,.74))
+   disc(post,56.95,57,2.44,tint(color,1.05))
+   break
+  }
   case 'trayTable':homaryTable(out,a,index,lift);break
   case 'table':
    feet(.93)
@@ -781,7 +802,7 @@ function apartmentGraph(items:Furn[],high:boolean,finish=3,walkMode=false):Shape
  const indices:number[]=[]
  items.forEach((a,i)=>{
   if(a.gym!==undefined)indices[a.gym]=i
-  else if(!a.off)furniture(shapes,a,i,a.k===homary||a.k===melva?supportHeight(a,rugs):0)
+  else if(!a.off)furniture(shapes,a,i,a.k===homary||a.k===melva||a.k===ande?supportHeight(a,rugs):0)
  })
  if(!indices.length)return shapes
  const equipment=gymArray(items)
