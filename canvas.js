@@ -26,7 +26,8 @@ function appendSolid(s){
  else if(s.axis<0)B(0,y,0,s.w*100,s.h*100,s.d*100,s.surface.color)
  else wheel(0,y,0,s.w*50,s.h*100,s.surface.color,s.axis,s.d*50)
  const radius=50*(ring?s.w+s.h:Math.hypot(s.w,s.h,s.d))
- solids.push({x,y,z,radius,first,end:triangles.length,glass:s.surface.mapKind==='clearGlass'})
+ const kind=s.surface.mapKind
+ solids.push({x,y,z,radius,first,end:triangles.length,field:surfaceField(kind),glass:kind==='clearGlass'||kind==='sash'})
 }
 // Draw clear screens after the opaque scene so tiles and fittings remain
 // visible in the offline renderer. The panes never overlap except at seams.
@@ -87,6 +88,7 @@ if(frameBuffer?.w!==w||frameBuffer.h!==h){
  frameBuffer={w,h,g,pixels:new Uint32Array(g.data.buffer),depth:new Float32Array(w*h)}
 }
 const {g,pixels,depth}=frameBuffer
+const edge=edgeField()
 depth.fill(0)
 let cy=C(yaw),sy=S(yaw),sp=S(pitch),cp=C(pitch),f=v==2?h*.74*walkScale(w/h):h*orbitFocal,R=v==2?0:orbitDistance(w/h),ox=v==2?x:lookX,oy=v==2?162:lookY,oz=v==2?z:lookZ
 pixels.fill(0xffedf1ee)
@@ -132,7 +134,9 @@ for(const solid of solids){
   if(x>maxX)maxX=x
  }
  if(hi<=0||lo>=h||maxX<0||minX>=w)continue
- const color=face[12]
+ const color=face[12],field=solid.field
+ const mapped=field&&(field.paint?face[14]===0:face[14]>0)
+ const wallTone=face[13]!==0?.91:.956
  for(let y=max(0,ceil(lo)),endY=min(h,hi);y<endY;y++){
   let left=Infinity,right=-Infinity,L,U
   for(let j=0,k=n-3;j<n;k=j,j+=3){
@@ -144,6 +148,23 @@ for(const solid of solids){
   if(right<=left)continue
   const step=(U-L)/(right-left),start=max(0,ceil(left)),end=min(w,right)
   let val=L+(start-left)*step
+  if(mapped){
+   const {rgba,n,width,length,paint}=field
+   const dy=(y-h/2)/f,vertical=-dy*cp-sp,along=dy*sp-cp
+   const mask=n-1,sx=n/width,sz=n/length
+   for(let j=start,k=y*w+start;j<end;j++,k++,val+=step){
+    if(val<=depth[k])continue
+    depth[k]=val
+    const dist=1/val,dx=(j-w/2)/f
+    const u=eyeX+(dx*cy+along*sy)*dist,v=eyeZ+(along*cy-dx*sy)*dist
+    const height=eyeY+vertical*dist
+    const i=4*((Math.floor((paint?u+v:u)*sx)&mask)+n*(Math.floor((paint?height:v)*sz)&mask))
+    const shade=paint?wallTone*min(1,.83+.008*min(height,H-height)):
+     .96*(.5+.5*edge.bytes[(v/edge.unit|0)*edge.n+(u/edge.unit|0)]/255)
+    pixels[k]=0xff000000|((rgba[i+2]*shade)<<16)|((rgba[i+1]*shade)<<8)|(rgba[i]*shade|0)
+   }
+   continue
+  }
   for(let j=start,k=y*w+start;j<end;j++,k++,val+=step){
    if(val>depth[k]){depth[k]=val;pixels[k]=solid.glass?throughGlass(pixels[k]):color}
   }

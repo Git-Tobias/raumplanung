@@ -29,6 +29,12 @@ const gymSize={W:gymWidth/px,D:gymDepth/px,H}
 const gymFocus=(n:number)=>gymZone>=0&&n===gymZone
 const doorAreas:Region[]=doors.map(([x,z,b,d,u,v])=>[x+Math.min(0,b,u),z+Math.min(0,d,v),Math.abs(b+u),Math.abs(d+v)])
 const passages:Region[]=doors.map(([p,q,w,h])=>[Math.min(p,p+w)-12,Math.min(q,q+h)-17,Math.abs(w)+24,Math.abs(h)+34])
+const interior=zones.find(r=>r.interior)?.interior
+const heating=interior?.radiators??[]
+// The hall and gym share a thin strip under the original door saddle.
+function sharedGymSill(r:Region){
+ return gymZone>=0&&zones[gymZone].parts.some(p=>overlap(p,r,0))
+}
 const barriers=walls.concat(windows2,outside?railBounds(outside):[])
 // Looking from the bathroom door towards the window, +Z is the right side.
 // The front has no threshold. The right hinge is offset for the inside pull.
@@ -47,8 +53,8 @@ function showerLayout(room:Zone,shower:Shower){
 type ShowerLayout=ReturnType<typeof showerLayout>
 const showers=zones.flatMap(r=>r.shower?[showerLayout(r,r.shower)]:[])
 const wetAreas=showers.map(s=>s.area)
-const placementBarriers=barriers.concat(wetAreas)
-const walkBarriers=barriers.concat(showers.flatMap(s=>s.glass))
+const placementBarriers=barriers.concat(wetAreas,heating)
+const walkBarriers=barriers.concat(heating,showers.flatMap(s=>s.glass))
 function showerInfo(room:Zone){
  if(!room.shower)return ''
  const {width,depth}=showerLayout(room,room.shower)

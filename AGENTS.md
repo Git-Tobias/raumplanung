@@ -27,3 +27,9 @@
 - plan.ts enthält den aktiven Plan samt Maßstab, Zonen, Startpunkten, Öffnungen und Erstausstattung. Änderungen desselben Plans behalten seine Kennung. Bei einem anderen Grundriss eine eigene Kennung und eigene Speicherplätze verwenden. Alte Varianten nicht überschreiben. Grundrissdaten kommen aus dem Code, Entwürfe liefern Einrichtung und Beleuchtung. Für bestehende Grundrisse neue Katalogpositionen anhängen, nie bestehende Indizes umsortieren. Neue fest platzierte Modelle mit stabiler Kennung in Bestandsentwürfe übernehmen, ohne lokale Änderungen zu überschreiben.
 - wohnung.ts enthält den Katalog und die Planlogik, models.ts die Möbelgeometrie, room.ts die Geräte, symbols.js die Grundrissgrafik. Ansicht und Eingabe in planner.html, wohnung.js, tools.js, view.js und canvas.js, Austausch in sync.js. Bei Moduländerungen build.mjs und tsconfig.json synchron halten.
 - tsc -p tsconfig.json, node build.mjs und node test.cjs ausführen. Regressionstests ergänzen. Grundriss einschließlich Drehung, 3D mit beiden Wandhöhen, Rundgang, Handybedienung, Canvas-Fallback, Speicherung und Links kontrollieren. Leistung bei Bewegung und im Leerlauf prüfen. Bei fehlender Prüfmöglichkeit benennen, was ungetestet ist.
+
+## Oberflächen in Wohnung 08
+
+- Die sechs Innenaufnahmen dienen allein als Vorlage für feste Bauteile. Keine Fotos, Personen, Dekoration oder Möbel daraus übernehmen. Sportzimmer samt Fenster, Boden, Wänden und Ausstattung aussparen.
+- In der Standardansicht verlaufen die Dielen längs zur Terrasse. Flur und Schlafzimmer sind in diesem Stil angenähert. Der anthrazitfarbene Küchenbelag, die gläserne Rückwand, Heizkörper und der Stahlträger bleiben beim Leerräumen erhalten. Badbelag und Deck bleiben eigenständig. Oberflächenwahl und Kennungen der gespeicherten Varianten beibehalten.
+- Die Maße der fotografierten Details und Farbtöne sind Schätzungen. Bei weiteren Aufnahmen die Zuordnung in plan.ts und alle Darstellungen gemeinsam prüfen.

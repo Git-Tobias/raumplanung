@@ -39,10 +39,53 @@ function createView(T,RoundedBoxGeometry,canvas){
  const cache=new Map(),materials=new Map(),dummy=new T.Object3D()
  let contacts
  const maps=new Map(),paint=new T.Color()
+ function finishMaterial(m,field){
+  const edge=edgeField()
+  if(!field.paint&&!maps.has('edge')){
+   const t=new T.DataTexture(edge.bytes,edge.n,edge.n,T.RedFormat)
+   t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true
+   maps.set('edge',t)
+  }
+  // Instance-space metres avoid stretching at notches or seams. Project
+  // plaster onto each vertical face, and flooring into a single XZ plane.
+  const scale='vec2('+100/field.width+', '+100/field.length+')'
+  const uv=field.paint?'(abs(normal.y)>.5?p.xz:vec2(p.x+p.z,p.y))':'p.xz'
+  m.customProgramCacheKey=()=>uv+scale
+  m.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 finishPoint;\n'+shader.vertexShader
+   if(!field.paint)shader.uniforms.edgeShade={value:maps.get('edge')}
+   shader.fragmentShader='varying vec3 finishPoint; uniform sampler2D edgeShade;\n'+shader.fragmentShader
+   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+    #include <map_fragment>
+    ${field.paint?`
+     float wallEdge=min(finishPoint.y-.08,${H/100}-finishPoint.y);
+     if(abs(normalize(cross(dFdx(finishPoint), dFdy(finishPoint))).y)<.7)
+      diffuseColor.rgb*=mix(.68,1.,smoothstep(0.,.26,wallEdge));
+     else if(finishPoint.y>2.8)diffuseColor.rgb*=vec3(1.38,1.30,1.23);
+    `:`diffuseColor.rgb*=texture2D(edgeShade,finishPoint.xz/${(edge.n*edge.unit/100).toFixed(6)}).r;`}
+   `)
+   shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+    #include <uv_vertex>
+    vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
+    finishPoint=p;
+    vMapUv=${uv}*${scale};
+    vBumpMapUv=vMapUv;
+   `)
+  }
+ }
  function materialMap(kind){
-  if(!kind||kind==='glass'||kind==='clearGlass')return null
+  if(!kind||['steel','splash','enamel','sash'].includes(kind)||kind==='glass'||kind==='clearGlass')return null
   if(kind==='rubber')return rubber
   if(maps.has(kind))return maps.get(kind)
+  const field=surfaceField(kind)
+  if(field){
+   const t=new T.DataTexture(new Uint8Array(field.rgba.buffer),field.n,field.n)
+   t.colorSpace=T.SRGBColorSpace
+   t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter
+   t.wrapS=t.wrapT=T.RepeatWrapping;t.generateMipmaps=true;t.anisotropy=4
+   t.needsUpdate=true;maps.set(kind,t)
+   return t
+  }
   const a=new Uint8Array(128*128*4)
   for(let i=0;i<128;i++)for(let j=0;j<128;j++){
    const k=4*(i*128+j)
@@ -92,8 +135,8 @@ function createView(T,RoundedBoxGeometry,canvas){
    const {mapKind,roughness,metalness}=s.surface
    const mat=[mapKind,roughness,metalness].join('/')
    const type=primitive(s)
-   const glazing=mapKind==='glass'||mapKind==='clearGlass'
-   const casts=!glazing&&s.h>.003&&(s.device>=0||s.surface.color===0xefe9de||s.axis===3||s.surface.color===0x344348)
+   const glazing=mapKind==='sash'||mapKind==='glass'||mapKind==='clearGlass'
+   const casts=!glazing&&s.h>.003&&(s.device>=0||mapKind==='steel'||mapKind==='paint'||s.surface.color===0xefe9de||s.axis===3||s.surface.color===0x344348)
    const key=[s.axis,type,mat,casts].join('/')
    if(!groups.has(key))groups.set(key,{list:[],type,mat,casts})
    groups.get(key).list.push(s)
@@ -107,10 +150,17 @@ function createView(T,RoundedBoxGeometry,canvas){
    let mesh=cache.get(key)
    if(!mesh){
     const map=materialMap(mapKind)
-    if(!materials.has(mat))materials.set(mat,new T.MeshStandardMaterial({
-     roughness,metalness,...(map?{map,roughnessMap:map,bumpMap:map,bumpScale:.001}:{}),
+    if(!materials.has(mat)){
+     const field=surfaceField(mapKind)
+     const m=new T.MeshStandardMaterial({
+     ...(field?{map,bumpMap:map,bumpScale:field.paint?.00065:.0016}:{}),
+     ...(mapKind==='sash'?{transparent:true,opacity:.23,depthWrite:false}:{}),
+     roughness,metalness,...(map&&!field?{map,roughnessMap:map,bumpMap:map,bumpScale:.001}:{}),
      ...(mapKind==='glass'||mapKind==='clearGlass'?{transparent:true,opacity:mapKind==='clearGlass' ? .19 : .32,depthWrite:false}:{})
-    }))
+     })
+     if(field)finishMaterial(m,field)
+     materials.set(mat,m)
+    }
     mesh=new T.InstancedMesh(geometry(type,list[0]),materials.get(mat),Math.ceil(list.length*1.2))
     mesh.castShadow=casts;mesh.receiveShadow=true
     scene.add(mesh);cache.set(key,mesh)
@@ -123,7 +173,8 @@ function createView(T,RoundedBoxGeometry,canvas){
     if(axis===0)dummy.rotateZ(Math.PI/2)
     if(axis===1)dummy.rotateX(Math.PI/2)
     dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)
-    mesh.setColorAt(i,paint.setHex(s.surface.color))
+    const field=surfaceField(mapKind)
+    mesh.setColorAt(i,paint.setHex(field?(field.paint?0xf0ebe7:field.slate?0xe4e4e4:0xb5ab9b):s.surface.color))
    })
    mesh.instanceColor.needsUpdate=mesh.instanceMatrix.needsUpdate=true
    mesh.computeBoundingSphere()
@@ -154,6 +205,7 @@ function createView(T,RoundedBoxGeometry,canvas){
   if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
   const distance=walk?0:orbitDistance(w/h)/100
   camera.aspect=w/h;camera.fov=walk?68:orbitFov;camera.zoom=walk?walkZoom:1
+  camera.near=walk?.02:Math.min(.6,distance*.06)
   camera.far=Math.max(100,distance+reach*2);camera.updateProjectionMatrix()
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
   if(walk)camera.position.set(x/100,1.62,z/100)

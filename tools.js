@@ -238,7 +238,7 @@ function overview(keepAngle=false){
 function walk(n){resetInput();walkZoom=1
  const i=n<0?0:n;zone=i;three=true;v=2;selected=-1;mark=[];measuring=false
  const [u,b,heading]=zones[i].start
- x=(u-leftEdge)/px;z=(b-topEdge)/px;pitch=zones[i].shower ? .32 : .21;yaw=heading
+ x=(u-leftEdge)/px;z=(b-topEdge)/px;pitch=zones[i].lookDown??(zones[i].shower ? .32 : .21);yaw=heading
  refresh()
 }
 $('walk').onclick=()=>walk(zone)

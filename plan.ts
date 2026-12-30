@@ -7,7 +7,7 @@ const px=.83, H=290 // drawing units per cm, ceiling height in cm
 const planNumber='08'
 const planNote='Dachterrasse im 1. OG · Die Wohnzimmertür führt auf das Deck. Belag, Brüstung und Einrichtung sind aus den Luftbildern abgeleitet. Die Maße sind Schätzwerte.'
 type Start=[number,number,number]
-type Finish='living'|'gym'|'tile'|'deck'
+type Finish='slate'|'living'|'gym'|'tile'|'deck'
 type Corner=[number,number]
 type Terrace={
  deck:Region[],gravel:Region[],corner:Region,edge:Corner[],rail:Corner[],
@@ -19,15 +19,23 @@ type Region=[number,number,number,number]
 // A built-in shower across the window end of a room, viewed towards +X.
 // The width follows the walls. Depth, glass height and right leaf are estimates in cm.
 type Shower={depth:number,height:number,door:number}
-type Zone={outdoor?:Terrace,shower?:Shower,start:Start,finish:Finish,name:string,area:string,parts:Region[],label:[number,number],color:string}
+// Six interior views. Positions follow the plan. Profile sections, heights,
+// board module, radiator sizes and finishes are visual estimates, not surveys.
+// The long axis of the floor runs towards the terrace. Keep fixtures separate
+// from removable furniture, even when the owner empties a room.
+type Interior={
+ glazing:{sill:number,head:number,panes:number,face:1|-1,fixed?:boolean}[],
+ radiators:Region[],beam:Region,backPanel:Region,kitchenOpening:Region
+}
+type Zone={interior?:Interior,lookDown?:number,outdoor?:Terrace,shower?:Shower,start:Start,finish:Finish,name:string,area:string,parts:Region[],label:[number,number],color:string}
 const zones:Zone[]=[
- {name:'Wohn- & Esszimmer',start:[381,585,0],finish:'living',area:'32,50',parts:[[165,171,333,360],[198,531,300,50],[176,581,322,276]],label:[354,496],color:'#f4ead8'},
+ {name:'Wohn- & Esszimmer',start:[370,760,.084],lookDown:.083,finish:'living',area:'32,50',parts:[[165,171,333,360],[198,531,300,50],[176,581,322,276]],label:[354,496],color:'#f4ead8'},
  {name:'Sportzimmer',start:[758,421,-.53],finish:'gym',area:'12,26',parts:[[713,141,300,268],[713,409,94,41]],label:[850,254],color:'#e4eee6'},
  {name:'Flur',start:[586,549,Math.PI/2],finish:'living',area:'6,43',parts:[[508,459,299,102],[498,561,309,14],[498,575,164,63],[526,449,66,10],[722,449,68,10]],label:[598,560],color:'#f3f0e9'},
  {name:'Bad',start:[823,518,-Math.PI/2],finish:'tile',area:'3,32',parts:[[817,460,199,115]],label:[878,522],color:'#deeef1',
   shower:{depth:90,height:200,door:66}},
  {name:'Schlafzimmer',start:[763,842,-.5],finish:'living',area:'16,53',parts:[[673,585,343,332],[717,575,69,10]],label:[750,742],color:'#ede8f1'},
- {name:'Küche',start:[553,819,0],finish:'living',area:'5,70',parts:[[507,648,97,32],[507,680,155,236],[498,752,9,105]],label:[554,791],color:'#f6e5d8'}
+ {name:'Küche',start:[504,785,-1.81],lookDown:.39,finish:'slate',area:'5,70',parts:[[507,648,97,32],[507,680,155,236],[498,752,9,105]],label:[554,791],color:'#f6e5d8'}
 ]
 const walls:Region[]=[
  [144,151,73,20],[445,151,81,20],[144,151,21,156],[144,447,21,84],[144,531,54,50],[144,581,32,48],[156,838,20,40],[156,857,51,21],[416,857,91,21],
@@ -37,6 +45,16 @@ const walls:Region[]=[
 const windows2:Region[]=[[217,159,228,7],[153,307,7,140],[165,629,7,209],[207,859,143,7],[533,920,91,7],[737,920,183,7],[739,130,208,7],[1021,472,7,76]]
 // Hinge, closed leaf vector, open leaf vector.
 const doors:Door[]=[[526,449,66,0,0,66],[722,450,68,0,0,68],[812,493,0,50,-50,0],[786,580,-69,0,0,-69],[416,863,-66,0,0,-66]]
+zones[0].interior={
+ // Window order matches windows2. The gym uses its original frame and trim.
+ glazing:[
+  {sill:83,head:244,panes:2,face:1},{sill:83,head:244,panes:1,face:1},
+  {sill:83,head:244,panes:2,face:1},{sill:83,head:244,panes:1,face:-1,fixed:true},
+  {sill:106,head:244,panes:1,face:-1},{sill:90,head:244,panes:2,face:-1}
+ ],
+ radiators:[[245,171,168,8.5],[176,654,10,162]],
+ beam:[198,544,300,14],backPanel:[661,682,1,232],kitchenOpening:[498,752,9,105]
+}
 const suggestions=[[0,1,2,3,4,5,6,7,8],[6,19,32,35,36,33],[17,18,19,13],[20,21,22,25],[10,12,11,13,9],[26,27,28,29,30,31,7,8]]
 function furnished(){
  const list:Furn[]=[]

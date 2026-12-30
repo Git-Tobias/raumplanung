@@ -64,6 +64,7 @@ function warnings(){
  const a=get();if(!a)return gymIssues()
  const r=footprint(a),out=[]
  if(barriers.some(p=>overlap(p,r))||!withinPlan(r))out.push('Wand oder Raumgrenze')
+ if(heating.some(p=>overlap(p,r))&&a.k!==32)out.push('Heizkörper')
  if(wetAreas.some(p=>overlap(p,r)))out.push('Bodengleiche Dusche')
  if(doorAreas.some(p=>overlap(p,r)))out.push('Türbereich prüfen')
  for(const b of items)if(!b.off&&b!==a&&a.k!==32&&b.k!==32&&overlap(r,footprint(b))){
@@ -218,7 +219,8 @@ function drawFlat(){
   }
   if(!gpu){
    triangles=[];solids.length=0
-   for(const s of shapes)if(s.surface.mapKind!=='clearGlass')appendSolid(s)
+   for(const s of shapes)if(s.surface.mapKind!=='clearGlass'&&s.surface.mapKind!=='sash')appendSolid(s)
+   for(const s of shapes)if(s.surface.mapKind==='sash')appendSolid(s)
    for(const s of shapes)if(s.surface.mapKind==='clearGlass')appendSolid(s)
    origin=null
   }

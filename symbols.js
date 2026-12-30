@@ -1,4 +1,82 @@
+// Plan, GPU and offline view use this same module in centimetres. The boards
+// run parallel to Z across all room subdivisions. No room photographs are used.
+const boardWidth=20,boardLength=182,stoneSize=60
+const boardStarts=[0,71,143,32,115,54,158,89,12,120,67,154,40,103,9,83]
+const boardTones=[-3,5,-8,2,8,-2,4,-5,1,7,-4,3,-7,4,0,6]
+const finishCache=new Map()
+function surfaceField(kind){
+ if(finishCache.has(kind))return finishCache.get(kind)
+ const wood=kind==='boards',slate=kind==='slate'
+ if(!wood&&!slate&&kind!=='paint')return null
+ const {floor,sin,cos}=Math
+ const n=wood?1024:slate?512:256
+ const width=wood?boardWidth*boardStarts.length:slate?stoneSize*4:68
+ const length=wood?boardLength*2:width
+ const rgba=new Uint8ClampedArray(n*n*4)
+ let seed=2179
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)-.5
+ const grid=Float32Array.from({length:65536},rand)
+ function noise(x,y){
+  const i=floor(x),j=floor(y),a=x-i,b=y-j
+  const u=(j&255)*256,v=((j+1)&255)*256,l=i&255,r=(i+1)&255
+  return (grid[u+l]*(1-a)+grid[u+r]*a)*(1-b)+(grid[v+l]*(1-a)+grid[v+r]*a)*b
+ }
+ for(let x=0;x<n;x++){
+  const u=x*width/n,row=floor(u/boardWidth),start=boardStarts[row],p=u%boardWidth
+  for(let y=0;y<n;y++){
+   const v=y*length/n,k=4*(y*n+x)
+   let r,g,b
+   if(wood){
+    const t=(v+length-start)%length,id=row+16*floor(t/boardLength),q=t%boardLength
+    const a=p-10+5*sin(52*id+2),c=(q-90+54*sin(7*id))*.49
+    const knot=(id*7%13)<7?999:(a*a+c*c)*(.85+id%5*.53)
+    const bend=(knot<90?5*a/(knot+4):0)
+    const figure=p+bend+noise(u*.15,q*.036+id*8)*1.12+.48*sin(q*.063+id)
+    const cut=figure+id*31,ray=noise(cut*2.7,q*.16)
+    const ring=sin(figure*5.2+noise(cut*.26,q*.037)*5)
+    let shade=boardTones[row]+(id>=16?4:-3)*sin(id*13)
+     +noise(cut*.42,q*.037)*13+ray*16+ring*3.1+rand()*10
+    if(knot<38)shade-=(1-knot/38)*(14+14*sin(knot*1.6)+86/(1+knot))
+    if(p<.19||q<.24)shade-=24
+    else if(p<.35||q<.45)shade+=7
+    r=191+shade;g=143+shade*1.05;b=104+shade+2.6*cos(id)
+   }else if(slate){
+    const shade=noise(u*.06,v*.06)*9+noise(u*.18,v*.18)*5+noise(u*.7,v*.7)*3+rand()*3
+     +3*sin(floor(u/stoneSize)*3+floor(v/stoneSize)*5)
+     +(x%128===0||y%128===0?11:0)
+    r=37+shade;g=36+shade;b=38+shade
+   }else{
+    const tooth=grid[y*256+x]*12+noise(u*1.9,v*1.9)*10+rand()*4
+    r=245+tooth;g=242+tooth;b=236+tooth
+   }
+   rgba[k]=r;rgba[k+1]=g;rgba[k+2]=b;rgba[k+3]=255
+  }
+ }
+ const field={rgba,n,width,length,paint:kind==='paint',slate}
+ finishCache.set(kind,field)
+ return field
+}
 // SVG uses the same local axes as the models. All textures are self-contained.
+// Fixed contact shading in plan coordinates. A single shared lookup keeps
+// the floor edges soft with both renderers, including the offline walkthrough.
+let contactField
+function edgeField(){
+ if(contactField)return contactField
+ const n=512,unit=Math.max(W,D)/n,bytes=new Uint8Array(n*n).fill(255)
+ for(const [x,z,w,d] of walls.concat(windows2,heating)){
+  const a=(x-leftEdge)/px,b=(z-topEdge)/px,e=a+w/px,f=b+d/px
+  const side=Math.min(10,Math.min(w,d)/px*.55)
+  for(let j=Math.max(0,Math.floor((b-40)/unit));j<Math.min(n,(f+40)/unit);j++){
+   const dz=Math.max(b-(j+.5)*unit,(j+.5)*unit-f,0)
+   for(let i=Math.max(0,Math.floor((a-40)/unit));i<Math.min(n,(e+40)/unit);i++){
+    const dx=Math.max(a-(i+.5)*unit,(i+.5)*unit-e,0)
+    const v=Math.sqrt(dx*dx+dz*dz)
+    bytes[j*n+i]=Math.min(bytes[j*n+i],255-55*Math.exp(-v/side)-48*Math.exp(-v/15))
+   }
+  }
+ }
+ return contactField={n,unit,bytes}
+}
 function rectSvg(x,z,w,d,color,rx=0,more=''){return '<rect x="'+x+'" y="'+z+'" width="'+w+'" height="'+d+'" rx="'+rx+'" fill="'+color+'" '+more+'/>'}
 function swatch(c,factor){return '#'+tint(parseInt(c.slice(1),16),factor).toString(16).padStart(6,'0')}
 function floorPatterns(){
@@ -12,6 +90,28 @@ function floorPatterns(){
   for(let j=0;j<3;j++)plank+=rectSvg(6+j*23,y+3+j*5,34-j*6,.46,'#9060341b')
  }
  let defs=pattern('planks',len,step*3,plank)
+ if(interior){
+  const w=boardWidth*px,h=boardLength*px
+  let oak=''
+  for(let i=0;i<boardStarts.length;i++){
+   const x=i*w,start=boardStarts[i]*px
+   for(let j=-1;j<2;j++){
+    const y=start+j*h
+    oak+=rectSvg(x,y,w,h,swatch('#bf906a',1+(boardTones[i]+(j===0?-3:3))/150),0,'stroke="#906643" stroke-width=".48"')
+    for(let k=1;k<=4;k++){
+     const a=x+w*k/5,b=y+7+((i*13+k*27)%57)
+     oak+='<path d="M'+a+' '+b+' q'+(k%2?1:-1)+' 17 0 42 t0 32" stroke="#67442729" stroke-width=".44" fill="none"/>'
+    }
+    if(((i+(j===0?0:16))*7%13)>=7)oak+='<ellipse cx="'+(x+6)+'" cy="'+(y+76)+'" rx="1.25" ry="3" fill="#55382b48"/>'
+   }
+  }
+  const aligned=(id,b,d,body)=>pattern(id,b,d,body).replace('<pattern ','<pattern patternTransform="translate('+leftEdge+' '+topEdge+')" ')
+  defs+=aligned('boards',w*boardStarts.length,h*2,oak)
+  const n=stoneSize*px
+  let tiles=''
+  for(let i=0;i<4;i++)tiles+=rectSvg(i%2*n,Math.floor(i/2)*n,n,n,['#2d2c2e','#282729','#29292b','#2d2d2e'][i],0,'stroke="#555456" stroke-width=".8"')
+  defs+=aligned('slate',2*n,2*n,tiles)
+ }
  for(const [id,size,fill] of [['gym',50,'#748282'],['tile',37.5,'#c4d8d9']]){
   const n=size*px
   let body=rectSvg(0,0,n,n,id==='tile'?'#f8fffb':'#293b40')+rectSvg(.6,.6,n-1.2,n-1.2,fill,1)
@@ -22,8 +122,23 @@ function floorPatterns(){
  defs+='<linearGradient id="glazing" x2="1" y2="1"><stop stop-color="#8ec2d1"/><stop offset=".43" stop-color="#e5fbfe"/><stop offset="1" stop-color="#73aeba"/></linearGradient>'
  return '<defs>'+defs+'</defs>'
 }
-function windowsSvg([x,z,w,d]){
- const width=Math.max(w,d),depth=Math.min(w,d),n=Math.max(1,Math.round(width/px/111))
+function fittingsSvg(layout){
+ const [x,z,w,d]=layout.beam
+ let svg='<g data-fixture="steel">'+rectSvg(x,z,w,d,'#29292915',0,'stroke="#35312e" stroke-dasharray="6 4" stroke-width="1"')+rectSvg(x-3,z,5,d,'#242322')+'</g>'
+ for(const [a,b,l,t] of layout.radiators){
+  const hor=l>t,len=Math.max(l,t),depth=Math.min(l,t)
+  svg+='<g data-fixture="radiator" transform="translate('+a+' '+b+') '+(hor?'':'translate('+depth+' 0) rotate(90)')+'">'
+  svg+=rectSvg(0,0,len,depth,'#d7d4cb',1,'stroke="#766f66" stroke-width=".7"')
+  const count=Math.floor((len/px-10)/5.8)
+  for(let i=0;i<count;i++)svg+=rectSvg(3+i*(len-8)/count,.4,(len-8)/count-.85,depth-.8,'#faf9f5',.7)
+  svg+='</g>'
+ }
+ const [kx,kz,,kd]=layout.kitchenOpening
+ svg+=rectSvg(kx-.5,kz,1.2,kd,'#ac9b82')+rectSvg(...layout.backPanel,'#adcac2')
+ return svg
+}
+function windowsSvg([x,z,w,d],profile){
+ const width=Math.max(w,d),depth=Math.min(w,d),n=profile?.panes??Math.max(1,Math.round(width/px/111))
  let s='<g transform="translate('+(x+w/2)+' '+(z+d/2)+') rotate('+(w>d?0:90)+')">'
  s+=rectSvg(-width/2,-depth/2-3,width,depth+6,'#eff5ee',.8,'stroke="#697d79" stroke-width=".85"')
  s+=rectSvg(-width/2,-depth/2,width,depth,'url(#glazing)',0,'stroke="#437883" stroke-width="1"')
@@ -32,12 +147,13 @@ function windowsSvg([x,z,w,d]){
  return s+'</g>'
 }
 function doorSvg([x,z,dx,dz,u,v]){
+ const patio=!!interior&&!!outside&&inside(x+dx/2,z+20,outside.deck)
  const sweep=dx*v-dz*u>0?1:0,L=Math.hypot(u,v)
  const arc='M'+dx+' '+dz+' A'+L+' '+L+' 0 0 '+sweep+' '+u+' '+v
  return '<g transform="translate('+x+' '+z+')"><path d="M0 0 L'+dx+' '+dz+'" stroke="#b89971" stroke-width="1.8"/>'+
   '<path d="'+arc+'" fill="none" stroke="#516c69" stroke-dasharray="3 2" stroke-width="1.4"/>'+
-  '<g transform="rotate('+(Math.atan2(v,u)*180/pi)+')">'+rectSvg(0,-2.25,L,4.5,'#d7ad79',1,'stroke="#614b34" stroke-width="1"')+
-  rectSvg(3,-1.7,L-6,1,'#ffdea6')+rectSvg(L-10,-5,2.4,10,'#866230',1)+
+  '<g transform="rotate('+(Math.atan2(v,u)*180/pi)+')">'+rectSvg(0,-2.25,L,4.5,patio?'#f7f8f6':'#d7ad79',1,'stroke="#614b34" stroke-width="1"')+
+  rectSvg(3,-1.7,L-6,1,patio?'#84aab4':'#ffdea6')+rectSvg(L-10,-5,2.4,10,'#866230',1)+
   '<circle cx="0" cy="0" r="2.9" fill="#243f40"/></g></g>'
 }
 function showerSvg(s){
@@ -141,14 +257,18 @@ function structureSvg(finish){
    return
   }
   const base=['#efdab9','#bd9075','#d8dad7'][finish]||zone.color
-  const material=zone.finish==='living'?(finish<2?'planks':''):zone.finish
-  html+='<g data-zone="'+i+'">'+zone.parts.map(p=>rectSvg(...p,base)+(material?rectSvg(...p,'url(#'+material+')'):'')).join('')+'</g>'
+  const material=zone.finish==='living'?(finish===0&&interior?'boards':finish<2?'planks':''):zone.finish
+  html+='<g data-zone="'+i+'">'+zone.parts.map(p=>{
+   const kind=material==='boards'&&sharedGymSill(p)?'planks':material
+   return rectSvg(...p,base)+(kind?rectSvg(...p,'url(#'+kind+')'):'')
+  }).join('')+'</g>'
  })
  html+='<g pointer-events="none">'
  for(const [x,y,w,d] of walls)html+=rectSvg(x-1,y-.5,w+5,d+5,'#132f3018',2)
  for(const [x,y,w,d] of walls)html+=rectSvg(x-1,y-1,w+2,d+2,'#edeadd',.5,'stroke="#53605e" stroke-width=".6"')
  for(const p of walls)html+=rectSvg(...p,'#263f41')
- for(const p of windows2)html+=windowsSvg(p)
+ if(interior)html+=fittingsSvg(interior)
+ for(const [i,p] of windows2.entries())html+=windowsSvg(p,interior?.glazing[i])
  for(const p of doors)html+=doorSvg(p)
  for(const shower of showers)html+=showerSvg(shower)
  html+='</g>'
@@ -346,7 +466,9 @@ function legendSvg(){
   }
   const long=r.name.length>=11&&r.parts[0][2]<370
   const size=long?14:18
+  if(r.finish==='slate')html+='<g fill="#fffdf7" stroke="#29282a">'
   html+='<text x="'+x+'" y="'+y+'" font-size="'+size+'" font-weight="650">'+safe(r.name)+'<tspan x="'+x+'" dy="18" font-weight="550" font-size="14">'+safe(r.area)+' m²</tspan></text>'
+  if(r.finish==='slate')html+='</g>'
  })
  return html+'</g>'
 }
