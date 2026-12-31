@@ -55,7 +55,7 @@ zones[0].interior={
  radiators:[[245,171,168,8.5],[176,654,10,162]],
  beam:[198,544,300,14],backPanel:[661,682,1,232],kitchenOpening:[498,752,9,105]
 }
-const suggestions=[[42,43,0,1,2,41,40,3,4,5,6,7,8],[6,19,32,35,36,33],[17,18,19,13],[20,21,22,25],[10,12,11,13,9],[44,45,46,47,48,49,26,27,28,29,30,31,7,8]]
+const suggestions=[[42,43,50,51,52,53,54,0,1,2,41,40,3,4,5,6,7,8],[6,19,32,35,36,33],[17,18,19,13],[20,21,22,25],[10,12,11,13,9],[44,45,46,47,48,49,26,27,28,29,30,31,7,8]]
 // Retain historic slots as restore targets and for matching pre-cleanup drafts.
 function furnished(){
  const list:Furn[]=[]
@@ -139,3 +139,12 @@ for(const [k,width] of [[45,45],[46,60],[47,55],[48,62]]){
  cabinetStart+=width*px
 }
 additions.push({id:'kitchen-window',k:49,x:661-92.5*px,z:cabinetStart+30*px,r:2})
+
+// Living room, 31.12.2026. Facing the Melva, leaving the passage clear.
+// Lamps are placed relative to the actual tabletop in each saved draft.
+additions.push(
+ {id:'living-besta-59330715',k:50,x:479,z:335,r:1},
+ {id:'living-setago-jh27',k:51,x:222,z:213,r:0},
+ {id:'living-mado-210308',k:52,x:497.1,z:335,r:1},
+ {id:'living-varmblixt-80499199',k:53,x:479,z:384.8,r:1},
+ {id:'living-zara-6152047712',k:54,x:479,z:285.2,r:1})

@@ -21,15 +21,21 @@ function appendSolid(s){
   const {vertices,faces}=melvaMesh(s.axis,2)
   const points=vertices.map(([u,v,w])=>pt(u*s.w*100,y+v*s.h*100,w*s.d*100))
   for(const [a,b,c,d=a] of faces)quad(points[a],points[b],points[c],points[d],s.surface.color)
- }else if(s.axis===9||s.axis===10){
+ }else if(s.axis===18){
+  const centre=pt(0,y,0),point=t=>pt(s.w*50*C(t),y+s.h*50*S(t),0)
+  for(let i=0;i<24;i++)quad(centre,point(i*pi/12),point((i+1)*pi/12),centre,s.surface.color)
+ }else if(s.axis===9||s.axis===10||lampProfiles[s.axis]){
   // Hollow rims need inward faces too, and caps only on the two solid plates.
   origin.ring=true
-  const profile=s.axis===9?trayProfile:[[0,-.5],[.5,-.5],[.5,.5],[0,.5]]
+  const profile=s.axis===9?trayProfile:lampProfiles[s.axis]||[[0,-.5],[.5,-.5],[.5,.5],[0,.5]]
   const section=t=>profile.map(([r,h])=>pt(r*s.w*100*C(t),y+h*s.h*100,r*s.d*100*S(t)))
   let prev=section(0)
-  for(let i=1;i<=48;i++){
-   const next=section(i*pi/24)
-   for(let j=1;j<profile.length;j++)quad(prev[j-1],prev[j],next[j],next[j-1],s.surface.color)
+  const count=lampProfiles[s.axis]?24:48
+  const glow=['amber','opal','linenLight'].includes(s.surface.mapKind)
+  const tone=glow?tint(s.surface.color,1.18):s.surface.color
+  for(let i=1;i<=count;i++){
+   const next=section(i*2*pi/count)
+   for(let j=1;j<profile.length;j++)quad(prev[j-1],prev[j],next[j],next[j-1],tone)
    prev=next
   }
  }else if(s.axis===8){

@@ -87,6 +87,8 @@ html.roomOpen,html.roomOpen body{overflow:hidden;overscroll-behavior:none}
 <label>Mitte X · cm<input id=cx type=number></label><label>Mitte Y · cm<input id=cy type=number></label><label>Farbe<input id=color type=color></label></div>
 <label>In einen Raum stellen<select id=move></select></label>
 <div class=row><button id=turn>↻ 90°</button><button id=copy>Kopieren</button><button id=remove class=danger>Entfernen</button></div>
+<button id=lightToggle hidden>Licht ausschalten</button>
+<label id=mountField hidden>Unterkante über Boden · cm<input type=number min=0 max=290 id=mount></label>
 <button id=tray hidden>Tablett aufschwenken</button>
 <button id=replace>Typ ändern</button>
 <details><summary>Produkt &amp; Preis</summary><label>Preis in € <input type=number min=0 step=.01 id=price></label><label>Produktlink als Notiz<input id=product maxlength=500 type=url placeholder="https://…"></label><button id=bookmark>In meine Möbel speichern</button></details>
@@ -1275,6 +1277,11 @@ const suggestions = [
     [
         42,
         43,
+        50,
+        51,
+        52,
+        53,
+        54,
         0,
         1,
         2,
@@ -1680,6 +1687,37 @@ additions.push({
     x: 661 - 92.5 * px,
     z: cabinetStart + 30 * px,
     r: 2
+});
+additions.push({
+    id: 'living-besta-59330715',
+    k: 50,
+    x: 479,
+    z: 335,
+    r: 1
+}, {
+    id: 'living-setago-jh27',
+    k: 51,
+    x: 222,
+    z: 213,
+    r: 0
+}, {
+    id: 'living-mado-210308',
+    k: 52,
+    x: 497.1,
+    z: 335,
+    r: 1
+}, {
+    id: 'living-varmblixt-80499199',
+    k: 53,
+    x: 479,
+    z: 384.8,
+    r: 1
+}, {
+    id: 'living-zara-6152047712',
+    k: 54,
+    x: 479,
+    z: 285.2,
+    r: 1
 });
 
 const leftEdge = Math.min(...walls.map((p)=>p[0])), topEdge = Math.min(...walls.map((p)=>p[1]));
@@ -2242,12 +2280,114 @@ const catalog = [
         60,
         231,
         '#eee3d1'
+    ],
+    [
+        'IKEA BESTÅ · Selsviken Hochglanzweiß',
+        'besta',
+        180,
+        42,
+        38,
+        '#ded0ba'
+    ],
+    [
+        '&Tradition SETAGO JH27 · Cognac, Weiß, Blau',
+        'portable',
+        18,
+        18,
+        22,
+        '#ac5934'
+    ],
+    [
+        'MADO Nine Moods · 50 × 70 cm',
+        'print',
+        50,
+        2,
+        70,
+        '#bd8b59'
+    ],
+    [
+        'IKEA VARMBLIXT · Glas Orange',
+        'portable',
+        30,
+        30,
+        11,
+        '#eb792b'
+    ],
+    [
+        'Zara Home · Steingut und Leinen · Off-White',
+        'portable',
+        24,
+        24,
+        27,
+        '#e5daca'
     ]
 ];
 const bodensee = 40;
 const homary = 41, homaryId = 'living-homary-12774';
 const melva = 42, melvaId = 'living-westwing-200415';
 const ande = 43, andeId = 'living-nooma-fur1087';
+const besta = 50, setago = 51, nineMoods = 52, varmblixt = 53, stoneware = 54;
+const livingProducts = {
+    50: {
+        product: 'https://www.ikea.com/de/de/p/besta-tv-bank-mit-tueren-eicheneff-wlas-selsviken-hochglanz-weiss-s59330715/',
+        price: 220
+    },
+    51: {
+        product: 'https://www.breuninger.com/de/marken/andtradition/tischleuchte-setago-jh27/1001659416/p/?variant=7f55fb30d1594cd88fce70692fd79718',
+        price: 134.99
+    },
+    52: {
+        product: 'https://www.westwing.de/poster-nine-moods-163013.html?simple=DEQ24MAD48206-210308',
+        price: 52.99
+    },
+    53: {
+        product: 'https://www.ikea.com/de/de/p/varmblixt-tisch-wandleuchte-led-orange-glas-rund-80499199/',
+        price: 39.99
+    },
+    54: {
+        product: 'https://www.zarahome.com/de/kleine-steinguttischlampe-l46152047',
+        price: 59.99
+    }
+};
+const portable = (a)=>catalog[a.k][1] === 'portable';
+function onTop(a, b) {
+    if (!portable(a) || b.off || ![
+        3,
+        7,
+        13,
+        31,
+        ande,
+        besta,
+        homary
+    ].includes(b.k)) return false;
+    if (b.k === homary && b.trayOpen) return false;
+    if (b.k === ande || b.k === homary) {
+        const radius = (Math.min(b.w, b.d) - (b.k === homary ? 2 : 0) - Math.max(a.w, a.d)) / 2;
+        return Math.hypot(a.x - b.x, a.z - b.z) <= px * radius;
+    }
+    return covers([
+        footprint(b)
+    ], footprint(a));
+}
+function lightHeight(a, list, rugs) {
+    const base = list.find((b)=>onTop(a, b));
+    if (!base) return supportHeight(a, rugs);
+    return supportHeight(base, rugs) + base.h * (base.k === ande ? 55 / 57 : base.k === homary ? .833 : 1);
+}
+function separated(a, b) {
+    if (a.k === nineMoods && b.k !== nineMoods) return b.h <= (a.mount ?? 112);
+    if (b.k === nineMoods && a.k !== nineMoods) return a.h <= (b.mount ?? 112);
+    return onTop(a, b) || onTop(b, a);
+}
+function carryLamps(old, next, list) {
+    const t = (next.r - old.r) * Math.PI / 2, c = Math.cos(t), s = Math.sin(t);
+    for (const lamp of list)if (!lamp.off && onTop(lamp, old)) {
+        const x = lamp.x - old.x, z = lamp.z - old.z;
+        lamp.x = next.x + c * x - s * z;
+        lamp.z = next.z + s * x + c * z;
+        lamp.r = (lamp.r + next.r - old.r + 4) % 4;
+    }
+}
 const trayPivot = .44;
 function trayOffset(a) {
     const turn = a.trayOpen ? Math.PI / 3 : 0;
@@ -2294,7 +2434,7 @@ function makeItem(k, x, z) {
     } : k === ande ? {
         product: 'https://noo.ma/de/products/ande-side-table-frosty-blue',
         price: 155
-    } : {};
+    } : livingProducts[k] ?? {};
     return {
         k,
         name,
@@ -2306,7 +2446,13 @@ function makeItem(k, x, z) {
         color,
         r: 0,
         off: false,
-        ...info
+        ...info,
+        ...k === nineMoods ? {
+            mount: 112
+        } : {},
+        ...catalog[k][1] === 'portable' ? {
+            lit: true
+        } : {}
     };
 }
 function footprint(a) {
@@ -2328,7 +2474,7 @@ function overlap(a, b, pad = .7) {
     return a[0] + pad < b[0] + b[2] && b[0] + pad < a[0] + a[2] && a[1] + pad < b[1] + b[3] && b[1] + pad < a[1] + a[3];
 }
 function validItems(items) {
-    return Array.isArray(items) && items.length <= maxItems && items.every((a)=>a && Number.isInteger(a.k) && catalog[a.k] && typeof a.name === 'string' && a.name.length <= 60 && (a.trayOpen === undefined || typeof a.trayOpen === 'boolean') && typeof a.off === 'boolean' && typeof a.color === 'string' && (a.seed === undefined || typeof a.seed === 'string' && a.seed.length <= 80) && /^#[a-f0-9]{6}$/i.test(a.color) && [
+    return Array.isArray(items) && items.length <= maxItems && items.every((a)=>a && Number.isInteger(a.k) && catalog[a.k] && typeof a.name === 'string' && a.name.length <= 60 && (a.lit === undefined || typeof a.lit === 'boolean') && (a.mount === undefined || Number.isFinite(a.mount) && a.mount >= 0 && a.mount <= H) && (a.trayOpen === undefined || typeof a.trayOpen === 'boolean') && typeof a.off === 'boolean' && typeof a.color === 'string' && (a.seed === undefined || typeof a.seed === 'string' && a.seed.length <= 80) && /^#[a-f0-9]{6}$/i.test(a.color) && [
             0,
             1,
             2,
@@ -2509,7 +2655,7 @@ function gymArray(list) {
     });
 }
 function snapItem(a, list) {
-    const candidates = placementBarriers.concat(list.filter((b)=>b !== a && !b.off && !isRug(b) && !isRug(a)).flatMap(furnitureAreas));
+    const candidates = placementBarriers.concat(list.filter((b)=>b !== a && !b.off && !isRug(b) && !isRug(a) && !separated(a, b)).flatMap(furnitureAreas));
     const [x, z, w, d] = footprint(a);
     const near = (l, s, lo, span, axis)=>{
         let best = 7 * px, delta = 0;
@@ -2548,7 +2694,7 @@ function archiveExamples(list) {
         };
     });
 }
-function seedFurniture(items) {
+function seedFurniture(items, archive = false) {
     const ids = new Set(items.map((a)=>a.seed));
     for (const { id, k, x, z, r } of additions)if (!ids.has(id) && items.length < maxItems) {
         const next = {
@@ -2556,6 +2702,25 @@ function seedFurniture(items) {
             r,
             seed: id
         };
+        if (livingProducts[k]) {
+            if (archive) {
+                items = archiveExamples(items);
+                archive = false;
+            }
+            if (portable(next)) {
+                const host = (key)=>items.find((a)=>!a.off && a.k === key && whichRoom(a) === 0);
+                const base = k === setago && host(ande) || host(besta);
+                if (base) {
+                    const x = k === setago ? 0 : (k === varmblixt ? 1 : -1) * base.w * px / 3, t = base.r * Math.PI / 2;
+                    next.x = base.x + Math.cos(t) * x;
+                    next.z = base.z + Math.sin(t) * x;
+                    next.r = base.k === ande ? (base.r + 3) % 4 : base.r;
+                    next.off = !onTop(next, base);
+                } else next.off = true;
+            }
+            const area = footprint(next);
+            next.off = next.off || !withinPlan(area) || placementBarriers.concat(doorAreas).some((r)=>overlap(area, r)) || items.some((a)=>!a.off && !isRug(a) && !separated(next, a) && furnitureAreas(a).some((p)=>overlap(area, p)));
+        }
         if (id.startsWith('kitchen-')) {
             const area = footprint(next);
             const slots = furnished();
@@ -2570,7 +2735,7 @@ function seedFurniture(items) {
         }
         if (id === andeId) {
             const area = footprint(next);
-            next.off = !items.some((a)=>!a.off && whichRoom(a) === 0) || items.some((a)=>!a.off && !isRug(a) && furnitureAreas(a).some((p)=>overlap(area, p))) || placementBarriers.concat(doorAreas).some((p)=>overlap(area, p));
+            next.off = !items.some((a)=>!a.off && whichRoom(a) === 0) || items.some((a)=>!a.off && !isRug(a) && !onTop(a, next) && furnitureAreas(a).some((p)=>overlap(area, p))) || placementBarriers.concat(doorAreas).some((p)=>overlap(area, p));
         }
         if (id === melvaId) {
             const [old, pad] = items;
@@ -2623,7 +2788,7 @@ function seedFurniture(items) {
         items.push(next);
         ids.add(id);
     }
-    return items;
+    return archive ? archiveExamples(items) : items;
 }
 
 function shape(device, x, z, y, w, d, h, color, angle = 0, axis = -1, mapKind, tilt = 0, roll = 0) {
@@ -2644,7 +2809,7 @@ function shape(device, x, z, y, w, d, h, color, angle = 0, axis = -1, mapKind, t
         surface: {
             color,
             mapKind,
-            roughness: mapKind === 'wool' || mapKind === 'weave' ? .98 : mapKind === 'steel' ? .52 : mapKind === 'boards' ? .65 : mapKind === 'slate' ? .77 : mapKind === 'paint' ? .94 : mapKind === 'enamel' ? .39 : metal ? .32 : glossy ? .24 : mapKind === 'fabric' ? .9 : .7,
+            roughness: mapKind === 'amber' ? .16 : mapKind === 'opal' ? .38 : mapKind === 'wool' || mapKind === 'weave' ? .98 : mapKind === 'steel' ? .52 : mapKind === 'boards' ? .65 : mapKind === 'slate' ? .77 : mapKind === 'paint' ? .94 : mapKind === 'enamel' ? .39 : metal ? .32 : glossy ? .24 : mapKind === 'fabric' ? .9 : .7,
             metalness: metal ? .68 : .035
         }
     };
@@ -3868,6 +4033,338 @@ function photoKitchen(out, a, index) {
         panel(half, 173, 33, W1 - .5, 35.6);
     }
 }
+const lampProfiles = {
+    14: [
+        [
+            0,
+            -.5
+        ],
+        [
+            .49,
+            -.5
+        ],
+        [
+            .5,
+            -.485
+        ],
+        [
+            .485,
+            -.39
+        ],
+        [
+            .45,
+            -.18
+        ],
+        [
+            .415,
+            .04
+        ],
+        [
+            .377,
+            .21
+        ],
+        [
+            .33,
+            .33
+        ],
+        [
+            .27,
+            .414
+        ],
+        [
+            .193,
+            .466
+        ],
+        [
+            .1,
+            .494
+        ],
+        [
+            0,
+            .5
+        ]
+    ],
+    15: [
+        [
+            .19,
+            -.5
+        ],
+        [
+            .31,
+            -.5
+        ],
+        [
+            .39,
+            -.45
+        ],
+        [
+            .449,
+            -.35
+        ],
+        [
+            .486,
+            -.2
+        ],
+        [
+            .5,
+            -.035
+        ],
+        [
+            .495,
+            .102
+        ],
+        [
+            .475,
+            .245
+        ],
+        [
+            .434,
+            .367
+        ],
+        [
+            .385,
+            .455
+        ],
+        [
+            .321,
+            .5
+        ],
+        [
+            .27,
+            .489
+        ],
+        [
+            .223,
+            .459
+        ],
+        [
+            .186,
+            .386
+        ],
+        [
+            .151,
+            .27
+        ],
+        [
+            .131,
+            .115
+        ],
+        [
+            .13,
+            -.09
+        ],
+        [
+            .145,
+            -.31
+        ],
+        [
+            .19,
+            -.5
+        ]
+    ],
+    16: [
+        [
+            0,
+            -.5
+        ],
+        [
+            .205,
+            -.5
+        ],
+        [
+            .226,
+            -.477
+        ],
+        [
+            .38,
+            -.228
+        ],
+        [
+            .49,
+            -.018
+        ],
+        [
+            .5,
+            .025
+        ],
+        [
+            .477,
+            .076
+        ],
+        [
+            .383,
+            .205
+        ],
+        [
+            .27,
+            .312
+        ],
+        [
+            .195,
+            .375
+        ],
+        [
+            .211,
+            .468
+        ],
+        [
+            .203,
+            .5
+        ],
+        [
+            0,
+            .5
+        ]
+    ],
+    17: [
+        [
+            .489,
+            -.5
+        ],
+        [
+            .5,
+            -.5
+        ],
+        [
+            .279,
+            .5
+        ],
+        [
+            .269,
+            .5
+        ],
+        [
+            .489,
+            -.5
+        ]
+    ]
+};
+function tableLight(out, a, index, lift, color) {
+    const [, , W1, D1, H1] = catalog[a.k], angle = a.r * Math.PI / 2, brass = 0xb78a4c;
+    function round(lo, hi, diam, c, axis = 10, map, z = 0) {
+        const v = z * a.d / D1;
+        out.push(shape(index, a.x - px * v * Math.sin(angle), a.z + px * v * Math.cos(angle), lift + (lo + hi) * a.h / (2 * H1), diam * a.w / W1, diam * a.d / D1, (hi - lo) * a.h / H1, c, -angle, axis, map));
+    }
+    const warm = a.lit ? 0xffe6bc : 0xf9f6f0;
+    if (a.k === setago) {
+        round(0, .15, 13.2, 0x263444);
+        round(.15, 2.1, 14.1, 0x44576a, 10, 'enamel');
+        round(2.1, 2.22, 14, 0x51677e);
+        round(2.22, 12.85, 7, color, 10, 'splash');
+        round(5.5, 6.6, 1.08, brass, 3, 'steel', 3.65);
+        round(12.55, 12.8, 16.9, warm);
+        round(12.8, 22, 18, warm, 14, a.lit ? 'opal' : 'enamel');
+    } else if (a.k === varmblixt) {
+        round(0, .3, 22, 0x4c352d);
+        round(.3, .84, 25, 0xaa5927);
+        round(.84, 11, 30, color, 15, a.lit ? 'amber' : 'splash');
+    } else {
+        round(0, 13.1, 17.4, color, 16, 'clay');
+        round(13, 13.45, 3.8, 0xcbbb9e);
+        round(13.45, 16.5, 1.8, brass);
+        round(16.4, 18, 3.4, 0xdbcab0);
+        round(17.2, 23.5, 5.5, warm, 3);
+        round(14.5, 27, 24, warm, 17, a.lit ? 'linenLight' : 'weave');
+    }
+}
+function moodsPrint(out, a, index, oak) {
+    const angle = a.r * Math.PI / 2, C = Math.cos(angle), S = Math.sin(angle);
+    const paper = 0xf6ede4, red = 0xe94329, base = a.mount ?? 112;
+    function mark(x, y, w, h, c, z = .91, axis = -1, roll = 0) {
+        const u = (x / 50 - .5) * a.w, v = (z - .5) * a.d;
+        out.push(shape(index, a.x + px * (u * C - v * S), a.z + px * (u * S + v * C), base + (1 - y / 70) * a.h, w * a.w / 50, axis === 18 ? .012 : a.d * (z === .5 ? .96 : z === .4 ? .77 : .008), h * a.h / 70, c, -angle, axis, z === .5 ? 'oak' : undefined, 0, roll));
+    }
+    mark(25, 35, 49, 69, paper, .4);
+    for (const x of [
+        .55,
+        49.45
+    ])mark(x, 35, 1.1, 70, oak, .5);
+    for (const y of [
+        .55,
+        69.45
+    ])mark(25, y, 47.8, 1.1, oak, .5);
+    const dot = (x, y, w, h = w, c = paper, z = .94)=>mark(x, y, w, h, c, z, 18);
+    function line(x, y, u, v, t, c = paper) {
+        mark((x + u) / 2, (y + v) / 2, Math.hypot(u - x, v - y), t, c, .963, -1, Math.atan2(y - v, u - x));
+    }
+    const palette = [
+        0x641409,
+        0xf6c8ce,
+        0x323d9d,
+        0xf5c777,
+        0xf44128,
+        0x265f52,
+        0x111749,
+        0xe66a42,
+        0x6399c6
+    ];
+    for(let i = 0; i < 9; i++){
+        const x = 10.4 + i % 3 * 14.6, y = 17.7 + Math.floor(i / 3) * 17;
+        dot(x, y, 11.3, 11.3, palette[i], .86);
+        for (const s of [
+            -1,
+            1
+        ]){
+            const u = x + s * 2.35;
+            line(u - .61, y - 2.67, u + .61, y - 2.67 + (i === 3 ? .48 * s : i === 5 ? -.42 * s : 0), .19);
+            if (i === 6 || i === 8) {
+                line(u - .45, y - 1.3, u, y - 1, .21);
+                line(u, y - 1, u + .45, y - 1.3, .21);
+            } else if (i === 2) {
+                for (const n of [
+                    -1,
+                    1
+                ])line(u - .38, y - 1.1 + n * .36, u + .38, y - 1.1 - n * .36, .2);
+            } else dot(u, y - 1.05, .8);
+        }
+        dot(x + (i === 2 ? -.23 : 0), y + .45, i % 3 === 0 ? .8 : .43, i === 2 ? 1.52 : .79);
+        if (i === 1 || i === 6) dot(x, y + 2.7, 1.12, .52);
+        else if (i === 5 || i === 7) dot(x, y + 2.53, .81);
+        else {
+            const slope = i === 2 ? -.28 : .26;
+            line(x - .57, y + 2.44, x, y + 2.44 + slope, .19);
+            line(x, y + 2.44 + slope, x + .57, y + 2.26, .19);
+        }
+        if (i === 4) for (const s of [
+            -1,
+            1
+        ])dot(x + s * 3.47, y + 2.4, .74);
+    }
+    for (const [x, y] of [
+        [
+            42.5,
+            5.5
+        ],
+        [
+            7.5,
+            63.9
+        ]
+    ]){
+        dot(x, y, 5.7, 5.7, red, .86);
+        dot(x, y, 3.8, 3.8);
+    }
+    function monogram(x, y, k) {
+        const stroke = (u, v, p, q)=>line(x + u * k, y + v * k, x + p * k, y + q * k, k, red);
+        stroke(-2.2, -2.7, -2.2, 2.7);
+        stroke(-2.2, -2.4, 0, 1);
+        stroke(0, 1, 2.2, -2.4);
+        stroke(2.2, -2.7, 2.2, 2.7);
+    }
+    monogram(7.5, 5.5, 1);
+    function letterD(x, y, k) {
+        dot(x, y, 5.2 * k, 5.5 * k, red, .86);
+        dot(x, y, 3.2 * k, 3.5 * k);
+        mark(x - 1.92 * k, y, 1.4 * k, 5.5 * k, red, .965);
+    }
+    letterD(42.5, 63.9, 1);
+    monogram(23, 4.6, .19);
+    line(23.8, 5, 24.3, 4, .17, red);
+    line(24.3, 4, 24.7, 5, .17, red);
+    letterD(25.6, 4.6, .19);
+    dot(27, 4.6, 1.1, 1.1, red, .86);
+    dot(27, 4.6, .67);
+    for(let row = 0; row < 2; row++)for(let j = 0; j < 4 + row; j++)mark(18 - row * 2.25 + j * 4.6, 63.1 + row * 1.6, 2.8 + .32 * (j % 3), .19, red);
+}
 function furniture(out, a, index, lift = 0) {
     const { w, d, h } = a, angle = a.r * Math.PI / 2, C = Math.cos(angle), S = Math.sin(angle);
     const color = parseInt(a.color.slice(1), 16), dark = tint(color, .73), light = tint(color, 1.13), kind = catalog[a.k][1];
@@ -3965,6 +4462,41 @@ function furniture(out, a, index, lift = 0) {
                     .428
                 ])b(0, .748, z, .995, .008, .009, linen, 'fabric');
                 pillows(.702, -.29, .91, count);
+                break;
+            }
+        case 'portable':
+            tableLight(out, a, index, lift, color);
+            break;
+        case 'print':
+            moodsPrint(out, a, index, color);
+            break;
+        case 'besta':
+            {
+                const front = 0xf9f9f6;
+                b(0, .057, 0, .957, .114, .83, tint(color, .73), 'oak');
+                b(0, .505, -.024, 1, .91, .952, color, 'oak');
+                b(0, .534, .453, .995, .894, .012, 0x625e55);
+                b(0, .98, .023, 1, .04, .858, color, 'oak');
+                for (const sign of [
+                    -1,
+                    1
+                ]){
+                    b(sign * .272, .98, -.453, .456, .04, .094, color, 'oak');
+                    b(sign * .492, .485, -.022, .016, .929, .952, tint(color, .94), 'oak');
+                }
+                b(0, .963, -.453, .088, .005, .094, 0x665c52);
+                for (const side of [
+                    -1,
+                    0,
+                    1
+                ]){
+                    b(side / 3, .521, .477, .331, .935, .046, front, 'splash');
+                    b(side / 3, .984, .479, .33, .007, .042, 0xeeeae6);
+                    for (const end of [
+                        -1,
+                        1
+                    ])b(side / 3 + end * .141, .023, 0, .03, .046, .68, 0x4b4945);
+                }
                 break;
             }
         case 'kitchen':
@@ -4231,7 +4763,7 @@ function apartmentGraph(items, high, finish = 3, walkMode = false) {
     const indices = [];
     items.forEach((a, i)=>{
         if (a.gym !== undefined) indices[a.gym] = i;
-        else if (!a.off) furniture(shapes, a, i, a.k === homary || a.k === melva || a.k === ande ? supportHeight(a, rugs) : 0);
+        else if (!a.off) furniture(shapes, a, i, portable(a) ? lightHeight(a, items, rugs) : a.k === homary || a.k === melva || a.k === ande || a.k === besta ? supportHeight(a, rugs) : 0);
     });
     if (!indices.length) return shapes;
     const equipment = gymArray(items);
@@ -4578,7 +5110,7 @@ function symbol(a,i){
   patch(x,y,b,h,'url(#softLight)',r)
  }
  if(a.gym===undefined){
-  const round=['ande','trayTable','plant','lamp','wc','chair','patioChair'].includes(k)
+  const round=['portable','print','ande','trayTable','plant','lamp','wc','chair','patioChair'].includes(k)
   if(!round){
    out+=rectSvg(1.6,2.2,w+1,d+1,'#192e3433',radius)
    cushion(0,0,1,1,dark,k==='table'?3:radius)
@@ -4595,6 +5127,30 @@ function symbol(a,i){
      patch(x+.018,.035,.462-arm,.009,'#fff8',1)
      patch(x+.018,.268,.462-arm,.016,'#65523b25',1)
      patch(side+.023,.942,.454,.009,'#816c542e',1)
+    }
+    break
+   }
+   case 'besta':
+    patch(0,0,1,.95,tone,1)
+    for(let i=1;i<7;i++)patch(.035,.124*i,.93,.01,'#986d4633',0)
+    patch(.456,0,.088,.13,'#685c4d',1)
+    for(let j=0;j<3;j++)patch(.002+j/3,.95,.329,.05,'#fff',0)
+    break
+   case 'print':
+    patch(0,-2,1,5,'transparent',0)
+    patch(0,0,1,1,tone,0)
+    patch(.03,.78,.94,.22,'#803726',0)
+    break
+   case 'portable':{
+    const ink='stroke="#413b3466" stroke-width=".64"'
+    if(a.lit)oval(.5,.5,1.5,1.5,'#ffb63730','pointer-events="none"')
+    if(a.k===varmblixt){
+     oval(.5,.5,1,1,tone,ink);oval(.5,.47,.77,.77,'#ffbc6566')
+     oval(.5,.5,.37,.37,'#a54721');oval(.5,.5,.27,.27,'#f8bc73')
+    }else{
+     oval(.5,.5,1,1,a.lit?'#ffe6b5':'#ece9e1',ink)
+     oval(.5,.5,.54,.54,a.k===setago?'#fff9ee':tone,ink)
+     if(a.k===stoneware)oval(.5,.5,.28,.28,ivory)
     }
     break
    }
@@ -4917,7 +5473,17 @@ function createView(T,RoundedBoxGeometry,canvas){
   }
  }
  function materialMap(kind){
-  if(!kind||['steel','splash','enamel','sash'].includes(kind)||kind==='glass'||kind==='clearGlass')return null
+  if(kind==='linenLight'){
+   if(!maps.has(kind)){
+    const linen=texture(grain)
+    linen.wrapS=linen.wrapT=T.RepeatWrapping
+    linen.repeat.set(3,1)
+    linen.generateMipmaps=true;linen.minFilter=T.LinearMipmapLinearFilter
+    maps.set(kind,linen)
+   }
+   return maps.get(kind)
+  }
+  if(!kind||['opal','amber','steel','splash','enamel','sash'].includes(kind)||kind==='glass'||kind==='clearGlass')return null
   if(kind==='rubber')return rubber
   if(maps.has(kind))return maps.get(kind)
   if(kind==='frosted'||kind==='brushed'){
@@ -4973,7 +5539,7 @@ function createView(T,RoundedBoxGeometry,canvas){
   for(let i=0;i<128;i++)for(let j=0;j<128;j++){
    const k=4*(i*128+j)
    const wave=Math.sin(i*1.6+Math.sin(j*.08+i*.13)+Math.sin(j*.018)*3)
-   const detail=kind==='fabric'?(i%2===j%2?10:-12):kind==='oak'||kind==='walnut'?wave*13:0
+   const detail=kind==='clay'?(grain[k]<193?-47:-4):kind==='fabric'?(i%2===j%2?10:-12):kind==='oak'||kind==='walnut'?wave*13:0
    const n=kind==='gravel'?Math.min(255,125+grain[k]*.49+(grain[(k*7)%grain.length]-220)*.86):Math.min(255,172+grain[k]*.29+detail)
    a.set([n,n,n,255],k)
   }
@@ -4985,6 +5551,8 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function primitive(s){
   const {w,d,h,axis,surface}=s
+  if(lampProfiles[axis])return 'lampProfile'
+  if(axis===18)return 'ink'
   if(melvaSections[axis])return 'melva'
   if(axis===9)return 'trayRim'
   if(axis===10)return 'trayBase'
@@ -4997,6 +5565,8 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function geometry(type,s){
   switch(type){
+   case 'lampProfile':return new T.LatheGeometry(lampProfiles[s.axis].map(([x,y])=>new T.Vector2(x,y)),48)
+   case 'ink':return new T.CircleGeometry(.5,40)
    case 'melva':{
     const {w,d,h}=melvaSections[s.axis],{vertices,faces}=melvaMesh(s.axis,5)
     const temp=new T.BufferGeometry()
@@ -5044,7 +5614,21 @@ function createView(T,RoundedBoxGeometry,canvas){
    default:return new T.TorusGeometry(s.w/2,s.h/2,6,s.axis===7?16:32,s.axis===7?Math.PI:Math.PI*2)
   }
  }
+ const lamps=[]
  function update(shapes,room){
+  // Bound the lighting cost even when users duplicate lamps.
+  const active=shapes.filter(s=>['amber','opal','linenLight'].includes(s.surface.mapKind)).slice(0,3)
+  for(let i=0;i<Math.max(lamps.length,active.length);i++){
+   const s=active[i]
+   if(!lamps[i]){lamps[i]=new T.PointLight(0xffcc88,1,1.3,2);scene.add(lamps[i])}
+   const l=lamps[i]
+   l.visible=!!s
+   if(!s)continue
+   const amber=s.surface.mapKind==='amber'
+   l.color.setHex(amber?0xff7a2c:0xffd294)
+   l.position.set(s.x,s.y+(amber?.08:-.057),s.z)
+   l.intensity=amber?.075:.05
+  }
   renderer.shadowMap.needsUpdate=true
   // Scale a unit mesh and tint each instance. Different lengths and colours share a draw.
   const groups=new Map(),used=new Set()
@@ -5071,6 +5655,8 @@ function createView(T,RoundedBoxGeometry,canvas){
      const field=surfaceField(mapKind)
      const m=new T.MeshStandardMaterial({
      vertexColors:mapKind==='weave',
+     ...(mapKind==='amber'?{emissive:0xff4608,emissiveIntensity:.39}:
+        mapKind==='opal'||mapKind==='linenLight'?{emissive:0xffc481,emissiveIntensity:.48}:{}),
      ...(field?{map,bumpMap:map,bumpScale:field.paint?.00065:.0016}:{}),
      ...(mapKind==='sash'?{transparent:true,opacity:.23,depthWrite:false}:{}),
      roughness,metalness,...(map&&!field?{map,...(['wool','brushed','frosted'].includes(mapKind)?{}:{roughnessMap:map}),bumpMap:map,bumpScale:mapKind==='wool'?.003:.001}:{}),
@@ -5107,7 +5693,8 @@ function createView(T,RoundedBoxGeometry,canvas){
   for(const a of room.A)if(!a.off){
    const [x,z,w,d]=bounds(a)
    dummy.position.set((x+w/2)/100,.008+(a.contactHeight||0)/100,(z+d/2)/100);dummy.rotation.set(-Math.PI/2,0,0)
-   dummy.scale.set(w/80,d/80,1);dummy.updateMatrix();contacts.setMatrixAt(contacts.count++,dummy.matrix)
+   const factor=portable(a)?(a.k===stoneware?.005:.009):.0125
+   dummy.scale.set(w*factor,d*factor,1);dummy.updateMatrix();contacts.setMatrixAt(contacts.count++,dummy.matrix)
   }
   dummy.scale.set(1,1,1);contacts.instanceMatrix.needsUpdate=true;contacts.computeBoundingSphere()
   sun.target.position.set(room.W/200,0,room.D/200)
@@ -5131,6 +5718,7 @@ function createView(T,RoundedBoxGeometry,canvas){
   camera.lookAt(look.copy(camera.position).sub(dir));renderer.render(scene,camera)
  }
  function dispose(){
+  for(const l of lamps){scene.remove(l);l.dispose()}
   for(const m of cache.values()){m.geometry.dispose();m.dispose()}
   for(const m of materials.values())m.dispose()
   for(const t of maps.values())t.dispose();contacts?.dispose();patch.dispose();soft.dispose();sun.shadow.dispose();target.dispose();rubber.dispose();shadow.dispose();renderer.dispose()
@@ -5161,15 +5749,21 @@ function appendSolid(s){
   const {vertices,faces}=melvaMesh(s.axis,2)
   const points=vertices.map(([u,v,w])=>pt(u*s.w*100,y+v*s.h*100,w*s.d*100))
   for(const [a,b,c,d=a] of faces)quad(points[a],points[b],points[c],points[d],s.surface.color)
- }else if(s.axis===9||s.axis===10){
+ }else if(s.axis===18){
+  const centre=pt(0,y,0),point=t=>pt(s.w*50*C(t),y+s.h*50*S(t),0)
+  for(let i=0;i<24;i++)quad(centre,point(i*pi/12),point((i+1)*pi/12),centre,s.surface.color)
+ }else if(s.axis===9||s.axis===10||lampProfiles[s.axis]){
   // Hollow rims need inward faces too, and caps only on the two solid plates.
   origin.ring=true
-  const profile=s.axis===9?trayProfile:[[0,-.5],[.5,-.5],[.5,.5],[0,.5]]
+  const profile=s.axis===9?trayProfile:lampProfiles[s.axis]||[[0,-.5],[.5,-.5],[.5,.5],[0,.5]]
   const section=t=>profile.map(([r,h])=>pt(r*s.w*100*C(t),y+h*s.h*100,r*s.d*100*S(t)))
   let prev=section(0)
-  for(let i=1;i<=48;i++){
-   const next=section(i*pi/24)
-   for(let j=1;j<profile.length;j++)quad(prev[j-1],prev[j],next[j],next[j-1],s.surface.color)
+  const count=lampProfiles[s.axis]?24:48
+  const glow=['amber','opal','linenLight'].includes(s.surface.mapKind)
+  const tone=glow?tint(s.surface.color,1.18):s.surface.color
+  for(let i=1;i<=count;i++){
+   const next=section(i*2*pi/count)
+   for(let j=1;j<profile.length;j++)quad(prev[j-1],prev[j],next[j],next[j-1],tone)
    prev=next
   }
  }else if(s.axis===8){
@@ -5385,7 +5979,8 @@ function floor(){
  const finish=$('finish').selectedIndex
  let html=orientationSvg()+legendSvg()
  const ids=items.map((_,i)=>i).filter(i=>!items[i].off)
- ids.sort((i,j)=>(isRug(items[i])?-1:0)-(isRug(items[j])?-1:0))
+ const layerOf=a=>isRug(a)?-1:portable(a)||a.k===nineMoods?1:0
+ ids.sort((i,j)=>layerOf(items[i])-layerOf(items[j]))
  for(const i of ids)if(i!==selected||isRug(items[i])){
   if(zone>=0&&!overlap(footprint(items[i]),box,0))continue
   const node=symbol(items[i],i)
@@ -5410,10 +6005,16 @@ function warnings(){
  const areas=furnitureAreas(a),out=[]
  const hits=p=>areas.some(r=>overlap(p,r))
  if(barriers.some(hits)||areas.some(r=>!withinPlan(r)))out.push('Wand oder Raumgrenze')
+ if(a.k===nineMoods){
+  const u=Math.sin(a.r*pi/2),v=Math.cos(a.r*pi/2)
+  const back=footprint({...a,x:a.x+u*px*(a.d/2+1),z:a.z-v*px*(a.d/2+1),d:3})
+  if(!walls.some(r=>overlap(back,r,0)))out.push('Wandkontakt prüfen')
+  if((a.mount??112)+a.h>H)out.push('Deckenhöhe prüfen')
+ }
  if(heating.some(hits)&&!isRug(a))out.push('Heizkörper')
  if(wetAreas.some(hits))out.push('Bodengleiche Dusche')
  if(doorAreas.some(hits))out.push('Türbereich prüfen')
- for(const b of items)if(!b.off&&b!==a&&!isRug(a)&&!isRug(b)&&furnitureAreas(b).some(hits)){
+ for(const b of items)if(!b.off&&b!==a&&!isRug(a)&&!isRug(b)&&!separated(a,b)&&furnitureAreas(b).some(hits)){
   if((a.gym===0&&b.gym===1)||(a.gym===1&&b.gym===0))continue // Bench inside its rack.
   const pair=[catalog[a.k][1],catalog[b.k][1]]
   if(!(pair.includes('table')&&pair.includes('chair')))out.push(b.name)
@@ -5431,6 +6032,10 @@ function refresh(){
  $('active').value=selected
  $('editor').hidden=!get()
  const a=get()
+ $('lightToggle').hidden=!a||!portable(a)
+ $('lightToggle').textContent=a?.lit?'Licht ausschalten':'Licht einschalten'
+ $('mountField').hidden=a?.k!==nineMoods
+ if(a?.k===nineMoods)$('mount').value=a.mount??112
  $('tray').hidden=a?.k!==homary
  if(a?.k===homary){
   $('tray').textContent=a.trayOpen?'Tablett schließen':'Tablett aufschwenken'
@@ -5469,7 +6074,7 @@ function choose(k){
  const n=zone>=0?zone:Math.max(0,suggestions.findIndex(ns=>ns.includes(k)))
  change(()=>{
   if(replace&&get()){
-   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(k===homary||k===melva||k===ande||catalog[k][1]==='kitchen'?{}:{w:a.w,d:a.d}),seed:a.seed}
+   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(k===homary||k===melva||k===ande||livingProducts[k]||catalog[k][1]==='kitchen'?{}:{w:a.w,d:a.d}),seed:a.seed}
   }else{
    const a=makeItem(k,0,0);place(a,n);selected=items.push(a)-1
   }
@@ -5511,10 +6116,13 @@ map.onpointerdown=e=>{
 }
 map.onpointermove=e=>{
  if(!grab||grab.pointer!==e.pointerId||!get()||Math.hypot(grab.x-e.clientX,grab.y-e.clientY)<3)return
+ const old={...get()}
  const p=point(e),step=px*+$('snap').value
  get().x=Math.max(viewLeft,Math.min(viewRight,leftEdge+Math.round((p.x+grab.dx-leftEdge)/step)*step))
  get().z=Math.max(viewTop,Math.min(viewBottom,topEdge+Math.round((p.y+grab.dy-topEdge)/step)*step))
  if($('magnet').checked)snapItem(get(),items)
+ carryLamps(old,get(),items)
+ for(const lamp of items)if(!lamp.off&&onTop(lamp,get()))map.querySelector('[data-i="'+items.indexOf(lamp)+'"]')?.setAttribute('transform',symbolTransform(lamp))
  const node=map.querySelector('[data-i="'+selected+'"]')
  node?.setAttribute('transform',symbolTransform(get()))
  if(rowerHere()&&get()===erg()&&get().assembled){
@@ -5566,8 +6174,8 @@ function drawFlat(){
   const shapes=apartmentGraph(items,$('high').checked||v===2,$('finish').selectedIndex,v===2)
   if(gpu){
    const rugs=items.filter(a=>!a.off&&isRug(a))
-   const A=items.filter(a=>!a.off&&!isRug(a)).map(a=>({...a,
-    contactHeight:Math.max(0,...rugs.filter(b=>overlap(footprint(a),footprint(b))).map(b=>b.h)),
+   const A=items.filter(a=>!a.off&&!isRug(a)&&a.k!==nineMoods).map(a=>({...a,
+    contactHeight:portable(a)?lightHeight(a,items,rugs):Math.max(0,...rugs.filter(b=>overlap(footprint(a),footprint(b))).map(b=>b.h)),
     x:(a.x-leftEdge)/px,z:(a.z-topEdge)/px}))
    try{gpu.update(shapes,{A,W:sceneW,D:sceneD,light:lightState()})}catch{gpu.dispose();gpu=null}
   }
@@ -5725,8 +6333,9 @@ $('catalog').onclick=e=>{
  if(device&&gymFocus(zone)){restore(+device.dataset.device);$('picker').close();return}
  const fav=e.target.closest('[data-fav]');if(fav){useFavorite(+fav.dataset.fav);return}const el=e.target.closest('[data-k]');if(el)choose(+el.dataset.k)}
 $('tray').onclick=()=>{if(get()?.k===homary)change(()=>{get().trayOpen=!get().trayOpen})}
-$('turn').onclick=()=>change(()=>get().r=(get().r+1)%4)
-$('move').onchange=e=>{const n=+e.target.value;if(n>=0)change(()=>{place(get(),n);zone=n;three=false});else refresh()}
+$('lightToggle').onclick=()=>{if(get()&&portable(get()))change(()=>{get().lit=!get().lit})}
+$('turn').onclick=()=>change(()=>{const a=get(),old={...a};a.r=(a.r+1)%4;carryLamps(old,a,items)})
+$('move').onchange=e=>{const n=+e.target.value;if(n>=0)change(()=>{const old={...get()};place(get(),n);carryLamps(old,get(),items);zone=n;three=false});else refresh()}
 $('copy').onclick=()=>canAdd()&&change(()=>{const a={...get()};delete a.seed;place(a,Math.max(0,whichRoom(a)));selected=items.push(a)-1})
 $('remove').onclick=()=>change(()=>{get().off=true;selected=-1;$('bin').open=true})
 $('removed').onclick=e=>{
@@ -5735,12 +6344,13 @@ $('removed').onclick=e=>{
 }
 $('undo').onclick=()=>{if(undo.length){applyState(JSON.parse(undo.pop()));selected=-1;save();refresh()}}
 $('reset').onclick=()=>{if(zone<0&&confirm('Einrichtung und Licht der ganzen Wohnung einschließlich Terrasse zurücksetzen?'))change(()=>{applyState(initialPlan(-1));selected=zone=-1})}
-for(const [id,key] of Object.entries({b:'w',t:'d',h:'h',label:'name',color:'color',price:'price',product:'product',cx:'x',cy:'z'})){
+for(const [id,key] of Object.entries({mount:'mount',b:'w',t:'d',h:'h',label:'name',color:'color',price:'price',product:'product',cx:'x',cy:'z'})){
  $(id).onchange=e=>{
   const val=e.target.value.trim()
   if(!get()||(!val&&!['price','product'].includes(id))){refresh();return}
   const a={...get(),[key]:id==='label'||id==='color'||id==='product'?val:id==='cx'?leftEdge+px*Number(val):id==='cy'?topEdge+px*Number(val):Number(val)}
   if(validItems([a])&&validExtra(a))change(()=>{
+   if(key==='x'||key==='z')carryLamps(get(),a,items)
    items[selected]=a
    if(zone>=0&&(key==='x'||key==='z'))zone=whichRoom(a)
   });else{refresh();$('warning').textContent='Eingabe prüfen · positive Maße, gültiger Preis oder vollständige URL.'}
@@ -5800,9 +6410,9 @@ function checkPlan(q){
 function draft(q){
  const light=q.light.slice()
  if(!q.orientationVersion&&light[0]===0)light[0]=automaticNorth
- const seeded=seedFurniture(q.items.slice())
- // Only once per draft, so a restored example survives reload, links and undo.
- const items=legacyPlan&&q.examplesArchived!==true?archiveExamples(seeded):seeded
+ // Retire untouched placeholders before checking the new TV unit's footprint.
+ // Keep restored examples on subsequent loads, links and undo.
+ const items=seedFurniture(q.items.slice(),legacyPlan&&q.examplesArchived!==true)
  return {planId,orientationVersion:1,examplesArchived:true,items,light}
 }
 function lightState(){return [$('north').selectedIndex,+$('hour').value,$('finish').selectedIndex]}

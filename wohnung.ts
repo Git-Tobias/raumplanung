@@ -81,7 +81,7 @@ function withinPlan([x,z,w,d]:Region){
  const pad=Math.min(.75,w/4,d/4)
  return covers(roomParts,[x+pad,z+pad,w-2*pad,d-2*pad])
 }
-type ModelKind='kitchen'|'ande'|'melva'|'trayTable'|'sofa'|'pad'|'table'|'tv'|'cab'|'shelf'|'chair'|'bed'|'sink'|'wc'|'shower'|'tub'|'washer'|'fridge'|'hob'|'rug'|'plant'|'lamp'|'patioTable'|'patioChair'
+type ModelKind='besta'|'portable'|'print'|'kitchen'|'ande'|'melva'|'trayTable'|'sofa'|'pad'|'table'|'tv'|'cab'|'shelf'|'chair'|'bed'|'sink'|'wc'|'shower'|'tub'|'washer'|'fridge'|'hob'|'rug'|'plant'|'lamp'|'patioTable'|'patioChair'
 type Spec=[name:string,kind:ModelKind,width:number,depth:number,height:number,color:string]
 const maxItems=500
 const catalog:Spec[]=[
@@ -101,9 +101,14 @@ const catalog:Spec[]=[
  ['Backofen · Kochfeld und Abzug','kitchen',60,60,246,'#eee3d1'],
  ['Geschirrspüler · Glasoberschrank','kitchen',55,60,231,'#eee3d1'],
  ['Spüle · Armatur und Glasoberschrank','kitchen',62,60,231,'#eee3d1'],
- ['Fensterzeile · Ecke und Unterschränke','kitchen',185,60,231,'#eee3d1']
+ ['Fensterzeile · Ecke und Unterschränke','kitchen',185,60,231,'#eee3d1'],
+ ['IKEA BESTÅ · Selsviken Hochglanzweiß','besta',180,42,38,'#ded0ba'],
+ ['&Tradition SETAGO JH27 · Cognac, Weiß, Blau','portable',18,18,22,'#ac5934'],
+ ['MADO Nine Moods · 50 × 70 cm','print',50,2,70,'#bd8b59'],
+ ['IKEA VARMBLIXT · Glas Orange','portable',30,30,11,'#eb792b'],
+ ['Zara Home · Steingut und Leinen · Off-White','portable',24,24,27,'#e5daca']
 ]
-type Furn={trayOpen?:boolean,seed?:string,gym?:number,assembled?:boolean,price?:number,product?:string,name:string,k:number,x:number,z:number,w:number,d:number,h:number,r:number,color:string,off:boolean}
+type Furn={lit?:boolean,mount?:number,trayOpen?:boolean,seed?:string,gym?:number,assembled?:boolean,price?:number,product?:string,name:string,k:number,x:number,z:number,w:number,d:number,h:number,r:number,color:string,off:boolean}
 // Manufacturer dimensions, height and displayed EUR price on 30.12.2026.
 // Yarn colours and the scale of the woven loops are visual approximations.
 const bodensee=40
@@ -114,6 +119,45 @@ const homary=41,homaryId='living-homary-12774'
 const melva=42,melvaId='living-westwing-200415'
 // noo.ma FUR1087, 31.12.2026. Drawing 400 × 408 × 570 mm, FAQ Ø25 mm.
 const ande=43,andeId='living-nooma-fur1087'
+// Manufacturer dimensions, retail price snapshots and selected variants.
+// Poster SKU is the selected simple parameter, not the advertising campaign.
+// Its frame depth and elevation are assumptions. No product images are stored.
+const besta=50,setago=51,nineMoods=52,varmblixt=53,stoneware=54
+const livingProducts:Record<number,{product:string,price:number}>={
+ 50:{product:'https://www.ikea.com/de/de/p/besta-tv-bank-mit-tueren-eicheneff-wlas-selsviken-hochglanz-weiss-s59330715/',price:220},
+ 51:{product:'https://www.breuninger.com/de/marken/andtradition/tischleuchte-setago-jh27/1001659416/p/?variant=7f55fb30d1594cd88fce70692fd79718',price:134.99},
+ 52:{product:'https://www.westwing.de/poster-nine-moods-163013.html?simple=DEQ24MAD48206-210308',price:52.99},
+ 53:{product:'https://www.ikea.com/de/de/p/varmblixt-tisch-wandleuchte-led-orange-glas-rund-80499199/',price:39.99},
+ 54:{product:'https://www.zarahome.com/de/kleine-steinguttischlampe-l46152047',price:59.99}
+}
+const portable=(a:Furn)=>catalog[a.k][1]==='portable'
+function onTop(a:Furn,b:Furn){
+ if(!portable(a)||b.off||![3,7,13,31,ande,besta,homary].includes(b.k))return false
+ if(b.k===homary&&b.trayOpen)return false
+ if(b.k===ande||b.k===homary){
+  const radius=(Math.min(b.w,b.d)-(b.k===homary?2:0)-Math.max(a.w,a.d))/2
+  return Math.hypot(a.x-b.x,a.z-b.z)<=px*radius
+ }
+ return covers([footprint(b)],footprint(a))
+}
+function lightHeight(a:Furn,list:Furn[],rugs:Furn[]){
+ const base=list.find(b=>onTop(a,b))
+ if(!base)return supportHeight(a,rugs)
+ return supportHeight(base,rugs)+base.h*(base.k===ande?55/57:base.k===homary?.833:1)
+}
+function separated(a:Furn,b:Furn){
+ if(a.k===nineMoods&&b.k!==nineMoods)return b.h<=(a.mount??112)
+ if(b.k===nineMoods&&a.k!==nineMoods)return a.h<=(b.mount??112)
+ return onTop(a,b)||onTop(b,a)
+}
+function carryLamps(old:Furn,next:Furn,list:Furn[]){
+ const t=(next.r-old.r)*Math.PI/2,c=Math.cos(t),s=Math.sin(t)
+ for(const lamp of list)if(!lamp.off&&onTop(lamp,old)){
+  const x=lamp.x-old.x,z=lamp.z-old.z
+  lamp.x=next.x+c*x-s*z;lamp.z=next.z+s*x+c*z
+  lamp.r=(lamp.r+next.r-old.r+4)%4
+ }
+}
 const trayPivot=.44
 // The pivot and opening angle are estimated from the open and closed views.
 // The frame remains stationary. Offsets are fractions of the local diameter.
@@ -137,8 +181,8 @@ function makeItem(k:number,x:number,z:number):Furn{
  const info=k===bodensee?{product:'https://www.kibek.de/p/2127760017/bodensee',price:899}:
   k===homary?{product:'https://de.homary.com/lditem/modern-round-wood-rotating-tray-coffee-table-with-storage-metal-legs-in-natural-12774.html',price:329.99}:
   k===melva?{product:'https://www.westwing.de/sofa-melva-3-sitzer-156176.html',price:1749}:
-  k===ande?{product:'https://noo.ma/de/products/ande-side-table-frosty-blue',price:155}:{}
- return {k,name,x,z,w,d,h,color,r:0,off:false,...info}
+  k===ande?{product:'https://noo.ma/de/products/ande-side-table-frosty-blue',price:155}:livingProducts[k]??{}
+ return {k,name,x,z,w,d,h,color,r:0,off:false,...info,...(k===nineMoods?{mount:112}:{}),...(catalog[k][1]==='portable'?{lit:true}:{})}
 }
 function footprint(a:Furn):Region{
  const w=(a.r%2?a.d:a.w)*px,d=(a.r%2?a.w:a.d)*px
@@ -148,7 +192,7 @@ function inside(x:number,z:number,parts:Region[]){return parts.some(([u,v,w,d])=
 function whichRoom(a:Furn){return zoneAt(a.x,a.z)}
 function overlap(a:Region,b:Region,pad=.7){return a[0]+pad<b[0]+b[2]&&b[0]+pad<a[0]+a[2]&&a[1]+pad<b[1]+b[3]&&b[1]+pad<a[1]+a[3]}
 function validItems(items:Furn[]){
- return Array.isArray(items)&&items.length<=maxItems&&items.every(a=>a&&Number.isInteger(a.k)&&catalog[a.k]&&typeof a.name==='string'&&a.name.length<=60&&(a.trayOpen===undefined||typeof a.trayOpen==='boolean')&&typeof a.off==='boolean'&&typeof a.color==='string'&&(a.seed===undefined||typeof a.seed==='string'&&a.seed.length<=80)&&/^#[a-f0-9]{6}$/i.test(a.color)&&[0,1,2,3].includes(a.r)&&[a.w,a.d,a.h].every(n=>Number.isFinite(n)&&n>0&&n<=1200)&&[a.x,a.z].every(n=>Number.isFinite(n)&&Math.abs(n)<5000))
+ return Array.isArray(items)&&items.length<=maxItems&&items.every(a=>a&&Number.isInteger(a.k)&&catalog[a.k]&&typeof a.name==='string'&&a.name.length<=60&&(a.lit===undefined||typeof a.lit==='boolean')&&(a.mount===undefined||Number.isFinite(a.mount)&&a.mount>=0&&a.mount<=H)&&(a.trayOpen===undefined||typeof a.trayOpen==='boolean')&&typeof a.off==='boolean'&&typeof a.color==='string'&&(a.seed===undefined||typeof a.seed==='string'&&a.seed.length<=80)&&/^#[a-f0-9]{6}$/i.test(a.color)&&[0,1,2,3].includes(a.r)&&[a.w,a.d,a.h].every(n=>Number.isFinite(n)&&n>0&&n<=1200)&&[a.x,a.z].every(n=>Number.isFinite(n)&&Math.abs(n)<5000))
 }
 
 const data:[string,number,number,number,number,number,string][]=[
@@ -179,7 +223,7 @@ function gymArray(list:Furn[]):Device[]{
  })
 }
 function snapItem(a:Furn,list:Furn[]){
- const candidates=placementBarriers.concat(list.filter(b=>b!==a&&!b.off&&!isRug(b)&&!isRug(a)).flatMap(furnitureAreas))
+ const candidates=placementBarriers.concat(list.filter(b=>b!==a&&!b.off&&!isRug(b)&&!isRug(a)&&!separated(a,b)).flatMap(furnitureAreas))
  const [x,z,w,d]=footprint(a)
  const near=(l:number,s:number,lo:number,span:number,axis:number)=>{
   let best=7*px,delta=0
@@ -207,10 +251,26 @@ function archiveExamples(list:Furn[]){
   return {...a,off:true}
  })
 }
-function seedFurniture(items:Furn[]){
+function seedFurniture(items:Furn[],archive=false){
  const ids=new Set(items.map(a=>a.seed))
  for(const {id,k,x,z,r} of additions)if(!ids.has(id)&&items.length<maxItems){
-  const next={...makeItem(k,x,z),r,seed:id}
+  const next:Furn={...makeItem(k,x,z),r,seed:id}
+  if(livingProducts[k]){
+   if(archive){items=archiveExamples(items);archive=false}
+   if(portable(next)){
+    const host=(key:number)=>items.find(a=>!a.off&&a.k===key&&whichRoom(a)===0)
+    const base=(k===setago&&host(ande))||host(besta)
+    if(base){
+     const x=k===setago?0:(k===varmblixt?1:-1)*base.w*px/3,t=base.r*Math.PI/2
+     next.x=base.x+Math.cos(t)*x;next.z=base.z+Math.sin(t)*x
+     next.r=base.k===ande?(base.r+3)%4:base.r
+     next.off=!onTop(next,base)
+    }else next.off=true
+   }
+   const area=footprint(next)
+   next.off=next.off||!withinPlan(area)||placementBarriers.concat(doorAreas).some(r=>overlap(area,r))||
+    items.some(a=>!a.off&&!isRug(a)&&!separated(next,a)&&furnitureAreas(a).some(p=>overlap(area,p)))
+  }
   if(id.startsWith('kitchen-')){
    const area=footprint(next)
    // Older versions may still have the original generic kitchen in place.
@@ -228,7 +288,7 @@ function seedFurniture(items:Furn[]){
    const area=footprint(next)
    // Respect cleared rooms, custom furniture and open trays.
    next.off=!items.some(a=>!a.off&&whichRoom(a)===0)||
-    items.some(a=>!a.off&&!isRug(a)&&furnitureAreas(a).some(p=>overlap(area,p)))||
+    items.some(a=>!a.off&&!isRug(a)&&!onTop(a,next)&&furnitureAreas(a).some(p=>overlap(area,p)))||
     placementBarriers.concat(doorAreas).some(p=>overlap(area,p))
   }
   if(id===melvaId){
@@ -277,5 +337,5 @@ function seedFurniture(items:Furn[]){
   items.push(next)
   ids.add(id)
  }
- return items
+ return archive?archiveExamples(items):items
 }

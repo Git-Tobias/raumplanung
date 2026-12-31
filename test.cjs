@@ -51,7 +51,7 @@ legacy.items=legacy.items.filter(o=>!o.seed)
 legacy.light=[0,12,2]
 const revised=draft(legacy)
 assert.equal(revised.light[0],automaticNorth)
-assert.equal(revised.items.length,legacy.items.length+17)
+assert.equal(revised.items.length,legacy.items.length+22)
 assert.equal(draft(revised).items.length,revised.items.length)
 revised.light[0]=0
 assert.equal(draft(revised).light[0],0,'explizite Wahl des Nordpfeils merken')
@@ -189,10 +189,10 @@ rug.off=true
 assert(draft(revised).items.find(o=>o.seed===rug.seed).off,'entfernter Teppich bleibt entfernt')
 assert(map.innerHTML.indexOf('data-i="'+items.findIndex(o=>o.k===bodensee)+'"')<map.innerHTML.indexOf('data-i="3"'))
 const activeOutside=list=>list.filter(a=>!a.off&&a.gym===undefined&&whichRoom(a)!==gymZone)
-assert.deepEqual(activeOutside(items).map(a=>a.k).sort(),[40,41,42,43,44,45,46,47,48,49])
+assert.deepEqual(activeOutside(items).map(a=>a.k).sort(),[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54])
 assert.equal(items.filter(a=>a.gym!==undefined&&!a.off).length,10)
 assert(items.filter(a=>a.seed?.startsWith('deck-')).every(a=>a.off))
-assert.deepEqual(activeOutside(initialPlan(-1).items).map(a=>a.k).sort(),[40,41,42,43,44,45,46,47,48,49])
+assert.deepEqual(activeOutside(initialPlan(-1).items).map(a=>a.k).sort(),[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54])
 const kitchen=list=>list.filter(a=>a.seed?.startsWith('kitchen-'))
 const units=kitchen(items)
 assert.equal(units.length,6)
@@ -216,6 +216,46 @@ assert(!retained.items[26].off&&kitchen(retained.items)[0].off)
 const removedKitchen=JSON.parse(state())
 for(const o of kitchen(removedKitchen.items))o.off=true
 assert(kitchen(draft(removedKitchen).items).every(a=>a.off))
+const beforeFive=JSON.parse(state())
+beforeFive.items=beforeFive.items.filter(a=>a.k<50)
+const fresh=draft(beforeFive),again=draft(fresh)
+assert.deepEqual(again,fresh)
+assert.deepEqual(fresh.items,items)
+const bench=items.find(a=>a.k===besta),art=items.find(a=>a.k===nineMoods)
+assert.equal(bench.z,items[0].z)
+assert.equal(art.mount,112)
+assert(art.product.endsWith('simple=DEQ24MAD48206-210308'))
+assert.deepEqual(items.filter(a=>a.k>=50).map(a=>[a.w,a.d,a.h]),[[180,42,38],[18,18,22],[50,2,70],[30,30,11],[24,24,27]])
+const lights=items.filter(portable)
+assert.deepEqual(lights.map(l=>lightHeight(l,items,[rug])),[55,38,38])
+assert(lights.every(l=>l.lit&&!l.off))
+const added=items.filter(a=>a.k>=50)
+assert.equal(Math.round(added.reduce((v,a)=>v+a.price,0)*100),50796)
+for(const lamp of lights){
+ const shapes=[]
+ furniture(shapes,lamp,3,38)
+ assert(Math.abs(Math.max(...shapes.map(o=>o.y+o.h/2))-(38+lamp.h)/100)<1e-6)
+}
+const move={...bench},litCopy=lights.map(a=>({...a}))
+move.r=2;move.x-=90
+carryLamps(bench,move,litCopy)
+assert(litCopy.slice(1).every(o=>onTop(o,move)))
+assert.deepEqual(litCopy[0],lights[0])
+const oldAnde=beforeFive.items.find(o=>o.k===ande)
+oldAnde.z+=6
+assert.equal(draft(beforeFive).items.find(o=>o.k===setago).z,oldAnde.z)
+oldAnde.off=true
+const fallback=draft(beforeFive).items
+assert(onTop(fallback.find(a=>a.k===setago),fallback.find(a=>a.k===besta)))
+const cleanCopy=JSON.parse(state())
+cleanCopy.items.find(o=>o.k===stoneware).off=true
+assert(draft(cleanCopy).items.find(o=>o.k===stoneware).off)
+const beforeLights=state()
+selected=items.findIndex(o=>o.k===setago)
+$('lightToggle').onclick()
+assert(!get().lit)
+$('undo').onclick()
+assert.equal(state(),beforeLights)
 const archived=state(),older=JSON.parse(archived)
 delete older.examplesArchived
 for(const a of older.items)if(a.gym===undefined&&!gymFocus(whichRoom(a)))a.off=false
@@ -240,7 +280,7 @@ assert.equal(state(),archived)
 focus(-1)
 assert(map.innerHTML.includes('stoneBed'))
 // Exercise the room controls with a populated test fixture in every room.
-for(const a of items)if(!gymFocus(whichRoom(a))&&whichRoom(a)!==5&&a.k!==1)a.off=false
+for(const a of items)if(!gymFocus(whichRoom(a))&&whichRoom(a)!==5&&whichRoom(a)!==0&&a.k!==1)a.off=false
 refresh()
 const original=state()
 assert($('clearRoom').hidden&&$('panel').hidden&&$('erg').hidden)
@@ -554,6 +594,6 @@ gpu=createView(mock,Mock,$('gl'));overview();assert(gpu&&renders)
 const allocatedBefore=allocated;drawFlat();assert.equal(allocatedBefore,allocated);overview();assert.equal(allocatedBefore,allocated)
 walk(1);assert(gpu);gpu.dispose();assert(released>5)
 `)
-console.log('OK · Fotoküche, Beispielmöbel archivieren und wiederherstellen, Ande Frosty Blue, Westwing Melva, Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 50 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
+console.log('OK · BESTÅ, SETAGO, MADO, VARMBLIXT, Steingut, Fotoküche, Beispielmöbel archivieren und wiederherstellen, Ande Frosty Blue, Westwing Melva, Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 55 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

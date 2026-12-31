@@ -311,7 +311,7 @@ function symbol(a,i){
   patch(x,y,b,h,'url(#softLight)',r)
  }
  if(a.gym===undefined){
-  const round=['ande','trayTable','plant','lamp','wc','chair','patioChair'].includes(k)
+  const round=['portable','print','ande','trayTable','plant','lamp','wc','chair','patioChair'].includes(k)
   if(!round){
    out+=rectSvg(1.6,2.2,w+1,d+1,'#192e3433',radius)
    cushion(0,0,1,1,dark,k==='table'?3:radius)
@@ -328,6 +328,30 @@ function symbol(a,i){
      patch(x+.018,.035,.462-arm,.009,'#fff8',1)
      patch(x+.018,.268,.462-arm,.016,'#65523b25',1)
      patch(side+.023,.942,.454,.009,'#816c542e',1)
+    }
+    break
+   }
+   case 'besta':
+    patch(0,0,1,.95,tone,1)
+    for(let i=1;i<7;i++)patch(.035,.124*i,.93,.01,'#986d4633',0)
+    patch(.456,0,.088,.13,'#685c4d',1)
+    for(let j=0;j<3;j++)patch(.002+j/3,.95,.329,.05,'#fff',0)
+    break
+   case 'print':
+    patch(0,-2,1,5,'transparent',0)
+    patch(0,0,1,1,tone,0)
+    patch(.03,.78,.94,.22,'#803726',0)
+    break
+   case 'portable':{
+    const ink='stroke="#413b3466" stroke-width=".64"'
+    if(a.lit)oval(.5,.5,1.5,1.5,'#ffb63730','pointer-events="none"')
+    if(a.k===varmblixt){
+     oval(.5,.5,1,1,tone,ink);oval(.5,.47,.77,.77,'#ffbc6566')
+     oval(.5,.5,.37,.37,'#a54721');oval(.5,.5,.27,.27,'#f8bc73')
+    }else{
+     oval(.5,.5,1,1,a.lit?'#ffe6b5':'#ece9e1',ink)
+     oval(.5,.5,.54,.54,a.k===setago?'#fff9ee':tone,ink)
+     if(a.k===stoneware)oval(.5,.5,.28,.28,ivory)
     }
     break
    }

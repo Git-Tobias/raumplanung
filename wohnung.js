@@ -40,7 +40,8 @@ function floor(){
  const finish=$('finish').selectedIndex
  let html=orientationSvg()+legendSvg()
  const ids=items.map((_,i)=>i).filter(i=>!items[i].off)
- ids.sort((i,j)=>(isRug(items[i])?-1:0)-(isRug(items[j])?-1:0))
+ const layerOf=a=>isRug(a)?-1:portable(a)||a.k===nineMoods?1:0
+ ids.sort((i,j)=>layerOf(items[i])-layerOf(items[j]))
  for(const i of ids)if(i!==selected||isRug(items[i])){
   if(zone>=0&&!overlap(footprint(items[i]),box,0))continue
   const node=symbol(items[i],i)
@@ -65,10 +66,16 @@ function warnings(){
  const areas=furnitureAreas(a),out=[]
  const hits=p=>areas.some(r=>overlap(p,r))
  if(barriers.some(hits)||areas.some(r=>!withinPlan(r)))out.push('Wand oder Raumgrenze')
+ if(a.k===nineMoods){
+  const u=Math.sin(a.r*pi/2),v=Math.cos(a.r*pi/2)
+  const back=footprint({...a,x:a.x+u*px*(a.d/2+1),z:a.z-v*px*(a.d/2+1),d:3})
+  if(!walls.some(r=>overlap(back,r,0)))out.push('Wandkontakt prüfen')
+  if((a.mount??112)+a.h>H)out.push('Deckenhöhe prüfen')
+ }
  if(heating.some(hits)&&!isRug(a))out.push('Heizkörper')
  if(wetAreas.some(hits))out.push('Bodengleiche Dusche')
  if(doorAreas.some(hits))out.push('Türbereich prüfen')
- for(const b of items)if(!b.off&&b!==a&&!isRug(a)&&!isRug(b)&&furnitureAreas(b).some(hits)){
+ for(const b of items)if(!b.off&&b!==a&&!isRug(a)&&!isRug(b)&&!separated(a,b)&&furnitureAreas(b).some(hits)){
   if((a.gym===0&&b.gym===1)||(a.gym===1&&b.gym===0))continue // Bench inside its rack.
   const pair=[catalog[a.k][1],catalog[b.k][1]]
   if(!(pair.includes('table')&&pair.includes('chair')))out.push(b.name)
@@ -86,6 +93,10 @@ function refresh(){
  $('active').value=selected
  $('editor').hidden=!get()
  const a=get()
+ $('lightToggle').hidden=!a||!portable(a)
+ $('lightToggle').textContent=a?.lit?'Licht ausschalten':'Licht einschalten'
+ $('mountField').hidden=a?.k!==nineMoods
+ if(a?.k===nineMoods)$('mount').value=a.mount??112
  $('tray').hidden=a?.k!==homary
  if(a?.k===homary){
   $('tray').textContent=a.trayOpen?'Tablett schließen':'Tablett aufschwenken'
@@ -124,7 +135,7 @@ function choose(k){
  const n=zone>=0?zone:Math.max(0,suggestions.findIndex(ns=>ns.includes(k)))
  change(()=>{
   if(replace&&get()){
-   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(k===homary||k===melva||k===ande||catalog[k][1]==='kitchen'?{}:{w:a.w,d:a.d}),seed:a.seed}
+   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(k===homary||k===melva||k===ande||livingProducts[k]||catalog[k][1]==='kitchen'?{}:{w:a.w,d:a.d}),seed:a.seed}
   }else{
    const a=makeItem(k,0,0);place(a,n);selected=items.push(a)-1
   }
@@ -166,10 +177,13 @@ map.onpointerdown=e=>{
 }
 map.onpointermove=e=>{
  if(!grab||grab.pointer!==e.pointerId||!get()||Math.hypot(grab.x-e.clientX,grab.y-e.clientY)<3)return
+ const old={...get()}
  const p=point(e),step=px*+$('snap').value
  get().x=Math.max(viewLeft,Math.min(viewRight,leftEdge+Math.round((p.x+grab.dx-leftEdge)/step)*step))
  get().z=Math.max(viewTop,Math.min(viewBottom,topEdge+Math.round((p.y+grab.dy-topEdge)/step)*step))
  if($('magnet').checked)snapItem(get(),items)
+ carryLamps(old,get(),items)
+ for(const lamp of items)if(!lamp.off&&onTop(lamp,get()))map.querySelector('[data-i="'+items.indexOf(lamp)+'"]')?.setAttribute('transform',symbolTransform(lamp))
  const node=map.querySelector('[data-i="'+selected+'"]')
  node?.setAttribute('transform',symbolTransform(get()))
  if(rowerHere()&&get()===erg()&&get().assembled){
@@ -221,8 +235,8 @@ function drawFlat(){
   const shapes=apartmentGraph(items,$('high').checked||v===2,$('finish').selectedIndex,v===2)
   if(gpu){
    const rugs=items.filter(a=>!a.off&&isRug(a))
-   const A=items.filter(a=>!a.off&&!isRug(a)).map(a=>({...a,
-    contactHeight:Math.max(0,...rugs.filter(b=>overlap(footprint(a),footprint(b))).map(b=>b.h)),
+   const A=items.filter(a=>!a.off&&!isRug(a)&&a.k!==nineMoods).map(a=>({...a,
+    contactHeight:portable(a)?lightHeight(a,items,rugs):Math.max(0,...rugs.filter(b=>overlap(footprint(a),footprint(b))).map(b=>b.h)),
     x:(a.x-leftEdge)/px,z:(a.z-topEdge)/px}))
    try{gpu.update(shapes,{A,W:sceneW,D:sceneD,light:lightState()})}catch{gpu.dispose();gpu=null}
   }
@@ -380,8 +394,9 @@ $('catalog').onclick=e=>{
  if(device&&gymFocus(zone)){restore(+device.dataset.device);$('picker').close();return}
  const fav=e.target.closest('[data-fav]');if(fav){useFavorite(+fav.dataset.fav);return}const el=e.target.closest('[data-k]');if(el)choose(+el.dataset.k)}
 $('tray').onclick=()=>{if(get()?.k===homary)change(()=>{get().trayOpen=!get().trayOpen})}
-$('turn').onclick=()=>change(()=>get().r=(get().r+1)%4)
-$('move').onchange=e=>{const n=+e.target.value;if(n>=0)change(()=>{place(get(),n);zone=n;three=false});else refresh()}
+$('lightToggle').onclick=()=>{if(get()&&portable(get()))change(()=>{get().lit=!get().lit})}
+$('turn').onclick=()=>change(()=>{const a=get(),old={...a};a.r=(a.r+1)%4;carryLamps(old,a,items)})
+$('move').onchange=e=>{const n=+e.target.value;if(n>=0)change(()=>{const old={...get()};place(get(),n);carryLamps(old,get(),items);zone=n;three=false});else refresh()}
 $('copy').onclick=()=>canAdd()&&change(()=>{const a={...get()};delete a.seed;place(a,Math.max(0,whichRoom(a)));selected=items.push(a)-1})
 $('remove').onclick=()=>change(()=>{get().off=true;selected=-1;$('bin').open=true})
 $('removed').onclick=e=>{
@@ -390,12 +405,13 @@ $('removed').onclick=e=>{
 }
 $('undo').onclick=()=>{if(undo.length){applyState(JSON.parse(undo.pop()));selected=-1;save();refresh()}}
 $('reset').onclick=()=>{if(zone<0&&confirm('Einrichtung und Licht der ganzen Wohnung einschließlich Terrasse zurücksetzen?'))change(()=>{applyState(initialPlan(-1));selected=zone=-1})}
-for(const [id,key] of Object.entries({b:'w',t:'d',h:'h',label:'name',color:'color',price:'price',product:'product',cx:'x',cy:'z'})){
+for(const [id,key] of Object.entries({mount:'mount',b:'w',t:'d',h:'h',label:'name',color:'color',price:'price',product:'product',cx:'x',cy:'z'})){
  $(id).onchange=e=>{
   const val=e.target.value.trim()
   if(!get()||(!val&&!['price','product'].includes(id))){refresh();return}
   const a={...get(),[key]:id==='label'||id==='color'||id==='product'?val:id==='cx'?leftEdge+px*Number(val):id==='cy'?topEdge+px*Number(val):Number(val)}
   if(validItems([a])&&validExtra(a))change(()=>{
+   if(key==='x'||key==='z')carryLamps(get(),a,items)
    items[selected]=a
    if(zone>=0&&(key==='x'||key==='z'))zone=whichRoom(a)
   });else{refresh();$('warning').textContent='Eingabe prüfen · positive Maße, gültiger Preis oder vollständige URL.'}

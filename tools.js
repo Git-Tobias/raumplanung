@@ -37,9 +37,9 @@ function checkPlan(q){
 function draft(q){
  const light=q.light.slice()
  if(!q.orientationVersion&&light[0]===0)light[0]=automaticNorth
- const seeded=seedFurniture(q.items.slice())
- // Only once per draft, so a restored example survives reload, links and undo.
- const items=legacyPlan&&q.examplesArchived!==true?archiveExamples(seeded):seeded
+ // Retire untouched placeholders before checking the new TV unit's footprint.
+ // Keep restored examples on subsequent loads, links and undo.
+ const items=seedFurniture(q.items.slice(),legacyPlan&&q.examplesArchived!==true)
  return {planId,orientationVersion:1,examplesArchived:true,items,light}
 }
 function lightState(){return [$('north').selectedIndex,+$('hour').value,$('finish').selectedIndex]}

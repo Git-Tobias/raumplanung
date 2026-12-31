@@ -74,7 +74,17 @@ function createView(T,RoundedBoxGeometry,canvas){
   }
  }
  function materialMap(kind){
-  if(!kind||['steel','splash','enamel','sash'].includes(kind)||kind==='glass'||kind==='clearGlass')return null
+  if(kind==='linenLight'){
+   if(!maps.has(kind)){
+    const linen=texture(grain)
+    linen.wrapS=linen.wrapT=T.RepeatWrapping
+    linen.repeat.set(3,1)
+    linen.generateMipmaps=true;linen.minFilter=T.LinearMipmapLinearFilter
+    maps.set(kind,linen)
+   }
+   return maps.get(kind)
+  }
+  if(!kind||['opal','amber','steel','splash','enamel','sash'].includes(kind)||kind==='glass'||kind==='clearGlass')return null
   if(kind==='rubber')return rubber
   if(maps.has(kind))return maps.get(kind)
   if(kind==='frosted'||kind==='brushed'){
@@ -130,7 +140,7 @@ function createView(T,RoundedBoxGeometry,canvas){
   for(let i=0;i<128;i++)for(let j=0;j<128;j++){
    const k=4*(i*128+j)
    const wave=Math.sin(i*1.6+Math.sin(j*.08+i*.13)+Math.sin(j*.018)*3)
-   const detail=kind==='fabric'?(i%2===j%2?10:-12):kind==='oak'||kind==='walnut'?wave*13:0
+   const detail=kind==='clay'?(grain[k]<193?-47:-4):kind==='fabric'?(i%2===j%2?10:-12):kind==='oak'||kind==='walnut'?wave*13:0
    const n=kind==='gravel'?Math.min(255,125+grain[k]*.49+(grain[(k*7)%grain.length]-220)*.86):Math.min(255,172+grain[k]*.29+detail)
    a.set([n,n,n,255],k)
   }
@@ -142,6 +152,8 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function primitive(s){
   const {w,d,h,axis,surface}=s
+  if(lampProfiles[axis])return 'lampProfile'
+  if(axis===18)return 'ink'
   if(melvaSections[axis])return 'melva'
   if(axis===9)return 'trayRim'
   if(axis===10)return 'trayBase'
@@ -154,6 +166,8 @@ function createView(T,RoundedBoxGeometry,canvas){
  }
  function geometry(type,s){
   switch(type){
+   case 'lampProfile':return new T.LatheGeometry(lampProfiles[s.axis].map(([x,y])=>new T.Vector2(x,y)),48)
+   case 'ink':return new T.CircleGeometry(.5,40)
    case 'melva':{
     const {w,d,h}=melvaSections[s.axis],{vertices,faces}=melvaMesh(s.axis,5)
     const temp=new T.BufferGeometry()
@@ -201,7 +215,21 @@ function createView(T,RoundedBoxGeometry,canvas){
    default:return new T.TorusGeometry(s.w/2,s.h/2,6,s.axis===7?16:32,s.axis===7?Math.PI:Math.PI*2)
   }
  }
+ const lamps=[]
  function update(shapes,room){
+  // Bound the lighting cost even when users duplicate lamps.
+  const active=shapes.filter(s=>['amber','opal','linenLight'].includes(s.surface.mapKind)).slice(0,3)
+  for(let i=0;i<Math.max(lamps.length,active.length);i++){
+   const s=active[i]
+   if(!lamps[i]){lamps[i]=new T.PointLight(0xffcc88,1,1.3,2);scene.add(lamps[i])}
+   const l=lamps[i]
+   l.visible=!!s
+   if(!s)continue
+   const amber=s.surface.mapKind==='amber'
+   l.color.setHex(amber?0xff7a2c:0xffd294)
+   l.position.set(s.x,s.y+(amber?.08:-.057),s.z)
+   l.intensity=amber?.075:.05
+  }
   renderer.shadowMap.needsUpdate=true
   // Scale a unit mesh and tint each instance. Different lengths and colours share a draw.
   const groups=new Map(),used=new Set()
@@ -228,6 +256,8 @@ function createView(T,RoundedBoxGeometry,canvas){
      const field=surfaceField(mapKind)
      const m=new T.MeshStandardMaterial({
      vertexColors:mapKind==='weave',
+     ...(mapKind==='amber'?{emissive:0xff4608,emissiveIntensity:.39}:
+        mapKind==='opal'||mapKind==='linenLight'?{emissive:0xffc481,emissiveIntensity:.48}:{}),
      ...(field?{map,bumpMap:map,bumpScale:field.paint?.00065:.0016}:{}),
      ...(mapKind==='sash'?{transparent:true,opacity:.23,depthWrite:false}:{}),
      roughness,metalness,...(map&&!field?{map,...(['wool','brushed','frosted'].includes(mapKind)?{}:{roughnessMap:map}),bumpMap:map,bumpScale:mapKind==='wool'?.003:.001}:{}),
@@ -264,7 +294,8 @@ function createView(T,RoundedBoxGeometry,canvas){
   for(const a of room.A)if(!a.off){
    const [x,z,w,d]=bounds(a)
    dummy.position.set((x+w/2)/100,.008+(a.contactHeight||0)/100,(z+d/2)/100);dummy.rotation.set(-Math.PI/2,0,0)
-   dummy.scale.set(w/80,d/80,1);dummy.updateMatrix();contacts.setMatrixAt(contacts.count++,dummy.matrix)
+   const factor=portable(a)?(a.k===stoneware?.005:.009):.0125
+   dummy.scale.set(w*factor,d*factor,1);dummy.updateMatrix();contacts.setMatrixAt(contacts.count++,dummy.matrix)
   }
   dummy.scale.set(1,1,1);contacts.instanceMatrix.needsUpdate=true;contacts.computeBoundingSphere()
   sun.target.position.set(room.W/200,0,room.D/200)
@@ -288,6 +319,7 @@ function createView(T,RoundedBoxGeometry,canvas){
   camera.lookAt(look.copy(camera.position).sub(dir));renderer.render(scene,camera)
  }
  function dispose(){
+  for(const l of lamps){scene.remove(l);l.dispose()}
   for(const m of cache.values()){m.geometry.dispose();m.dispose()}
   for(const m of materials.values())m.dispose()
   for(const t of maps.values())t.dispose();contacts?.dispose();patch.dispose();soft.dispose();sun.shadow.dispose();target.dispose();rubber.dispose();shadow.dispose();renderer.dispose()
