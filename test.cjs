@@ -12,6 +12,38 @@ const env={localStorage:{getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)},
 return vm.runInNewContext(program+';\n'+test,env)
 }
 async function test(){
+const legacyIds=JSON.parse(fs.readFileSync('tests/catalog.json','utf8'))
+run(`
+const prior=${JSON.stringify(legacyIds)}
+assert.deepEqual(models.slice(0,prior.length).map(m=>m.id),prior)
+assert.equal(slots.size,models.length)
+for(const [k,m] of models.entries()){
+ assert.equal(slot(m.id),k)
+ const item=makeItem(k,200,250)
+ assert.equal(item.product,m.product)
+ assert.equal(item.price,undefined)
+ assert.equal(portable(item),m.spec[1]==='portable')
+ if(m.top)assert(onTop(makeItem(setago,200,250),item))
+}
+assert.equal(new Set(additions.map(a=>a.id)).size,additions.length)
+assert(suggestions.flat().every(k=>models[k]))
+const stable=state()
+focus(0);selected=items.findIndex(o=>o.k===melva);refresh()
+assert.equal($('objectTools').hidden,false)
+assert.equal($('itemName').textContent,get().name)
+assert(!$('copy').hidden)
+$('deselect').onclick()
+assert($('objectTools').hidden)
+assert.equal(stable,state())
+focus(gymZone);selected=items.indexOf(erg());refresh()
+assert($('copy').hidden&&$('replace').hidden)
+assert.equal(stable,state())
+motionQuality(50);motionQuality(50);assert.equal(motionScale,1)
+motionQuality(50);assert(motionScale<1)
+`)
+assert(!html.includes('/* THEME */'))
+assert(!html.includes('id=add '))
+
 assert.doesNotMatch(html,/structureFields|morePart|rotatePart|dropPart|Bauteil wählen/)
 run(`
 const browse=(u,b)=>free((u-leftEdge)/px,(b-topEdge)/px)

@@ -1,1 +1,15 @@
-{"compilerOptions":{"strict":true,"target":"ES2022","noEmit":true,"module":"ESNext"},"files":["room.ts","plan.ts","wohnung.ts","models.ts"]}
+{
+  "compilerOptions": {"strict":true, "target":"ES2022", "noEmit":true, "module":"ESNext"},
+  "files": [
+    "room.ts", "models/materials/surfaces.ts", "models/equipment/graph.ts",
+    "catalog/models.ts", "catalog/equipment.ts", "plans/types.ts",
+    "plan.ts", "plans/terrace.ts", "plans/inventory.ts",
+    "wohnung.ts", "geometry/placement.ts", "storage/inventory.ts",
+    "models/architecture/terrace.ts", "models/architecture/bath.ts",
+    "models/architecture/details.ts", "models/architecture/building.ts",
+    "models/furniture/components.ts", "models/furniture/homary.ts",
+    "models/furniture/melva.ts", "models/furniture/kitchen.ts",
+    "models/furniture/lights.ts", "models/furniture/art.ts",
+    "models/furniture/items.ts", "models.ts"
+  ]
+}

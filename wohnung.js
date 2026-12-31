@@ -7,8 +7,8 @@ const names=['Wohnung']
 function save(){
  const key=slotKey()
  mem[key]=state()
- try{localStorage.setItem(key,mem[key]);$('saved').textContent='✓ '+names[profile]+' · '+variantName()+' · lokal gespeichert'}
- catch{$('saved').textContent='Speicherung blockiert · Bitte Plan exportieren'}
+ try{localStorage.setItem(key,mem[key]);if($('live').textContent?.startsWith('Speicherung blockiert'))$('live').textContent='';$('saved').textContent='✓ '+names[profile]+' · '+variantName()+' · lokal gespeichert'}
+ catch{$('saved').textContent='Speicherung blockiert · Bitte Plan exportieren';$('live').textContent=$('saved').textContent}
  queueCloud()
 }
 function switchProfile(i,n){
@@ -133,6 +133,7 @@ function refresh(){
  $('tip').textContent=three?'Zum Drehen ziehen · Zoomen mit Mausrad oder zwei Fingern':'Mit Mausrad oder zwei Fingern zoomen · Freie Fläche ziehen · Begehen startet im Ausschnitt'
  if(v===2)$('tip').textContent='Ziehen zum Umsehen · Pfeile oder WASD zum Gehen · Startpunkt über Raumwahl'
  if(measuring)$('tip').textContent='Zwei Punkte im Plan antippen · Erneut tippen für neue Messung'
+ updateWorkspace()
  map.style.visibility=three?'hidden':'visible'
  if(three)drawFlat();else{$('soft').hidden=true;$('gl').hidden=true;floor()}
 }
@@ -158,7 +159,7 @@ function choose(k){
  const n=zone>=0?zone:Math.max(0,suggestions.findIndex(ns=>ns.includes(k)))
  change(()=>{
   if(replace&&get()){
-   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(k===homary||k===melva||k===ande||livingProducts[k]||catalog[k][1]==='kitchen'?{}:{w:a.w,d:a.d}),seed:a.seed}
+   const a=get();if(a.gym!==undefined)return;items[selected]={...makeItem(k,a.x,a.z),r:a.r,...(models[k].source!=='Beispiel'?{}:{w:a.w,d:a.d}),seed:a.seed}
   }else{
    const a=makeItem(k,0,0);place(a,n);selected=items.push(a)-1
   }
@@ -188,97 +189,6 @@ function pick(typ=false){
  catalogList()
  if(!$('picker').open)$('picker').showModal()
 }
-function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse())}
-const planPointers=new Map()
-function planGesture(){
- const [a,b]=planPointers.values()
- return {mid:point({clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2}),
-  distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
-}
-function cancelPlanInput(){
- planPointers.clear()
- const prev=grab
- grab=null
- if(prev?.dragging){
-  items=JSON.parse(prev.old).items
-  selected=prev.selection
-  refresh()
- }
-}
-map.onpointerdown=e=>{
- if(three||e.button!==0||planPointers.size>=2)return
- map.setPointerCapture(e.pointerId)
- if(planPointers.size){
-  // A second finger changes the entire gesture to pan/zoom, even on a lamp.
-  const [first]=planPointers.values()
-  cancelPlanInput()
-  planPointers.set(first.pointerId,first)
-  planPointers.set(e.pointerId,e)
-  return
- }
- planPointers.set(e.pointerId,e)
- const g=e.target.closest('[data-i]'),room=e.target.closest('[data-zone]')
- const i=g&&!measuring?+g.dataset.i:-1,p=point(e)
- grab={i,selection:selected,room:room?+room.dataset.zone:-1,
-  dx:items[i]?.x-p.x,dy:items[i]?.z-p.y,x:e.clientX,y:e.clientY}
-}
-map.onpointermove=e=>{
- const last=planPointers.get(e.pointerId)
- if(!last)return
- if(planPointers.size===2){
-  const before=planGesture()
-  planPointers.set(e.pointerId,e)
-  const after=planGesture()
-  if(before.distance>5&&after.distance>5)movePlan(after.distance/before.distance,before.mid,after.mid)
-  return
- }
- planPointers.set(e.pointerId,e)
- if(grab&&!grab.moved){
-  if(Math.hypot(grab.x-e.clientX,grab.y-e.clientY)<(e.pointerType==='touch'?7:3))return
-  grab.moved=true
-  if(grab.i>=0){
-   grab.dragging=true;grab.old=state();selected=grab.i;refresh()
-  }
- }
- if(!grab?.dragging){
-  if(planCamera)movePlan(1,point(last),point(e))
-  return
- }
- const old={...get()}
- const p=point(e),step=px*+$('snap').value
- get().x=Math.max(viewLeft,Math.min(viewRight,leftEdge+Math.round((p.x+grab.dx-leftEdge)/step)*step))
- get().z=Math.max(viewTop,Math.min(viewBottom,topEdge+Math.round((p.y+grab.dy-topEdge)/step)*step))
- if($('magnet').checked)snapItem(get(),items)
- carryLamps(old,get(),items)
- for(const lamp of items)if(!lamp.off&&onTop(lamp,get()))map.querySelector('[data-i="'+items.indexOf(lamp)+'"]')?.setAttribute('transform',symbolTransform(lamp))
- const node=map.querySelector('[data-i="'+selected+'"]')
- node?.setAttribute('transform',symbolTransform(get()))
- if(rowerHere()&&get()===erg()&&get().assembled){
-  const r=footprint({...get(),w:122,d:274})
-  const area=map.querySelector('#clearance')
-  area?.setAttribute('x',r[0]);area?.setAttribute('y',r[1])
- }
- $('warning').textContent=warnings()
-}
-map.onlostpointercapture=map.onpointercancel=map.onpointerup=e=>{
- if(!planPointers.delete(e.pointerId))return
- if(e.type!=='pointerup'){cancelPlanInput();return}
- const action=grab
- grab=null
- if(!action)return
- if(action.dragging){
-  if(zone>=0&&get()&&!belongsHere(get()))zone=whichRoom(get())
-  if(action.old!==state()){remember(action.old);save()}
-  refresh()
- }else if(!action.moved){
-  if(measuring){
-   const p=point(e);if(mark.length===2)mark=[]
-   mark.push([p.x,p.y]);floor()
-  }else if(action.i>=0){selected=action.i;refresh()}
-  else if(action.room>=0&&!planCamera&&action.room!==zone)focus(action.room)
- }
-}
-
 const c=$('soft'),ctx=c.getContext('2d')
 let v=1,x=0,z=0,lookX=W/2,lookZ=D/2+14
 // Fit all eight corners in portrait and landscape with the same projection in
@@ -330,122 +240,15 @@ function drawFlat(){
  }
  c.hidden=!!gpu;$('gl').hidden=!gpu
  if(gpu){
-  try{gpu.draw({w:width,h:height,walk:v===2,x,z,yaw,pitch,walkZoom:walkScale(width/height),lookX,lookZ})}
+  try{gpu.draw({w:width,h:height,resolution:motionScale,walk:v===2,x,z,yaw,pitch,walkZoom:walkScale(width/height),lookX,lookZ})}
   catch{gpu.dispose();gpu=null;sceneKey=null;dirty=true;drawFlat()}
  }else{
-  const scale=Math.min(1,Math.sqrt(360000/(width*height)))
+  const scale=Math.min(motionScale,Math.sqrt(360000/(width*height)))
   const w=Math.round(width*scale),h=Math.round(height*scale)
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   render()
  }
 }
-const pointers=new Map(),stage=$('stage')
-let walkZoom=1,full=false,previousView=0
-function walkScale(aspect){
- // Keep both sides of the shower in view at the bathroom entrance on phones.
- return walkZoom*(zones[zone]?.shower?Math.min(.91,aspect*1.08):1)
-}
-function resetInput(){
- pointers.clear();keys={};cancelPlanInput()
-}
-function setFull(enabled){
- full=enabled;resetInput()
- stage.setAttribute('data-full',full?'yes':'no')
- document.documentElement?.classList.toggle('roomOpen',full)
- $('expand').textContent=full?'Fertig':'Vollbild'
- $('expand').setAttribute('aria-pressed',String(full))
-}
-function syncCameraLayout(){
- const mode=three?v:0
- if(previousView!==mode){
-  resetInput()
-  if(!mode)setFull(false)
-  else if(window.matchMedia?.('(pointer: coarse), (max-width: 820px)').matches)setFull(true)
-  previousView=mode
- }
- stage.setAttribute('data-camera',three?'yes':'no')
- $('cameraBar').hidden=!three
- $('zoomBar').hidden=false
- if(three)$('zoomIn').disabled=$('zoomOut').disabled=$('recenter').disabled=false
- $('cameraRoom').value=zone
- $('switchMode').textContent=v===2?'3D':'Begehen'
-}
-function requestView(){
- if(!three||pending)return
- pending=true;requestAnimationFrame(step)
-}
-function zoomBy(factor){
- if(!three)return movePlan(factor)
- if(v===2)walkZoom=Math.max(.75,Math.min(3,walkZoom*factor))
- else zoom=Math.max(.5,Math.min(7,zoom*factor))
- requestView()
-}
-$('expand').onclick=()=>{setFull(!full);requestView()}
-$('zoomIn').onclick=()=>zoomBy(1.25)
-$('zoomOut').onclick=()=>zoomBy(.8)
-$('recenter').onclick=()=>{
- if(!three){planCamera=null;planFrame();return}
- if(v===2)walk(zone)
- else overview()
-}
-$('switchMode').onclick=()=>v===2?overview():startWalk()
-$('cameraRoom').onchange=e=>{
- planCamera=null
- const n=+e.target.value
- if(v===2&&n>=0)walk(n)
- else{zone=n;selected=-1;overview()}
-}
-function preventPageGesture(e){
- if((three||e.target.closest('#map'))&&e.cancelable&&!e.target.closest('select'))e.preventDefault()
-}
-for(const name of ['gesturestart','gesturechange','gestureend','touchmove'])
- stage.addEventListener(name,preventPageGesture,{passive:false})
-stage.addEventListener('contextmenu',preventPageGesture)
-function span(){const [a,b]=[...pointers.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])}
-stage.onpointerdown=e=>{
- if(!three||e.target.closest('button,select,#pad,#zoomBar')||pointers.size>=2||e.button!==0)return
- e.preventDefault()
- stage.setPointerCapture(e.pointerId)
- pointers.set(e.pointerId,[e.clientX,e.clientY])
-}
-stage.onpointermove=e=>{
- const p=pointers.get(e.pointerId);if(!three||!p)return
- if(e.cancelable)e.preventDefault()
- const distance=pointers.size===2?span():0
- pointers.set(e.pointerId,[e.clientX,e.clientY])
- if(pointers.size===2){
-  const next=span()
-  if(distance>5&&next>5)zoomBy(next/distance)
-  return
- }
- yaw-=(e.clientX-p[0])*.009
- pitch=Math.max(v===2?-1.35:.16,Math.min(1.55,pitch+(e.clientY-p[1])*.007))
- requestView()
-}
-stage.onlostpointercapture=stage.onpointerup=stage.onpointercancel=e=>pointers.delete(e.pointerId)
-stage.addEventListener('wheel',e=>{
- if(!three&&!e.target.closest('#map'))return
- e.preventDefault()
- const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1)
- const factor=Math.exp(-delta*.0015)
- if(three)zoomBy(factor)
- else if(!planPointers.size)movePlan(factor,point(e))
-},{passive:false})
-window.onresize=requestView
-window.visualViewport?.addEventListener('resize',requestView)
-if(window.ResizeObserver)new ResizeObserver(requestView).observe(stage)
-document.addEventListener?.('visibilitychange',()=>{resetInput();if(!document.hidden)requestView()})
-window.addEventListener('pagehide',e=>{if(!e.persisted)gpu?.dispose()})
-$('gl').addEventListener('webglcontextlost',event=>{
- event.preventDefault()
- gpu?.dispose();gpu=null;sceneKey=null;dirty=true
- if(three)requestView()
- updateControls()
-})
-$('gl').addEventListener('webglcontextrestored',()=>{
- loadingView=false
- if(three)requestView()
-})
 async function loadView(){
  try{
   if(!window.WebGL2RenderingContext||!$('gl').getContext('webgl2',{antialias:true,alpha:false}))return
@@ -474,7 +277,7 @@ $('plan').onclick=()=>{if(three&&planCamera)zone=planCamera.zone;v=1;three=false
 $('space').onclick=()=>overview()
 $('high').onchange=()=>{if(v===2)refresh();else overview(three)}
 $('active').onchange=e=>{selected=+e.target.value;refresh()}
-$('add').onclick=$('plus').onclick=()=>pick()
+$('plus').onclick=()=>pick()
 $('replace').onclick=()=>pick(true)
 $('close').onclick=()=>$('picker').close()
 $('search').oninput=catalogList

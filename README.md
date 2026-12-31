@@ -24,3 +24,23 @@ Im Bad bleibt das Außenfenster erhalten. Die bodengleiche Dusche davor nutzt im
 - Entwürfe werden im jeweiligen Browser gespeichert. Unter „Entwürfe“ kann eine Variante angelegt werden. Eine geteilte Kopie und das gemeinsame Bearbeiten sind getrennte Optionen.
 
 Neue Modelle und Änderungen am Gebäude erfolgen per Chat anhand von Links, Fotos, Beschreibungen oder Maßen. Die Plandaten stehen in `plan.ts`. Die Projektregeln und Prüfschritte stehen in [AGENTS.md](AGENTS.md).
+
+## Bedienung am Handy und am Rechner
+
+Tippe ein Möbelstück an. Unter dem Plan erscheinen Name, Maße, Drehen, Kopieren und Entfernen. Mit dem Kreuz hebst du die Auswahl auf. Für Maße, Farbe, Position und Preis öffnest du auf kleinen Bildschirmen **Details**. Am Rechner lässt sich der rechte Bereich über das Kreuz ausblenden und über **Details** wieder einblenden.
+
+Im Sportzimmer kannst du den RowErg direkt im Plan aufbauen oder zerlegen. Bei ausgewählten Tischleuchten lässt sich das Licht schalten. Am runden Homary-Tisch kannst du das Tablett öffnen und schließen. Das Kontextmenü erreichst du am Rechner per Rechtsklick auf das Objekt.
+
+| Taste | Aktion |
+|---|---|
+| R | Auswahl um 90° drehen |
+| M | Messung ein- oder ausschalten |
+| Strg oder Cmd + D | Möbel kopieren |
+| Entf | Ausgewähltes Objekt entfernen |
+| Strg oder Cmd + Z | Rückgängig |
+| Esc | Menü schließen, Vollbild verlassen oder Auswahl aufheben |
+| WASD oder Pfeiltasten | Im Rundgang bewegen |
+
+## Entwicklung
+
+[Architektur](docs/architektur.md) · [Gestaltung](docs/design.md) · [Modelle ergänzen](docs/modellierung.md) · [Entscheidungen](docs/entscheidungen.md) · [Fehlerlog](docs/fehlerlog.md) · [Prüfung](docs/pruefung.md)

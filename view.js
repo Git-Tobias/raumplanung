@@ -164,12 +164,12 @@ function createView(T,RoundedBoxGeometry,canvas){
   if(s.device<0||Math.min(w,h,d)<.012)return 'box'
   return surface.mapKind==='fabric'?'cushion':'bevel'
  }
- function geometry(type,s){
+ function geometry(type,s,far=false){
   switch(type){
-   case 'lampProfile':return new T.LatheGeometry(lampProfiles[s.axis].map(([x,y])=>new T.Vector2(x,y)),48)
-   case 'ink':return new T.CircleGeometry(.5,40)
+   case 'lampProfile':return new T.LatheGeometry(lampProfiles[s.axis].map(([x,y])=>new T.Vector2(x,y)),far?16:48)
+   case 'ink':return new T.CircleGeometry(.5,far?12:40)
    case 'melva':{
-    const {w,d,h}=melvaSections[s.axis],{vertices,faces}=melvaMesh(s.axis,5)
+    const {w,d,h}=melvaSections[s.axis],{vertices,faces}=melvaMesh(s.axis,far?2:5)
     const temp=new T.BufferGeometry()
     temp.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3))
     // Light falls off in the joins and along the fine sewn edge.
@@ -197,8 +197,8 @@ function createView(T,RoundedBoxGeometry,canvas){
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
     return g
    }
-   case 'trayRim':return new T.LatheGeometry(trayProfile.map(([x,y])=>new T.Vector2(x,y)),64)
-   case 'trayBase':return new T.CylinderGeometry(.5,.5,1,64)
+   case 'trayRim':return new T.LatheGeometry(trayProfile.map(([x,y])=>new T.Vector2(x,y)),far?20:64)
+   case 'trayBase':return new T.CylinderGeometry(.5,.5,1,far?20:64)
    case 'corner':{
     const g=new T.BufferGeometry()
     const vertices=[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,.5,-.5],[.5,.5,-.5],[.5,.5,.5]]
@@ -208,12 +208,23 @@ function createView(T,RoundedBoxGeometry,canvas){
     g.computeVertexNormals()
     return g
    }
-   case 'sphere':return new T.SphereGeometry(.5,16,10)
-   case 'cylinder':case 'pin':return new T.CylinderGeometry(.5,.5,1,type==='pin'?10:22)
+   case 'sphere':return new T.SphereGeometry(.5,far?8:16,far?6:10)
+   case 'cylinder':case 'pin':return new T.CylinderGeometry(.5,.5,1,far?8:type==='pin'?10:22)
    case 'box':return new T.BoxGeometry(1,1,1)
    case 'bevel':case 'cushion':return new RoundedBoxGeometry(1,1,1,1,type==='bevel'?.012:.088)
    default:return new T.TorusGeometry(s.w/2,s.h/2,6,s.axis===7?16:32,s.axis===7?Math.PI:Math.PI*2)
   }
+ }
+
+ // Prebuild both levels outside draw. Use the closest point of the instance
+ // group's bounding sphere, so a nearby object always keeps its full detail.
+ const levels=new Map()
+ const curved=new Set(['lampProfile','ink','melva','trayBase','trayRim','sphere','cylinder','pin'])
+ function releaseMesh(m){
+  const pair=levels.get(m)
+  if(pair){pair.near.dispose();pair.far.dispose();levels.delete(m)}
+  else m.geometry.dispose()
+  m.dispose()
  }
  const lamps=[]
  function update(shapes,room){
@@ -244,7 +255,7 @@ function createView(T,RoundedBoxGeometry,canvas){
    groups.get(key).list.push(s)
   }
   for(const [key,m] of cache)if(!groups.has(key)||groups.get(key).list.length>m.instanceMatrix.count){
-   scene.remove(m);m.geometry.dispose();m.dispose();cache.delete(key)
+   scene.remove(m);releaseMesh(m);cache.delete(key)
   }
   for(const [key,{list,type,mat,casts}] of groups){
    const {surface,axis}=list[0],{mapKind,roughness,metalness}=surface
@@ -267,9 +278,11 @@ function createView(T,RoundedBoxGeometry,canvas){
      materials.set(mat,m)
     }
     mesh=new T.InstancedMesh(geometry(type,list[0]),materials.get(mat),Math.ceil(list.length*1.2))
+    if(curved.has(type))levels.set(mesh,{near:mesh.geometry,far:geometry(type,list[0],true),small:false})
     mesh.castShadow=casts;mesh.receiveShadow=true
     scene.add(mesh);cache.set(key,mesh)
    }
+   if(levels.has(mesh))mesh.geometry=levels.get(mesh).near
    mesh.count=list.length
    list.forEach((s,i)=>{
     dummy.position.set(s.x,s.y,s.z);dummy.rotation.set(s.tilt,s.angle+(axis===5?Math.PI/2:0),s.roll,'YXZ')
@@ -306,9 +319,10 @@ function createView(T,RoundedBoxGeometry,canvas){
   scene.environmentIntensity=.38+.52*height
  }
  const dir=new T.Vector3(),look=new T.Vector3()
- function draw({w,h,walk,x,z,yaw,pitch,walkZoom=1,lookX,lookZ}){
+ function draw({w,h,resolution=1,walk,x,z,yaw,pitch,walkZoom=1,lookX,lookZ}){
   scene.background.setHex(walk&&outside?0xcde4ef:0xedf1ee)
-  if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
+  const rw=Math.max(1,Math.round(w*resolution)),rh=Math.max(1,Math.round(h*resolution))
+  if(canvas.width!==rw||canvas.height!==rh)renderer.setSize(rw,rh,false)
   const distance=walk?0:orbitDistance(w/h)/100
   camera.aspect=w/h;camera.fov=walk?68:orbitFov;camera.zoom=walk?walkZoom:1
   camera.near=walk?.02:Math.min(.6,distance*.06)
@@ -316,13 +330,28 @@ function createView(T,RoundedBoxGeometry,canvas){
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
   if(walk)camera.position.set(x/100,1.62,z/100)
   else camera.position.set(lookX/100,lookY/100,lookZ/100).addScaledVector(dir,distance)
-  camera.lookAt(look.copy(camera.position).sub(dir));renderer.render(scene,camera)
+  camera.lookAt(look.copy(camera.position).sub(dir))
+  const focal=h*camera.zoom/(2*Math.tan(camera.fov*Math.PI/360))
+  for(const [mesh,pair] of levels){
+   const sphere=mesh.boundingSphere
+   if(!sphere)continue
+   const gap=camera.position.distanceTo(sphere.center)-sphere.radius
+   pair.small=gap>0&&focal/gap<(pair.small?95:76)
+   mesh.geometry=pair.small?pair.far:pair.near
+  }
+  renderer.render(scene,camera)
  }
  function dispose(){
   for(const l of lamps){scene.remove(l);l.dispose()}
-  for(const m of cache.values()){m.geometry.dispose();m.dispose()}
+  for(const m of cache.values())releaseMesh(m)
   for(const m of materials.values())m.dispose()
   for(const t of maps.values())t.dispose();contacts?.dispose();patch.dispose();soft.dispose();sun.shadow.dispose();target.dispose();rubber.dispose();shadow.dispose();renderer.dispose()
  }
- return {update,draw,dispose}
+ function stats(){
+  return {groups:cache.size,materials:materials.size,levels:levels.size,
+   reduced:[...levels.values()].filter(p=>p.small).length,
+   textures:renderer.info?.memory.textures,geometries:renderer.info?.memory.geometries,
+   triangles:renderer.info?.render.triangles}
+ }
+ return {update,draw,dispose,stats}
 }
