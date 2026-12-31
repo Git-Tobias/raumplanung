@@ -126,7 +126,7 @@ function refresh(){
   $('tray').setAttribute('aria-expanded',String(!!a.trayOpen))
  }
  if(a){
-  for(const [id,val] of Object.entries({label:a.name,b:a.w,t:a.d,h:a.h,color:a.gym===8?'#141414':a.color,cx:Math.round((a.x-leftEdge)/px),cy:Math.round((a.z-topEdge)/px),move:whichRoom(a),price:a.price??'',product:a.product||''}))$(id).value=val
+  for(const [id,val] of Object.entries({label:a.name,b:a.w,t:a.d,h:a.h,color:a.gym===8?'#141414':a.color,cx:Math.round((a.x-leftEdge)/px),cy:Math.round((a.z-topEdge)/px),move:whichRoom(a),product:a.product||''}))$(id).value=val
  }
  $('warning').textContent=warnings()
  $('plan').setAttribute('aria-pressed',String(!three));$('space').setAttribute('aria-pressed',String(three&&v===1))
@@ -291,7 +291,7 @@ $('tray').onclick=()=>{if(get()?.k===homary)change(()=>{get().trayOpen=!get().tr
 $('lightToggle').onclick=()=>{if(get()&&portable(get()))change(()=>{get().lit=!get().lit})}
 $('turn').onclick=()=>change(()=>{const a=get(),old={...a};a.r=(a.r+1)%4;carryLamps(old,a,items)})
 $('move').onchange=e=>{const n=+e.target.value;if(n>=0)change(()=>{const old={...get()};place(get(),n);carryLamps(old,get(),items);zone=n;three=false});else refresh()}
-$('copy').onclick=()=>canAdd()&&change(()=>{const a={...get()};delete a.seed;place(a,Math.max(0,whichRoom(a)));selected=items.push(a)-1})
+$('copy').onclick=()=>canAdd()&&change(()=>{const a={...get()};delete a.seed;delete a.toBuy;place(a,Math.max(0,whichRoom(a)));selected=items.push(a)-1})
 $('remove').onclick=()=>change(()=>{get().off=true;selected=-1;$('bin').open=true})
 $('removed').onclick=e=>{
  const el=e.target.closest('[data-restore]');if(!el)return
@@ -299,17 +299,16 @@ $('removed').onclick=e=>{
 }
 $('undo').onclick=()=>{if(undo.length){applyState(JSON.parse(undo.pop()));selected=-1;save();refresh()}}
 $('reset').onclick=()=>{if(zone<0&&confirm('Einrichtung und Licht der ganzen Wohnung einschließlich Terrasse zurücksetzen?'))change(()=>{applyState(initialPlan(-1));selected=zone=-1})}
-for(const [id,key] of Object.entries({mount:'mount',b:'w',t:'d',h:'h',label:'name',color:'color',price:'price',product:'product',cx:'x',cy:'z'})){
+for(const [id,key] of Object.entries({mount:'mount',b:'w',t:'d',h:'h',label:'name',color:'color',product:'product',cx:'x',cy:'z'})){
  $(id).onchange=e=>{
   const val=e.target.value.trim()
-  if(!get()||(!val&&!['price','product'].includes(id))){refresh();return}
+  if(!get()||(!val&&id!=='product')){refresh();return}
   const a={...get(),[key]:id==='label'||id==='color'||id==='product'?val:id==='cx'?leftEdge+px*Number(val):id==='cy'?topEdge+px*Number(val):Number(val)}
-  if(id==='price'&&!val)delete a.price
   if(validItems([a])&&validExtra(a))change(()=>{
    if(key==='x'||key==='z')carryLamps(get(),a,items)
    items[selected]=a
    if(zone>=0&&(key==='x'||key==='z'))zone=whichRoom(a)
-  });else{refresh();$('warning').textContent='Eingabe prüfen · positive Maße, gültiger Preis oder vollständige URL.'}
+  });else{refresh();$('warning').textContent='Eingabe prüfen · positive Maße oder vollständige URL.'}
  }
 }
 $('export').onclick=()=>{

@@ -23,7 +23,8 @@ function initialPlan(i,old){
  return draft({planId,items:gymZone<0?list:list.concat(gym.map(asFurniture)),light:[automaticNorth,13,0]})
 }
 function validExtra(o){
- return (o.price==null||Number.isFinite(o.price)&&o.price>=0&&o.price<=1e8)&&
+ return (o.toBuy===undefined||typeof o.toBuy==='boolean')&&
+ (o.price==null||Number.isFinite(o.price)&&o.price>=0&&o.price<=1e8)&&
  (o.product==null||typeof o.product==='string'&&o.product.length<=500&&(!o.product||/^https?:\/\//i.test(o.product)))&&
  (o.gym===undefined||Number.isInteger(o.gym)&&o.gym>=0&&o.gym<data.length&&typeof o.assembled==='boolean')
 }

@@ -2,7 +2,7 @@
   "compilerOptions": {"strict":true, "target":"ES2022", "noEmit":true, "module":"ESNext"},
   "files": [
     "room.ts", "models/materials/surfaces.ts", "models/equipment/graph.ts",
-    "catalog/models.ts", "catalog/equipment.ts", "plans/types.ts",
+    "catalog/models.ts", "catalog/prices.ts", "catalog/equipment.ts", "plans/types.ts",
     "plan.ts", "plans/terrace.ts", "plans/inventory.ts",
     "wohnung.ts", "geometry/placement.ts", "storage/inventory.ts",
     "models/architecture/terrace.ts", "models/architecture/bath.ts",

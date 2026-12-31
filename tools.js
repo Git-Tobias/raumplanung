@@ -67,8 +67,7 @@ function roomControls(){
  $('reset').hidden=!whole
  $('roomInfo').textContent=room?.outdoor?deckInfo(room.outdoor):room?.shower?showerInfo(room):room?.name==='Küche'?'Nach Fotos nachgebildet. Schrankmaße, Geräte und Farbtöne sind angenähert.':''
  $('roomInfo').hidden=!$('roomInfo').textContent
- $('cost').hidden=!active.some(a=>a.price!=null)
- $('cost').textContent=(whole?'Gesamt':room?.outdoor?'Terrasse':'Raum')+' · '+active.reduce((sum,o)=>sum+(o.price||0),0).toLocaleString('de-DE',{style:'currency',currency:'EUR'})
+ updatePriceControls(active,whole?'Gesamt':room?.outdoor?'Terrasse':'Raum')
  const removed=items.filter(canRestore)
  $('bin').hidden=!removed.length
  $('count').textContent='Entfernte Objekte ('+removed.length+')'
@@ -125,9 +124,9 @@ $('bookmark').onclick=()=>{
  const list=favorites().filter(o=>o.name!==a.name)
  if(storeLocal('library7.'+profile,{items:[...list,a]}))$('saved').textContent=a.name+' · unter „Möbel hinzufügen“ gespeichert'
 }
-function favoritesList(q){return favorites().map((a,i)=>a.name.toLowerCase().includes(q)?'<button data-fav="'+i+'">★ '+safe(a.name)+(a.price==null?'':' · '+a.price+' €')+'</button>':'').join('')}
+function favoritesList(q){return favorites().map((a,i)=>a.name.toLowerCase().includes(q)?'<button data-fav="'+i+'">★ '+safe(a.name)+'</button>':'').join('')}
 function useFavorite(i){
- const a=favorites()[i];if(!a||(!replace&&!canAdd()))return;delete a.seed
+ const a=favorites()[i];if(!a||(!replace&&!canAdd()))return;delete a.seed;delete a.toBuy
  change(()=>{if(replace&&get()){a.x=get().x;a.z=get().z;a.seed=get().seed;items[selected]=a}else{place(a,Math.max(0,zone));selected=items.push(a)-1}three=false;v=1})
  $('picker').close()
 }

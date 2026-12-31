@@ -3,7 +3,7 @@
 <header>
  <strong class=logo><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 21V3h18v18H3Zm0-8h8V3m0 14v4m4-12h6"/></svg>Wohnung <span id=planNumber></span></strong>
  <div id=saved role=status></div>
- <div class=row><button id=variants>Entwürfe</button><button id=share>Teilen</button></div>
+ <div class=row><button id=prices aria-haspopup=dialog>Preise</button><button id=variants>Entwürfe</button><button id=share>Teilen</button></div>
 </header>
 <main id=workspace>
 <article>
@@ -57,10 +57,14 @@
 <label id=mountField hidden>Unterkante über Boden · cm<input type=number min=0 max=290 id=mount></label>
 
 <button id=replace>Typ ändern</button>
-<details><summary>Produkt &amp; Preis</summary><label>Preis in € <input type=number min=0 step=.01 id=price></label><label>Produktlink als Notiz<input id=product maxlength=500 type=url placeholder="https://…"></label><button id=bookmark>In meine Möbel speichern</button></details>
+<div id=buyPanel>
+ <label class=buyLabel><input type=checkbox role=switch class=buySwitch id=buyItem>Noch kaufen</label>
+ <button id=editPrice hidden></button>
+</div>
+<details><summary>Produkt &amp; Favoriten</summary><label>Produktlink als Notiz<input id=product maxlength=500 type=url placeholder="https://…"></label><button id=bookmark>In meine Möbel speichern</button></details>
 </div>
 
- <div id=cost></div>
+ <button id=cost hidden></button>
  <details id=bin><summary id=count>Entfernte Möbel</summary><div id=removed></div></details>
  <p id=roomInfo hidden></p>
  <button id=all>Ganze Wohnung</button>
@@ -83,10 +87,31 @@
  <button id=reset class=danger>Ganze Wohnung zurücksetzen</button>
 </aside>
 </main>
+<dialog id=priceList aria-labelledby=priceTitle>
+ <div class=priceHead><h2 id=priceTitle>Preisliste</h2><button id=closePrices aria-label="Preisliste schließen" autofocus>×</button></div>
+ <div class=priceBody>
+  <select id=priceRoom aria-label="Preisliste nach Raum filtern"></select>
+  <div id=budget role=status></div>
+  <div id=priceFilters role=group aria-label="Nach Kaufstatus filtern">
+   <button id=showAll>Alle</button><button id=showBuy>Noch kaufen</button><button id=showOwned>Vorhanden</button>
+  </div>
+  <p id=priceTip>Schalte „Noch kaufen“ ein, um den Preis anzuzeigen und mitzurechnen.</p>
+  <div id=priceRows></div>
+ </div>
+</dialog>
+<dialog id=priceEditor aria-labelledby=amountTitle>
+ <h2 id=amountTitle>Preis bearbeiten</h2><p id=priceName></p>
+ <form id=amountForm>
+  <label>Preis in €<input id=price inputmode=decimal autocomplete=off placeholder="0,00" maxlength=20 autofocus></label>
+  <p id=priceOrigin></p>
+  <p id=priceError role=alert></p>
+  <div class=row><button type=button id=cancelPrice>Abbrechen</button><button class=primary>Speichern</button></div>
+ </form>
+</dialog>
 <dialog id=picker><div class=row><h2 id=pickerTitle>Möbel</h2><button id=close>Schließen</button></div><input type=search placeholder="Möbel suchen …" id=search aria-label="Möbel suchen"><div id=catalog></div></dialog>
 <dialog id=variantsBox><h2>Meine Entwürfe</h2><div id=versions></div><button id=duplicate class=primary>Als neuen Entwurf kopieren</button><form method=dialog><button>Schließen</button></form></dialog>
 <dialog id=layouts><h2>Sportzimmer</h2><p>Ändert die Aufstellung im Sportzimmer. Geräte in anderen Räumen und übrige Möbel bleiben erhalten.</p><div id=presets><button>Beide Bikes</button> <button>Rudern</button> <button>Geräte entfernen</button></div><form method=dialog><button>Abbrechen</button></form></dialog>
-<dialog id=sharing><h2>Plan teilen</h2><p>Eine Kopie öffnet sich beim Empfänger als eigener Entwurf. Spätere Änderungen bleiben getrennt. Der Link enthält den Plan einschließlich Produktdaten.</p><button class=primary id=snapshot>Link für eine Kopie</button><div id=shareCopy hidden><input readonly id=copyUrl aria-label="Kopierlink"><button id=copySnapshot>Link kopieren</button> <button id=sendSnapshot hidden>Versenden</button></div><hr><h3>Gemeinsam bearbeiten</h3><p>Veröffentlicht diesen Entwurf mit Möbelpositionen, Produktdaten und Licht bei JSONBlob. Jeder mit dem Link kann den Stand lesen, verändern oder löschen. Keine persönlichen Daten eintragen. Der Dienst kann Einträge entfernen. Eine lokale Kopie bleibt erhalten.</p><button id=publish class=primary>Online-Plan erstellen</button><div id=connected hidden><input readonly id=url aria-label="Gemeinsamer Link"><button id=copyLink>Link kopieren</button> <button id=disconnect>Nur lokal weiterplanen</button></div><p id=connection></p><form method=dialog><button>Schließen</button></form></dialog>
+<dialog id=sharing><h2>Plan teilen</h2><p>Eine Kopie öffnet sich beim Empfänger als eigener Entwurf. Spätere Änderungen bleiben getrennt. Der Link enthält Produktdaten, Kaufstatus und auch ausgeblendete eigene Preise.</p><button class=primary id=snapshot>Link für eine Kopie</button><div id=shareCopy hidden><input readonly id=copyUrl aria-label="Kopierlink"><button id=copySnapshot>Link kopieren</button> <button id=sendSnapshot hidden>Versenden</button></div><hr><h3>Gemeinsam bearbeiten</h3><p>Veröffentlicht diesen Entwurf mit Möbelpositionen, Produktdaten, Kaufstatus, auch ausgeblendeten eigenen Preisen und Licht bei JSONBlob. Jeder mit dem Link kann den Stand lesen, verändern oder löschen. Keine persönlichen Daten eintragen. Der Dienst kann Einträge entfernen. Eine lokale Kopie bleibt erhalten.</p><button id=publish class=primary>Online-Plan erstellen</button><div id=connected hidden><input readonly id=url aria-label="Gemeinsamer Link"><button id=copyLink>Link kopieren</button> <button id=disconnect>Nur lokal weiterplanen</button></div><p id=connection></p><form method=dialog><button>Schließen</button></form></dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
 <script>
 /* APP */

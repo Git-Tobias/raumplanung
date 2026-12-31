@@ -5,7 +5,7 @@ function run(test,preview=false,program=src){
 const els={},ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8Array(w*h*4)}),putImageData:g=>{if(preview)fs.writeFileSync('check.rgba',g.data)}},{get:(o,k)=>o[k]||noop})
 for(const m of html.matchAll(/\bid=(?:"([^"]+)"|([a-zA-Z0-9]+))/g)){
  const id=m[1]||m[2]
- els[id]={style:{setProperty:noop},children:[],dataset:{},addEventListener:noop,selectedIndex:0,clientWidth:preview?650:375,clientHeight:preview?650:310,getContext:()=>ctx,setAttribute:noop,showModal:noop,close:noop,value:id==='hour'?13:1}
+ els[id]={style:{setProperty:noop},children:[],dataset:{},addEventListener:noop,selectedIndex:0,clientWidth:preview?650:375,clientHeight:preview?650:310,getContext:()=>ctx,setAttribute:noop,showModal:noop,select:noop,close:noop,value:id==='hour'?13:1}
 }
 els.pad.children=[...'wasd'].map(key=>({dataset:{key}}));els.presets.children=[{},{},{}]
 const env={localStorage:{getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)},window:{addEventListener:noop},requestAnimationFrame:noop,document:{querySelectorAll:()=>[],querySelector:()=>null,createElement:()=>({}),getElementById:k=>{assert(els[k],k);return els[k]}},location:{href:'https://example.test/',hash:''},assert,console,structuredClone,TextEncoder,TextDecoder,Response,Blob,CompressionStream,DecompressionStream,atob,btoa,alert:console.log,setInterval:noop,clearInterval:noop,setTimeout:noop,clearTimeout:noop}
@@ -27,6 +27,25 @@ for(const [k,m] of models.entries()){
 }
 assert.equal(new Set(additions.map(a=>a.id)).size,additions.length)
 assert(suggestions.flat().every(k=>models[k]))
+for(const [id,q] of Object.entries(shopQuotes)){
+ const product=makeItem(slot(id),200,250)
+ assert(product.product&&q.source&&q.eur>=0&&Number.isFinite(q.eur))
+ assert.equal(purchasePrice(product),undefined)
+ assert.equal(purchasePrice({...product,toBuy:true}),q.eur)
+}
+assert.equal(priceSummary(items).pending,0)
+assert.equal(readEuro(' 1.234,56 '),1234.56)
+assert.equal(readEuro('0.00'),0)
+assert.equal(readEuro(''),undefined)
+for(const text of ['-2','NaN','1.2.3','2,005','100000001','1e3'])assert(Number.isNaN(readEuro(text)))
+for(const value of [1,'ja',null])assert(!validExtra({toBuy:value}))
+const ownedSofa={...items[0],price:123},buySofa={...items[0],toBuy:true}
+assert.equal(purchasePrice(ownedSofa),undefined)
+assert.equal(purchasePrice(buySofa),1749)
+assert.equal(purchasePrice({...buySofa,price:0}),0)
+assert.deepEqual(priceSummary([ownedSofa,buySofa,{...buySofa,off:true},
+ {...buySofa,price:0.1},{...buySofa,price:0.2},{...buySofa,gym:0}]),
+ {owned:1,pending:4,missing:1,cents:174930})
 const stable=state()
 focus(0);selected=items.findIndex(o=>o.k===melva);refresh()
 assert.equal($('objectTools').hidden,false)
@@ -324,11 +343,32 @@ assert.deepEqual(draft(early).items,items)
 storeLocal('library7.'+profile,[older.items[3]])
 assert(!favoritesList('').includes('€'))
 selected=0
-$('price').onchange({target:{value:'1749'}})
-assert(!$('cost').hidden&&draft(JSON.parse(state())).items[0].price===1749)
-$('price').onchange({target:{value:''}})
-assert($('cost').hidden&&!('price' in get()))
-$('undo').onclick();$('undo').onclick()
+$('buyItem').onchange({target:{checked:true}})
+assert(!$('cost').hidden&&purchasePrice(get())===1749)
+$('editPrice').onclick()
+$('price').value='123,45'
+$('amountForm').onsubmit({preventDefault(){}})
+assert.equal(draft(JSON.parse(state())).items[0].price,123.45)
+setPurchase(0,false)
+assert($('cost').hidden&&$('editPrice').hidden&&get().price===123.45)
+setPurchase(0,true)
+assert.equal(purchasePrice(get()),123.45)
+$('editPrice').onclick()
+$('price').value=''
+$('amountForm').onsubmit({preventDefault(){}})
+assert.equal(purchasePrice(get()),1749)
+$('undo').onclick()
+selected=0
+$('copy').onclick()
+assert(!get().toBuy&&get().price===123.45)
+assert.equal(priceSummary(items).cents,12345)
+$('undo').onclick()
+selected=0
+$('remove').onclick()
+assert.equal(priceSummary(items).pending,0)
+restore(0)
+assert.equal(priceSummary(items).cents,12345)
+for(let step=0;step<6;step++)$('undo').onclick()
 assert.deepEqual(draft(JSON.parse(historical)).items,items)
 focus(-1)
 assert(map.innerHTML.includes('stoneBed'))
@@ -718,6 +758,6 @@ gpu=createView(mock,Mock,$('gl'));overview();assert(gpu&&renders)
 const allocatedBefore=allocated;drawFlat();assert.equal(allocatedBefore,allocated);overview();assert.equal(allocatedBefore,allocated)
 walk(1);assert(gpu);gpu.dispose();assert(released>5)
 `)
-console.log('OK · Planzoom, Touch, Rundgang ab Ausschnitt, BESTÅ, SETAGO, MADO, VARMBLIXT, Steingut, Fotoküche, Beispielmöbel bereinigen, optionale Preise, Ande Frosty Blue, Westwing Melva, Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 55 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
+console.log('OK · Planzoom, Touch, Rundgang ab Ausschnitt, BESTÅ, SETAGO, MADO, VARMBLIXT, Steingut, Fotoküche, Beispielmöbel bereinigen, Kaufstatus und Preise, Ande Frosty Blue, Westwing Melva, Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 55 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

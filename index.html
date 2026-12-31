@@ -208,11 +208,86 @@ dialog form{display:flex;justify-content:flex-end}
  #printhead h2,#printhead p{margin:0 0 2mm}
  body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+header .row{flex-wrap:nowrap}
+header button{white-space:nowrap}
+#buyPanel{margin:10px 0;padding:4px 10px;background:var(--back);border-radius:var(--radius)}
+.buyLabel{display:flex;align-items:center;gap:12px;min-height:44px;margin:0;color:var(--ink);cursor:pointer}
+input.buySwitch{appearance:none;-webkit-appearance:none;background:#d1dcd8;border:0;min-width:44px;width:44px;height:26px;margin:0;padding:3px;border-radius:20px;cursor:pointer}
+input.buySwitch::before{content:'';display:block;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 1px 3px #153d3440}
+input.buySwitch:checked{background:var(--accent)}
+input.buySwitch:checked::before{transform:translateX(18px)}
+#cost,#editPrice{color:var(--accent);font-variant-numeric:tabular-nums}
+#priceList{width:min(94vw,660px);padding:0;overflow:hidden}
+#priceList[open]{display:flex;flex-direction:column;height:min(88dvh,810px)}
+.priceHead{display:flex;align-items:center;justify-content:space-between;padding:10px 20px 4px}
+.priceHead h2{font-size:21px}
+#closePrices{border:0;background:var(--back);padding:0;width:44px;font-size:23px;margin:0}
+.priceBody{padding:8px 20px 0;display:flex;flex-direction:column;min-height:0;gap:12px}
+#priceRoom{flex:none}
+#budget{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:14px 18px;background:var(--deep);border-radius:16px;color:white;font-variant-numeric:tabular-nums}
+#budget div+div{text-align:right;font-size:13px;line-height:1.55}
+#budget small{margin:0;color:#b4ead4;font-weight:600;font-size:13px}
+#budget strong{display:block;font-size:clamp(21px,5vw,28px);letter-spacing:-.6px}
+#budget .missing{width:100%;border-top:1px solid #ffffff36;color:#ffe0a6;padding-top:7px;font-size:12px}
+#priceFilters{display:grid;grid-template-columns:1fr 1.4fr 1.3fr;background:var(--back);border-radius:14px;padding:3px}
+#priceFilters button{border:0;background:transparent;margin:0;padding:4px;color:var(--muted)}
+#priceFilters button[aria-pressed=true]{color:var(--accent);background:white;box-shadow:var(--shadow)}
+#priceTip,.emptyPrice{font-size:13px;line-height:1.5;margin:0}
+#priceRows{overflow-y:auto;overscroll-behavior:contain;padding:0 2px 12px;min-height:0;scrollbar-width:thin}
+#priceRows section+section{margin-top:16px}
+#priceRows h3{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;z-index:1;background:var(--surface);padding:10px 0;border-bottom:1px solid var(--stroke);font-size:15px;margin:0}
+#priceRows h3 span{color:var(--accent);font-variant-numeric:tabular-nums}
+.priceRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 2px;border-bottom:1px solid var(--stroke)}
+.priceRow label{flex:1;min-width:0}
+.priceRow strong{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.priceRow small{display:block;margin:3px 0 0;font-size:12px}
+.priceRow[data-buy=true] small{color:var(--accent)}
+.priceRow button{flex:none;margin:0;background:var(--wash);color:var(--accent);border:0;font-variant-numeric:tabular-nums;gap:5px}
+.priceRow button svg{width:15px;height:15px}
+#priceEditor form{display:block}
+#amountForm .row{justify-content:flex-end;margin-top:12px}
+#priceError{color:var(--danger)}
+#priceName{overflow-wrap:anywhere}
+@media(max-width:710px){
+ #priceList{max-width:100vw;width:100vw;margin:auto auto 0;border-radius:20px 20px 0 0}
+ #priceList[open]{height:92dvh;max-height:92dvh}
+ .priceHead{padding:10px 14px 0}
+ .priceBody{padding:8px 12px 0;gap:8px}
+ #priceRows{padding-bottom:var(--bottom)}
+ #priceFilters button{font-size:13px}
+ #budget{padding:10px 12px}
+ .priceRow button{font-size:13px;padding:8px;max-width:45%}
+ .buyLabel{gap:9px}
+}
+@media(max-width:380px){
+ header button{padding-inline:6px;font-size:12px}
+ .logo svg{display:none}
+}
+@media(max-height:520px) and (max-width:980px) and (orientation:landscape){
+ .tools{margin-left:192px}
+ header button{padding-inline:6px}
+}
+@media(max-height:520px){
+ #priceList[open]{overflow:auto;max-height:96dvh;height:96dvh}
+ .priceHead{position:sticky;top:0;z-index:2;background:white;padding-block:4px}
+ .priceBody{display:block;flex:none}
+ #budget,#priceFilters{margin:8px 0}
+ #priceRows{overflow:visible}
+ #priceRows h3{position:static}
+}
+@media(max-height:520px) and (max-width:650px) and (orientation:landscape){
+ header .row{gap:2px}
+ header .row button{font-size:11px;padding-inline:3px;min-width:44px}
+ .tools{margin-left:156px;gap:2px}
+ .modes button{padding-inline:4px}
+ #plus{max-width:66px}
+}
 </style>
 <header>
  <strong class=logo><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 21V3h18v18H3Zm0-8h8V3m0 14v4m4-12h6"/></svg>Wohnung <span id=planNumber></span></strong>
  <div id=saved role=status></div>
- <div class=row><button id=variants>Entwürfe</button><button id=share>Teilen</button></div>
+ <div class=row><button id=prices aria-haspopup=dialog>Preise</button><button id=variants>Entwürfe</button><button id=share>Teilen</button></div>
 </header>
 <main id=workspace>
 <article>
@@ -266,10 +341,14 @@ dialog form{display:flex;justify-content:flex-end}
 <label id=mountField hidden>Unterkante über Boden · cm<input type=number min=0 max=290 id=mount></label>
 
 <button id=replace>Typ ändern</button>
-<details><summary>Produkt &amp; Preis</summary><label>Preis in € <input type=number min=0 step=.01 id=price></label><label>Produktlink als Notiz<input id=product maxlength=500 type=url placeholder="https://…"></label><button id=bookmark>In meine Möbel speichern</button></details>
+<div id=buyPanel>
+ <label class=buyLabel><input type=checkbox role=switch class=buySwitch id=buyItem>Noch kaufen</label>
+ <button id=editPrice hidden></button>
+</div>
+<details><summary>Produkt &amp; Favoriten</summary><label>Produktlink als Notiz<input id=product maxlength=500 type=url placeholder="https://…"></label><button id=bookmark>In meine Möbel speichern</button></details>
 </div>
 
- <div id=cost></div>
+ <button id=cost hidden></button>
  <details id=bin><summary id=count>Entfernte Möbel</summary><div id=removed></div></details>
  <p id=roomInfo hidden></p>
  <button id=all>Ganze Wohnung</button>
@@ -292,10 +371,31 @@ dialog form{display:flex;justify-content:flex-end}
  <button id=reset class=danger>Ganze Wohnung zurücksetzen</button>
 </aside>
 </main>
+<dialog id=priceList aria-labelledby=priceTitle>
+ <div class=priceHead><h2 id=priceTitle>Preisliste</h2><button id=closePrices aria-label="Preisliste schließen" autofocus>×</button></div>
+ <div class=priceBody>
+  <select id=priceRoom aria-label="Preisliste nach Raum filtern"></select>
+  <div id=budget role=status></div>
+  <div id=priceFilters role=group aria-label="Nach Kaufstatus filtern">
+   <button id=showAll>Alle</button><button id=showBuy>Noch kaufen</button><button id=showOwned>Vorhanden</button>
+  </div>
+  <p id=priceTip>Schalte „Noch kaufen“ ein, um den Preis anzuzeigen und mitzurechnen.</p>
+  <div id=priceRows></div>
+ </div>
+</dialog>
+<dialog id=priceEditor aria-labelledby=amountTitle>
+ <h2 id=amountTitle>Preis bearbeiten</h2><p id=priceName></p>
+ <form id=amountForm>
+  <label>Preis in €<input id=price inputmode=decimal autocomplete=off placeholder="0,00" maxlength=20 autofocus></label>
+  <p id=priceOrigin></p>
+  <p id=priceError role=alert></p>
+  <div class=row><button type=button id=cancelPrice>Abbrechen</button><button class=primary>Speichern</button></div>
+ </form>
+</dialog>
 <dialog id=picker><div class=row><h2 id=pickerTitle>Möbel</h2><button id=close>Schließen</button></div><input type=search placeholder="Möbel suchen …" id=search aria-label="Möbel suchen"><div id=catalog></div></dialog>
 <dialog id=variantsBox><h2>Meine Entwürfe</h2><div id=versions></div><button id=duplicate class=primary>Als neuen Entwurf kopieren</button><form method=dialog><button>Schließen</button></form></dialog>
 <dialog id=layouts><h2>Sportzimmer</h2><p>Ändert die Aufstellung im Sportzimmer. Geräte in anderen Räumen und übrige Möbel bleiben erhalten.</p><div id=presets><button>Beide Bikes</button> <button>Rudern</button> <button>Geräte entfernen</button></div><form method=dialog><button>Abbrechen</button></form></dialog>
-<dialog id=sharing><h2>Plan teilen</h2><p>Eine Kopie öffnet sich beim Empfänger als eigener Entwurf. Spätere Änderungen bleiben getrennt. Der Link enthält den Plan einschließlich Produktdaten.</p><button class=primary id=snapshot>Link für eine Kopie</button><div id=shareCopy hidden><input readonly id=copyUrl aria-label="Kopierlink"><button id=copySnapshot>Link kopieren</button> <button id=sendSnapshot hidden>Versenden</button></div><hr><h3>Gemeinsam bearbeiten</h3><p>Veröffentlicht diesen Entwurf mit Möbelpositionen, Produktdaten und Licht bei JSONBlob. Jeder mit dem Link kann den Stand lesen, verändern oder löschen. Keine persönlichen Daten eintragen. Der Dienst kann Einträge entfernen. Eine lokale Kopie bleibt erhalten.</p><button id=publish class=primary>Online-Plan erstellen</button><div id=connected hidden><input readonly id=url aria-label="Gemeinsamer Link"><button id=copyLink>Link kopieren</button> <button id=disconnect>Nur lokal weiterplanen</button></div><p id=connection></p><form method=dialog><button>Schließen</button></form></dialog>
+<dialog id=sharing><h2>Plan teilen</h2><p>Eine Kopie öffnet sich beim Empfänger als eigener Entwurf. Spätere Änderungen bleiben getrennt. Der Link enthält Produktdaten, Kaufstatus und auch ausgeblendete eigene Preise.</p><button class=primary id=snapshot>Link für eine Kopie</button><div id=shareCopy hidden><input readonly id=copyUrl aria-label="Kopierlink"><button id=copySnapshot>Link kopieren</button> <button id=sendSnapshot hidden>Versenden</button></div><hr><h3>Gemeinsam bearbeiten</h3><p>Veröffentlicht diesen Entwurf mit Möbelpositionen, Produktdaten, Kaufstatus, auch ausgeblendeten eigenen Preisen und Licht bei JSONBlob. Jeder mit dem Link kann den Stand lesen, verändern oder löschen. Keine persönlichen Daten eintragen. Der Dienst kann Einträge entfernen. Eine lokale Kopie bleibt erhalten.</p><button id=publish class=primary>Online-Plan erstellen</button><div id=connected hidden><input readonly id=url aria-label="Gemeinsamer Link"><button id=copyLink>Link kopieren</button> <button id=disconnect>Nur lokal weiterplanen</button></div><p id=connection></p><form method=dialog><button>Schließen</button></form></dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
 <script>
 function bounds(a, w = a.w, d = a.d, dx = 0, dz = 0) {
@@ -1647,6 +1747,80 @@ function makeItem(k, x, z) {
             lit: true
         } : {}
     };
+}
+
+const shopQuotes = {
+    'kibek-2127760017': {
+        eur: 899,
+        source: 'Shoppreis vom 30.12.2026'
+    },
+    'homary-12774': {
+        eur: 329.99,
+        source: 'Früherer Shoppreis'
+    },
+    'westwing-melva-200415': {
+        eur: 1749,
+        source: 'Früherer Shoppreis'
+    },
+    'nooma-ande-fur1087': {
+        eur: 155,
+        source: 'Früherer Shoppreis'
+    },
+    'ikea-besta-59330715': {
+        eur: 220,
+        source: 'Früherer Shoppreis'
+    },
+    'setago-jh27': {
+        eur: 134.99,
+        source: 'Früherer Shoppreis'
+    },
+    'mado-210308': {
+        eur: 52.99,
+        source: 'Früherer Shoppreis'
+    },
+    'ikea-varmblixt-80499199': {
+        eur: 39.99,
+        source: 'Früherer Shoppreis'
+    },
+    'zara-6152047712': {
+        eur: 59.99,
+        source: 'Früherer Shoppreis'
+    }
+};
+function shopQuote(a) {
+    return a.gym === undefined ? shopQuotes[definitions[a.k].id] : undefined;
+}
+function purchasePrice(a) {
+    if (a.off || !a.toBuy) return undefined;
+    return a.price ?? shopQuote(a)?.eur;
+}
+function priceSummary(list) {
+    let owned = 0, pending = 0, missing = 0, cents = 0;
+    for (const item of list){
+        if (item.off) continue;
+        if (!item.toBuy) {
+            owned++;
+            continue;
+        }
+        pending++;
+        const price = purchasePrice(item);
+        if (price === undefined) missing++;
+        else cents += Math.round(price * 100);
+    }
+    return {
+        owned,
+        pending,
+        missing,
+        cents
+    };
+}
+function readEuro(text) {
+    const raw = text.trim();
+    if (!raw) return undefined;
+    const amount = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(raw) ? raw.replaceAll('.', '') : raw;
+    if (!/^\d+([.,]\d{1,2})?$/.test(amount)) return NaN;
+    const n = Number(amount.replace(',', '.'));
+    return n <= 1e8 ? n : NaN;
 }
 
 const data = [
@@ -6626,7 +6800,7 @@ function refresh(){
   $('tray').setAttribute('aria-expanded',String(!!a.trayOpen))
  }
  if(a){
-  for(const [id,val] of Object.entries({label:a.name,b:a.w,t:a.d,h:a.h,color:a.gym===8?'#141414':a.color,cx:Math.round((a.x-leftEdge)/px),cy:Math.round((a.z-topEdge)/px),move:whichRoom(a),price:a.price??'',product:a.product||''}))$(id).value=val
+  for(const [id,val] of Object.entries({label:a.name,b:a.w,t:a.d,h:a.h,color:a.gym===8?'#141414':a.color,cx:Math.round((a.x-leftEdge)/px),cy:Math.round((a.z-topEdge)/px),move:whichRoom(a),product:a.product||''}))$(id).value=val
  }
  $('warning').textContent=warnings()
  $('plan').setAttribute('aria-pressed',String(!three));$('space').setAttribute('aria-pressed',String(three&&v===1))
@@ -6791,7 +6965,7 @@ $('tray').onclick=()=>{if(get()?.k===homary)change(()=>{get().trayOpen=!get().tr
 $('lightToggle').onclick=()=>{if(get()&&portable(get()))change(()=>{get().lit=!get().lit})}
 $('turn').onclick=()=>change(()=>{const a=get(),old={...a};a.r=(a.r+1)%4;carryLamps(old,a,items)})
 $('move').onchange=e=>{const n=+e.target.value;if(n>=0)change(()=>{const old={...get()};place(get(),n);carryLamps(old,get(),items);zone=n;three=false});else refresh()}
-$('copy').onclick=()=>canAdd()&&change(()=>{const a={...get()};delete a.seed;place(a,Math.max(0,whichRoom(a)));selected=items.push(a)-1})
+$('copy').onclick=()=>canAdd()&&change(()=>{const a={...get()};delete a.seed;delete a.toBuy;place(a,Math.max(0,whichRoom(a)));selected=items.push(a)-1})
 $('remove').onclick=()=>change(()=>{get().off=true;selected=-1;$('bin').open=true})
 $('removed').onclick=e=>{
  const el=e.target.closest('[data-restore]');if(!el)return
@@ -6799,17 +6973,16 @@ $('removed').onclick=e=>{
 }
 $('undo').onclick=()=>{if(undo.length){applyState(JSON.parse(undo.pop()));selected=-1;save();refresh()}}
 $('reset').onclick=()=>{if(zone<0&&confirm('Einrichtung und Licht der ganzen Wohnung einschließlich Terrasse zurücksetzen?'))change(()=>{applyState(initialPlan(-1));selected=zone=-1})}
-for(const [id,key] of Object.entries({mount:'mount',b:'w',t:'d',h:'h',label:'name',color:'color',price:'price',product:'product',cx:'x',cy:'z'})){
+for(const [id,key] of Object.entries({mount:'mount',b:'w',t:'d',h:'h',label:'name',color:'color',product:'product',cx:'x',cy:'z'})){
  $(id).onchange=e=>{
   const val=e.target.value.trim()
-  if(!get()||(!val&&!['price','product'].includes(id))){refresh();return}
+  if(!get()||(!val&&id!=='product')){refresh();return}
   const a={...get(),[key]:id==='label'||id==='color'||id==='product'?val:id==='cx'?leftEdge+px*Number(val):id==='cy'?topEdge+px*Number(val):Number(val)}
-  if(id==='price'&&!val)delete a.price
   if(validItems([a])&&validExtra(a))change(()=>{
    if(key==='x'||key==='z')carryLamps(get(),a,items)
    items[selected]=a
    if(zone>=0&&(key==='x'||key==='z'))zone=whichRoom(a)
-  });else{refresh();$('warning').textContent='Eingabe prüfen · positive Maße, gültiger Preis oder vollständige URL.'}
+  });else{refresh();$('warning').textContent='Eingabe prüfen · positive Maße oder vollständige URL.'}
  }
 }
 $('export').onclick=()=>{
@@ -6852,7 +7025,8 @@ function initialPlan(i,old){
  return draft({planId,items:gymZone<0?list:list.concat(gym.map(asFurniture)),light:[automaticNorth,13,0]})
 }
 function validExtra(o){
- return (o.price==null||Number.isFinite(o.price)&&o.price>=0&&o.price<=1e8)&&
+ return (o.toBuy===undefined||typeof o.toBuy==='boolean')&&
+ (o.price==null||Number.isFinite(o.price)&&o.price>=0&&o.price<=1e8)&&
  (o.product==null||typeof o.product==='string'&&o.product.length<=500&&(!o.product||/^https?:\/\//i.test(o.product)))&&
  (o.gym===undefined||Number.isInteger(o.gym)&&o.gym>=0&&o.gym<data.length&&typeof o.assembled==='boolean')
 }
@@ -7185,8 +7359,7 @@ function roomControls(){
  $('reset').hidden=!whole
  $('roomInfo').textContent=room?.outdoor?deckInfo(room.outdoor):room?.shower?showerInfo(room):room?.name==='Küche'?'Nach Fotos nachgebildet. Schrankmaße, Geräte und Farbtöne sind angenähert.':''
  $('roomInfo').hidden=!$('roomInfo').textContent
- $('cost').hidden=!active.some(a=>a.price!=null)
- $('cost').textContent=(whole?'Gesamt':room?.outdoor?'Terrasse':'Raum')+' · '+active.reduce((sum,o)=>sum+(o.price||0),0).toLocaleString('de-DE',{style:'currency',currency:'EUR'})
+ updatePriceControls(active,whole?'Gesamt':room?.outdoor?'Terrasse':'Raum')
  const removed=items.filter(canRestore)
  $('bin').hidden=!removed.length
  $('count').textContent='Entfernte Objekte ('+removed.length+')'
@@ -7243,9 +7416,9 @@ $('bookmark').onclick=()=>{
  const list=favorites().filter(o=>o.name!==a.name)
  if(storeLocal('library7.'+profile,{items:[...list,a]}))$('saved').textContent=a.name+' · unter „Möbel hinzufügen“ gespeichert'
 }
-function favoritesList(q){return favorites().map((a,i)=>a.name.toLowerCase().includes(q)?'<button data-fav="'+i+'">★ '+safe(a.name)+(a.price==null?'':' · '+a.price+' €')+'</button>':'').join('')}
+function favoritesList(q){return favorites().map((a,i)=>a.name.toLowerCase().includes(q)?'<button data-fav="'+i+'">★ '+safe(a.name)+'</button>':'').join('')}
 function useFavorite(i){
- const a=favorites()[i];if(!a||(!replace&&!canAdd()))return;delete a.seed
+ const a=favorites()[i];if(!a||(!replace&&!canAdd()))return;delete a.seed;delete a.toBuy
  change(()=>{if(replace&&get()){a.x=get().x;a.z=get().z;a.seed=get().seed;items[selected]=a}else{place(a,Math.max(0,zone));selected=items.push(a)-1}three=false;v=1})
  $('picker').close()
 }
@@ -7452,6 +7625,141 @@ function editorKey(e){
  e.preventDefault()
  if(!e.repeat&&!$(id).disabled)$(id).click()
  return true
+}
+
+const euros=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'})
+const filters=['showAll','showBuy','showOwned']
+let priceFilter=0,editingItem=null
+function priceCaption(item){
+ const value=purchasePrice(item)
+ return value==null?'Preis ergänzen':euros.format(value)
+}
+function priceNote(item){
+ if(item.price!=null)return 'Eigener Preis'
+ return shopQuote(item)?.source??'Preis fehlt'
+}
+function subtotal({cents,pending,missing}){
+ return pending===missing?'Preis offen':euros.format(cents/100)
+}
+function updatePriceControls(active,scope){
+ const item=get(),summary=priceSummary(active)
+ $('cost').hidden=!summary.pending
+ $('cost').textContent=summary.pending?scope+' · '+subtotal(summary)+(summary.missing?' · '+summary.missing+' offen':''):''
+ $('buyItem').checked=!!item?.toBuy
+ $('editPrice').hidden=!item?.toBuy
+ $('editPrice').textContent=item?.toBuy?priceCaption(item)+' · '+priceNote(item):''
+ if($('priceList').open)renderPrices()
+}
+function priceRow(a,i){
+ const buy=!!a.toBuy,name=safe(a.name)
+ const amount=buy?'<button data-amount="'+i+'" aria-label="'+priceCaption(a)+' · Preis bearbeiten für '+name+'">'+
+  priceCaption(a)+'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg></button>':''
+ return '<div class="priceRow" data-buy="'+buy+'"><label class="buyLabel">'+
+  '<input type="checkbox" class="buySwitch" role="switch" aria-label="Noch kaufen · '+name+'" data-buy-index="'+i+'"'+(buy?' checked':'')+'>'+
+  '<span><strong>'+name+'</strong><small>'+(buy?'Noch kaufen · '+safe(priceNote(a)):'Vorhanden')+'</small></span></label>'+amount+'</div>'
+}
+function renderPrices(){
+ const room=Number($('priceRoom').value),visible=[],groups=new Map()
+ for(const [i,item] of items.entries()){
+  if(item.off)continue
+  const n=whichRoom(item)
+  if(room>=0&&n!==room)continue
+  visible.push(item)
+  if(priceFilter===1&&!item.toBuy||priceFilter===2&&item.toBuy)continue
+  if(!groups.has(n))groups.set(n,[])
+  groups.get(n).push(i)
+ }
+ const totals=priceSummary(visible),{owned,pending,missing}=totals
+ const label=missing?'Bekannte Kosten':'Geplante Kosten'
+ const amount=pending?subtotal(totals):euros.format(0)
+ $('budget').innerHTML='<div><small>'+label+'</small><strong>'+amount+'</strong></div>'+
+  '<div>'+pending+' noch zu kaufen<br>'+owned+' vorhanden</div>'+
+  (missing?'<small class="missing">'+(missing===1?'1 Preis fehlt':missing+' Preise fehlen')+' · in der Summe nicht enthalten</small>':'')
+ filters.forEach((id,i)=>$(id).setAttribute('aria-pressed',String(i===priceFilter)))
+ $('priceTip').hidden=pending>0||!visible.length
+ let html=''
+ for(const n of [...zones.keys(),-1]){
+  const ids=groups.get(n)
+  if(!ids)continue
+  const part=priceSummary(ids.map(i=>items[i]))
+  html+='<section><h3>'+safe(zones[n]?.name??'Außerhalb')+
+   (part.pending&&room<0?'<span>'+subtotal(part)+'</span>':'')+'</h3>'+
+   ids.map(i=>priceRow(items[i],i)).join('')+'</section>'
+ }
+ $('priceRows').innerHTML=html||'<p class="emptyPrice">'+(!visible.length?'Hier sind keine Möbel platziert.':
+  priceFilter===1?'Keine offenen Käufe.':'Keine vorhandenen Möbel.')+'</p>'
+}
+function openPrices(){
+ $('priceRoom').innerHTML=option(-1,'Ganze Wohnung')+choices
+ $('priceRoom').value=zone
+ priceFilter=0
+ renderPrices()
+ $('priceList').showModal()
+ $('priceRows').scrollTop=0
+}
+$('prices').onclick=$('cost').onclick=openPrices
+$('closePrices').onclick=()=>$('priceList').close()
+$('priceRoom').onchange=()=>{renderPrices();$('priceRows').scrollTop=0}
+filters.forEach((id,i)=>$(id).onclick=()=>{priceFilter=i;renderPrices();$('priceRows').scrollTop=0})
+
+// Use the same undo and save path as furniture edits, without rebuilding the scene.
+function priceChange(fn){
+ remember()
+ fn()
+ save()
+ $('undo').disabled=false
+ $('mobileStatus').textContent=$('saved').textContent
+ updatePriceControls(roomItems(),zone<0?'Gesamt':zones[zone]?.outdoor?'Terrasse':'Raum')
+}
+function setPurchase(i,enabled){
+ const item=items[i]
+ if(!item||item.off||!!item.toBuy===enabled)return
+ priceChange(()=>{if(enabled)item.toBuy=true;else delete item.toBuy})
+}
+$('buyItem').onchange=e=>setPurchase(selected,e.target.checked)
+$('priceRows').onchange=e=>{
+ const i=e.target.dataset.buyIndex
+ if(i===undefined)return
+ setPurchase(+i,e.target.checked)
+ const list=$('priceRows')
+ const target=list.querySelector('[data-buy-index="'+i+'"]')||list.querySelector('[data-buy-index]')||$(filters[priceFilter])
+ target.focus({preventScroll:true})
+}
+function openAmount(item){
+ if(!item?.toBuy||item.off)return
+ editingItem=item
+ const quote=shopQuote(item)
+ $('priceName').textContent=item.name
+ $('price').value=String(purchasePrice(item)??'').replace('.',',')
+ $('priceError').textContent=''
+ $('priceOrigin').textContent=quote?quote.source+' · '+euros.format(quote.eur)+'. Leer speichern, um diesen Wert zu verwenden.':'Leer speichern, um den Preis als offen zu markieren.'
+ $('priceEditor').showModal()
+ $('price').select()
+}
+$('priceRows').onclick=e=>{
+ const button=e.target.closest('[data-amount]')
+ if(button)openAmount(items[+button.dataset.amount])
+}
+$('editPrice').onclick=()=>openAmount(get())
+$('cancelPrice').onclick=()=>$('priceEditor').close()
+$('priceEditor').onclose=()=>{editingItem=null;$('price').value='';$('priceOrigin').textContent=''}
+$('amountForm').onsubmit=e=>{
+ e.preventDefault()
+ const value=readEuro($('price').value),item=editingItem
+ if(Number.isNaN(value)){
+  $('priceError').textContent='Bitte einen Betrag von 0 bis 100.000.000 € mit höchstens zwei Nachkommastellen eingeben.'
+  return
+ }
+ const i=items.indexOf(item)
+ if(i<0||!item?.toBuy||item.off){
+  $('priceError').textContent='Das Möbelstück wurde geändert. Bitte öffne den Preis erneut.'
+  return
+ }
+ if(value!==item.price&&!(item.price==null&&value===shopQuote(item)?.eur)){
+  priceChange(()=>{if(value==null)delete item.price;else item.price=value})
+ }
+ $('priceEditor').close()
+ if($('priceList').open)$('priceRows').querySelector('[data-amount="'+i+'"]')?.focus({preventScroll:true})
 }
 
 // URL fragments are read by this client. No network request is made for a copy.

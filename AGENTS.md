@@ -5,6 +5,7 @@
 - Ausschließlich Git-Tobias/raumplanung, main und die bestehende [Website](https://git-tobias.github.io/raumplanung/). Zuerst Remote, Branch, aktuellen Stand und lokale Änderungen prüfen. README, betroffene Regeln, Quellen und Tests lesen. Fremde Arbeit schützen. Bei Fragen und Prüfungen nichts ändern.
 - Gebäude, Grundrisswechsel und neue Katalogmodelle nur per Chat. Kein Bauteil-Editor, Generator, URL-Import oder Produktbutton. Neueste ausdrückliche Korrektur vor Zeichnung und Annahme. Keine Originalfotos, privaten Vorlagen, Entwürfe oder Geheimnisse veröffentlichen.
 - Wohnung, Sportzimmer und Dachterrasse gemeinsam planen. [Entscheidungen](docs/entscheidungen.md) und [Modellierung](docs/modellierung.md) beachten. Ein Maßstab für beide Achsen, cm im Planer, Meter und Y nach oben im Raumgraphen. Maße belegen, Näherungen kenntlich machen.
+- Bei Produktlinks oder Recherchen belegte Europreise der genauen Variante mit Quelle und Datum in `catalog/prices.ts` hinterlegen. „Noch kaufen“ bleibt standardmäßig aus. Nur bei eingeschaltetem Schalter den Preis zeigen und mitrechnen. Private Preisangaben bleiben im Entwurf.
 - Mobile Bedienung zuerst. [Design](docs/design.md) und vorhandene Aktionen wiederverwenden. Entwürfe lokal ohne Profilwahl. Alte Varianten, Rückgängig, Offline-Modus, Export, Import und unabhängige Kopierlinks erhalten. Nur ausdrücklich gewählte gemeinsame Bearbeitung synchronisieren.
 
 ## Änderungen

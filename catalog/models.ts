@@ -74,7 +74,7 @@ function slot(id:ModelId){
  if(k===undefined)throw Error('Modell fehlt: '+id)
  return k
 }
-type Furn={lit?:boolean,mount?:number,trayOpen?:boolean,seed?:string,gym?:number,assembled?:boolean,price?:number,product?:string,name:string,k:number,x:number,z:number,w:number,d:number,h:number,r:number,color:string,off:boolean}
+type Furn={lit?:boolean,mount?:number,trayOpen?:boolean,seed?:string,gym?:number,assembled?:boolean,toBuy?:boolean,price?:number,product?:string,name:string,k:number,x:number,z:number,w:number,d:number,h:number,r:number,color:string,off:boolean}
 // Manufacturer dimensions and height on 30.12.2026.
 // Yarn colours and the scale of the woven loops are visual approximations.
 const bodensee=slot('kibek-2127760017')

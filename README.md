@@ -18,12 +18,20 @@ Im Bad bleibt das Außenfenster erhalten. Die bodengleiche Dusche davor nutzt im
 
 - Mit dem Mausrad oder zwei Fingern direkt über einem Objekt zoomen. Alternativ + und − verwenden. Auf freier Fläche ziehen oder mit zwei Fingern verschieben. ◎ zeigt wieder den ganzen Raum oder die ganze Wohnung.
 - „Begehen“ startet in der Mitte des vergrößerten Ausschnitts. Bei Hindernissen sucht der Planer in der Nähe einen freien Platz. Ohne Zoom gilt der gewohnte Raumstart. Der Ausdruck zeigt immer den vollständigen Grundriss.
-- Alte Beispielmöbel entfallen aus „Entfernte Objekte“. Eigene Möbel lassen sich weiterhin wiederherstellen. Der Bestand hat keinen Kaufpreis. Neue Möbel erhalten nur auf Wunsch einen Preis. Raumkosten erscheinen, sobald ein Preis eingetragen ist.
+- Alte Beispielmöbel entfallen aus „Entfernte Objekte“. Eigene Möbel lassen sich weiterhin wiederherstellen.
 - Einen Raum im Plan oder in der Raumliste wählen. Im Möbelkatalog erscheinen passende Vorschläge zuerst. Im Sportzimmer kommen die Geräteaufstellungen und die RowErg-Funktion hinzu.
 - „Raum leerräumen“ entfernt nach Bestätigung die beweglichen Objekte, deren Mittelpunkt im Raum liegt. „Rückgängig“ stellt die Einrichtung in einem Schritt wieder her. Entfernte Objekte lassen sich auch einzeln zurückholen.
 - Entwürfe werden im jeweiligen Browser gespeichert. Unter „Entwürfe“ kann eine Variante angelegt werden. Eine geteilte Kopie und das gemeinsame Bearbeiten sind getrennte Optionen.
 
 Neue Modelle und Änderungen am Gebäude erfolgen per Chat anhand von Links, Fotos, Beschreibungen oder Maßen. Die Plandaten stehen in `plan.ts`. Die Projektregeln und Prüfschritte stehen in [AGENTS.md](AGENTS.md).
+
+## Preise und Einkaufsliste
+
+Öffne **Preise** und wähle die ganze Wohnung oder einen Raum. Die Filter **Alle**, **Noch kaufen** und **Vorhanden** ändern die Liste. Die Summe oben gilt immer für alle offenen Käufe im gewählten Bereich.
+
+- Anfangs gilt jedes Stück als vorhanden. Schalte **Noch kaufen** in der Liste oder in den Möbeldetails ein. Erst dann erscheint der Preis und zählt zur Summe. Nach dem Kauf schaltest du wieder aus. Der Betrag bleibt gespeichert.
+- Tippe auf den Preis, um ihn zu ändern. Eine eigene Angabe hat Vorrang. Speichere das Feld leer, um wieder den hinterlegten Shoppreis zu nutzen. Frühere Shoppreise sind Richtwerte. Bei **Preis ergänzen** fehlt ein Betrag, den die Summe noch nicht enthält.
+- Preisangaben aus Produktlinks oder Recherchen werden bei der Modellpflege im Chat hinterlegt. Links im Planer sind Notizen. Kopierlinks, Exporte und gemeinsame Entwürfe enthalten auch ausgeblendete eigene Preise.
 
 ## Bedienung am Handy und am Rechner
 
