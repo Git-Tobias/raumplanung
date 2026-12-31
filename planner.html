@@ -23,6 +23,8 @@ header,aside,.tools,#tip,#saved,#live,canvas,#pad,dialog{display:none!important}
 #map{visibility:visible!important;display:block;width:var(--paperWidth);height:var(--paperHeight);margin:8mm auto}#printhead{display:block;color:black}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 @media screen{
 header{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+#map{-webkit-touch-callout:none;-webkit-user-select:none}
+#map[data-detail=yes] #planLabels{display:none}
 #stage[data-camera=yes]{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
 #stage[data-camera=yes]:active{cursor:grabbing}
 #stage button,#stage select{touch-action:manipulation;cursor:pointer;min-height:44px;box-shadow:0 2px 9px #102e3220;border:1px solid #163b3826;font-size:16px;background:#fffffff5}

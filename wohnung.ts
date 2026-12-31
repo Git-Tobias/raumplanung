@@ -55,6 +55,37 @@ const showers=zones.flatMap(r=>r.shower?[showerLayout(r,r.shower)]:[])
 const wetAreas=showers.map(s=>s.area)
 const placementBarriers=barriers.concat(wetAreas,heating)
 const walkBarriers=barriers.concat(heating,showers.flatMap(s=>s.glass))
+// Find a standing spot near the focus without spawning in a wall or a cabinet.
+// Prefer the targeted room, also when the focus is on the gravel or a wall.
+function walkFromPlan(x:number,z:number,room:number,list:Furn[]){
+ let distance=Infinity,target=room
+ if(room<0)zones.forEach(({parts},i)=>{
+  for(const [u,b,w,h] of parts){
+   const d=Math.hypot(Math.max(u-x,0,x-u-w),Math.max(b-z,0,z-b-h))
+   if(d<distance){distance=d;target=i}
+  }
+ })
+ const region=zones[target]
+ const obstacles=walkBarriers.concat(list.filter(a=>!a.off&&!isRug(a)).flatMap(furnitureAreas))
+ const clear=(u:number,b:number,pad:number)=>inside(u,b,region.parts)&&
+  !obstacles.some(p=>overlap([u-pad,b-pad,2*pad,2*pad],p,0))
+ const [,,heading]=region.start
+ if(clear(x,z,5))return {room:target,start:[x,z,heading] as Start}
+ // Search a 10 cm grid in this room once on entry, never in the render loop.
+ for(const pad of [18*px,5]){
+  let best=Infinity,start:Start|undefined
+  for(const [l,t,w,h] of region.parts){
+   for(let b=t+5;b<t+h;b+=10*px)for(let u=l+5;u<l+w;u+=10*px){
+    const d=(u-x)**2+(b-z)**2
+    if(d<best&&clear(u,b,pad)){
+     best=d;start=[u,b,Math.atan2(u-x,b-z)]
+    }
+   }
+  }
+  if(start)return {room:target,start}
+ }
+ return {room:target,start:region.start}
+}
 function showerInfo(room:Zone){
  if(!room.shower)return ''
  const {width,depth}=showerLayout(room,room.shower)
@@ -109,26 +140,26 @@ const catalog:Spec[]=[
  ['Zara Home · Steingut und Leinen · Off-White','portable',24,24,27,'#e5daca']
 ]
 type Furn={lit?:boolean,mount?:number,trayOpen?:boolean,seed?:string,gym?:number,assembled?:boolean,price?:number,product?:string,name:string,k:number,x:number,z:number,w:number,d:number,h:number,r:number,color:string,off:boolean}
-// Manufacturer dimensions, height and displayed EUR price on 30.12.2026.
+// Manufacturer dimensions and height on 30.12.2026.
 // Yarn colours and the scale of the woven loops are visual approximations.
 const bodensee=40
 // Homary DE 12774. Dimensioned drawing and specs: Ø600 × 400 mm including
-// the pin (listing headline rounds to 61 cm). Offer on 30.12.2026.
+// the pin (listing headline rounds to 61 cm). Checked on 30.12.2026.
 const homary=41,homaryId='living-homary-12774'
 // Westwing Collection DEQ23WES84556-200415, Webstoff Off White, 31.12.2026.
 const melva=42,melvaId='living-westwing-200415'
 // noo.ma FUR1087, 31.12.2026. Drawing 400 × 408 × 570 mm, FAQ Ø25 mm.
 const ande=43,andeId='living-nooma-fur1087'
-// Manufacturer dimensions, retail price snapshots and selected variants.
+// Manufacturer dimensions and selected variants.
 // Poster SKU is the selected simple parameter, not the advertising campaign.
 // Its frame depth and elevation are assumptions. No product images are stored.
 const besta=50,setago=51,nineMoods=52,varmblixt=53,stoneware=54
-const livingProducts:Record<number,{product:string,price:number}>={
- 50:{product:'https://www.ikea.com/de/de/p/besta-tv-bank-mit-tueren-eicheneff-wlas-selsviken-hochglanz-weiss-s59330715/',price:220},
- 51:{product:'https://www.breuninger.com/de/marken/andtradition/tischleuchte-setago-jh27/1001659416/p/?variant=7f55fb30d1594cd88fce70692fd79718',price:134.99},
- 52:{product:'https://www.westwing.de/poster-nine-moods-163013.html?simple=DEQ24MAD48206-210308',price:52.99},
- 53:{product:'https://www.ikea.com/de/de/p/varmblixt-tisch-wandleuchte-led-orange-glas-rund-80499199/',price:39.99},
- 54:{product:'https://www.zarahome.com/de/kleine-steinguttischlampe-l46152047',price:59.99}
+const livingProducts:Record<number,{product:string}>={
+ 50:{product:'https://www.ikea.com/de/de/p/besta-tv-bank-mit-tueren-eicheneff-wlas-selsviken-hochglanz-weiss-s59330715/'},
+ 51:{product:'https://www.breuninger.com/de/marken/andtradition/tischleuchte-setago-jh27/1001659416/p/?variant=7f55fb30d1594cd88fce70692fd79718'},
+ 52:{product:'https://www.westwing.de/poster-nine-moods-163013.html?simple=DEQ24MAD48206-210308'},
+ 53:{product:'https://www.ikea.com/de/de/p/varmblixt-tisch-wandleuchte-led-orange-glas-rund-80499199/'},
+ 54:{product:'https://www.zarahome.com/de/kleine-steinguttischlampe-l46152047'}
 }
 const portable=(a:Furn)=>catalog[a.k][1]==='portable'
 function onTop(a:Furn,b:Furn){
@@ -178,10 +209,10 @@ function supportHeight(a:Furn,rugs:Furn[]){
 const isRug=(a:Furn)=>catalog[a.k][1]==='rug'
 function makeItem(k:number,x:number,z:number):Furn{
  const [name,,w,d,h,color]=catalog[k]
- const info=k===bodensee?{product:'https://www.kibek.de/p/2127760017/bodensee',price:899}:
-  k===homary?{product:'https://de.homary.com/lditem/modern-round-wood-rotating-tray-coffee-table-with-storage-metal-legs-in-natural-12774.html',price:329.99}:
-  k===melva?{product:'https://www.westwing.de/sofa-melva-3-sitzer-156176.html',price:1749}:
-  k===ande?{product:'https://noo.ma/de/products/ande-side-table-frosty-blue',price:155}:livingProducts[k]??{}
+ const info=k===bodensee?{product:'https://www.kibek.de/p/2127760017/bodensee'}:
+  k===homary?{product:'https://de.homary.com/lditem/modern-round-wood-rotating-tray-coffee-table-with-storage-metal-legs-in-natural-12774.html'}:
+  k===melva?{product:'https://www.westwing.de/sofa-melva-3-sitzer-156176.html'}:
+  k===ande?{product:'https://noo.ma/de/products/ande-side-table-frosty-blue'}:livingProducts[k]??{}
  return {k,name,x,z,w,d,h,color,r:0,off:false,...info,...(k===nineMoods?{mount:112}:{}),...(catalog[k][1]==='portable'?{lit:true}:{})}
 }
 function footprint(a:Furn):Region{
@@ -237,19 +268,30 @@ function snapItem(a:Furn,list:Furn[]){
  a.x+=near(x,w,z,d,0);a.z+=near(z,d,x,w,1)
 }
 
-// Match only unchanged historic examples in their original slots. Never infer
-// ownership from the catalogue type alone. Keep array indices for shared drafts.
-function archiveExamples(list:Furn[]){
+// Historic shop amounts are migration data only. Preserve custom amounts.
+const oldPrices:Record<number,number>={40:899,41:329.99,42:1749,43:155,50:220,51:134.99,52:52.99,53:39.99,54:59.99}
+function withoutShopPrice(a:Furn):Furn{
+ if(a.price==null||a.price!==oldPrices[a.k])return a
+ const copy={...a}
+ delete copy.price
+ return copy
+}
+// Match by original slot or permanent deck ID, never by name or type alone.
+function exampleMatcher(){
  const slots=furnished()
- const terrace=new Map(additions.filter(a=>a.id.startsWith('deck-')).map(a=>
-  [a.id,{...makeItem(a.k,a.x,a.z),r:a.r}]))
- return list.map((a,i)=>{
-  if(a.off||a.gym!==undefined||gymFocus(whichRoom(a))||a.price!=null||a.product)return a
+ slots[0]={...makeItem(0,197.5,324),r:3,w:333,d:78}
+ slots[3]={...makeItem(3,309,335),w:116,d:67,r:1}
+ const terrace=new Map(oldDeck.map(a=>[a.id,{...makeItem(a.k,a.x,a.z),r:a.r}]))
+ return (a:Furn,i:number)=>{
+  if(a.gym!==undefined||a.price!=null||a.product)return false
   const ref=a.seed?terrace.get(a.seed):slots[i]
-  if(!ref||ref.seed||a.k!==ref.k||a.name!==ref.name||a.color!==ref.color||
-    a.x!==ref.x||a.z!==ref.z||a.r!==ref.r||a.w!==ref.w||a.d!==ref.d||a.h!==ref.h)return a
-  return {...a,off:true}
- })
+  return !!ref&&a.k===ref.k&&a.name===ref.name&&a.color===ref.color&&
+   a.x===ref.x&&a.z===ref.z&&a.r===ref.r&&a.w===ref.w&&a.d===ref.d&&a.h===ref.h
+ }
+}
+function archiveExamples(list:Furn[]){
+ const matches=exampleMatcher()
+ return list.map((a,i)=>!a.off&&!gymFocus(whichRoom(a))&&matches(a,i)?{...a,off:true}:a)
 }
 function seedFurniture(items:Furn[],archive=false){
  const ids=new Set(items.map(a=>a.seed))

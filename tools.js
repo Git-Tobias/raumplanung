@@ -13,7 +13,7 @@ const variantName=()=>versions().find(o=>o.id===variant)?.name||'Grundentwurf'
 function storeLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
 function initialPlan(i,old){
  const backup=old||(legacyPlan&&i>=0?read('flat.v1.'+i,null):null)
- const list=validItems(backup)&&backup.every(a=>a.gym===undefined&&validExtra(a))?backup:furnished()
+ const list=validItems(backup)&&backup.every(a=>a.gym===undefined&&validExtra(a))?backup:legacyPlan?furnished().filter(a=>a.seed):furnished()
  if(backup)for(const a of list)if(gymFocus(whichRoom(a)))a.off=true
  const p=legacyPlan&&i>=0&&read(prefix+i,i===0?read('tobiGym02',null):null)
  let gym=stock()
@@ -37,10 +37,16 @@ function checkPlan(q){
 function draft(q){
  const light=q.light.slice()
  if(!q.orientationVersion&&light[0]===0)light[0]=automaticNorth
- // Retire untouched placeholders before checking the new TV unit's footprint.
- // Keep restored examples on subsequent loads, links and undo.
- const items=seedFurniture(q.items.slice(),legacyPlan&&q.examplesArchived!==true)
- return {planId,orientationVersion:1,examplesArchived:true,items,light}
+ // Use the original indices through all older upgrades, then compact once.
+ let items=seedFurniture(q.items.slice(),legacyPlan&&q.examplesArchived!==true)
+ if(legacyPlan&&q.inventoryVersion!==1){
+  const matches=exampleMatcher()
+  items=items.filter((a,i)=>!a.off||!matches(a,i)).map(withoutShopPrice)
+ }
+ return snapshot(items,light)
+}
+function snapshot(items,light){
+ return {planId,orientationVersion:1,examplesArchived:true,inventoryVersion:1,items,light}
 }
 function lightState(){return [$('north').selectedIndex,+$('hour').value,$('finish').selectedIndex]}
 function applyState(q){
@@ -93,6 +99,7 @@ function roomButtons(){
  return zones.map((r,i)=>'<button data-room="'+i+'"><span>'+safe(r.name)+'</span><small>'+safe(r.area)+' m²</small></button>').join('')
 }
 function selectRoom(n){
+ planCamera=null
  if(!three){focus(n);return}
  if(v===2&&n>=0)walk(n)
  else{zone=n;selected=-1;overview()}
@@ -146,6 +153,7 @@ function roomControls(){
  $('reset').hidden=!whole
  $('roomInfo').textContent=room?.outdoor?deckInfo(room.outdoor):room?.shower?showerInfo(room):room?.name==='Küche'?'Nach Fotos nachgebildet. Schrankmaße, Geräte und Farbtöne sind angenähert.':''
  $('roomInfo').hidden=!$('roomInfo').textContent
+ $('cost').hidden=!active.some(a=>a.price!=null)
  $('cost').textContent=(whole?'Gesamt':room?.outdoor?'Terrasse':'Raum')+' · '+active.reduce((sum,o)=>sum+(o.price||0),0).toLocaleString('de-DE',{style:'currency',currency:'EUR'})
  const removed=items.filter(canRestore)
  $('bin').hidden=!removed.length
@@ -192,13 +200,18 @@ function updateControls(){
  $('lighting').textContent=gpu?'Vereinfachter Sonnenlauf für Mitteleuropa · keine standortgenaue Berechnung.':'Canvas aktiv · Sonnenlicht und Texturen benötigen WebGL.'
 
 }
-function favorites(){const list=read('library7.'+profile,[]);return validItems(list)?list.filter(a=>a.gym===undefined&&validExtra(a)):[]}
+function favorites(){
+ const saved=read('library7.'+profile,[]),list=Array.isArray(saved)?saved:saved?.items
+ if(!validItems(list))return []
+ const valid=list.filter(a=>a.gym===undefined&&validExtra(a))
+ return Array.isArray(saved)?valid.map(withoutShopPrice):valid
+}
 $('bookmark').onclick=()=>{
  const a=get();if(!a||a.gym!==undefined)return
  const list=favorites().filter(o=>o.name!==a.name)
- if(storeLocal('library7.'+profile,[...list,a]))$('saved').textContent=a.name+' · unter „Möbel hinzufügen“ gespeichert'
+ if(storeLocal('library7.'+profile,{items:[...list,a]}))$('saved').textContent=a.name+' · unter „Möbel hinzufügen“ gespeichert'
 }
-function favoritesList(q){return favorites().map((a,i)=>a.name.toLowerCase().includes(q)?'<button data-fav="'+i+'">★ '+safe(a.name)+' · '+(a.price||0)+' €</button>':'').join('')}
+function favoritesList(q){return favorites().map((a,i)=>a.name.toLowerCase().includes(q)?'<button data-fav="'+i+'">★ '+safe(a.name)+(a.price==null?'':' · '+a.price+' €')+'</button>':'').join('')}
 function useFavorite(i){
  const a=favorites()[i];if(!a||(!replace&&!canAdd()))return;delete a.seed
  change(()=>{if(replace&&get()){a.x=get().x;a.z=get().z;a.seed=get().seed;items[selected]=a}else{place(a,Math.max(0,zone));selected=items.push(a)-1}three=false;v=1})
@@ -238,13 +251,19 @@ function overview(keepAngle=false){
  zoom=1;frameRoom(w/px,h/px)
  refresh()
 }
-function walk(n){resetInput();walkZoom=1
+function walk(n,start){resetInput();walkZoom=1
  const i=n<0?0:n;zone=i;three=true;v=2;selected=-1;mark=[];measuring=false
- const [u,b,heading]=zones[i].start
+ const [u,b,heading]=start??zones[i].start
  x=(u-leftEdge)/px;z=(b-topEdge)/px;pitch=zones[i].lookDown??(zones[i].shower ? .32 : .21);yaw=heading
  refresh()
 }
-$('walk').onclick=()=>walk(zone)
+function startWalk(){
+ if(v!==2&&planCamera){
+  const spot=walkFromPlan(planCamera.x,planCamera.z,zone,items)
+  walk(spot.room,spot.start)
+ }else walk(zone)
+}
+$('walk').onclick=startWalk
 let pending=false,last=0
 function wake(){if(v===2)requestView()}
 function free(x,z){const u=x*px+leftEdge,b=z*px+topEdge
@@ -276,12 +295,12 @@ for(const b of $('pad').children){
 for(const id of ['finish','north','hour'])$(id).onchange=()=>{save();refresh()}
 $('print').onclick=()=>{
  const scale=+$('paper').value
- const old={zone,selected,mark}
- zone=selected=-1;mark=[];floor()
+ const old={zone,selected,mark,planCamera}
+ zone=selected=-1;mark=[];planCamera=null;floor()
  const [,,w,h]=areaBox()
  map.style.setProperty('--paperWidth',10*w/px/scale+'mm')
  map.style.setProperty('--paperHeight',10*h/px/scale+'mm')
  $('printhead').innerHTML='<h2>Wohnung · '+safe(variantName())+' · 1 : '+scale+'</h2><p>Maße aus der Vorlage geschätzt · Kontrollstrecke 1 m</p><div style="border-top:1mm solid black;width:'+1000/scale+'mm"></div>'
- window.onafterprint=()=>{zone=old.zone;selected=old.selected;mark=old.mark;refresh();window.onafterprint=null}
+ window.onafterprint=()=>{zone=old.zone;selected=old.selected;mark=old.mark;planCamera=old.planCamera;refresh();window.onafterprint=null}
  window.print()
 }

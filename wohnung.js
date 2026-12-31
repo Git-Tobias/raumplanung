@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id), map=$('map'),prefix='gym.profiles.'
 const pi=Math.PI,C=Math.cos,S=Math.sin
 let profile=0,items=[],selected=-1,zone=-1,undo=[],grab=null,three=false,replace=false,mem=Object.create(null),gpu=null,dirty=true,yaw=.03,pitch=1.04,zoom=1,keys={}
-const get=()=>items[selected], state=()=>JSON.stringify({planId,orientationVersion:1,examplesArchived:true,items,light:lightState()}),safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const get=()=>items[selected], state=()=>JSON.stringify(snapshot(items,lightState())),safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 const names=['Wohnung']
 function save(){
@@ -32,22 +32,45 @@ function areaBox(){
  return [x-27,z-27,Math.max(...p.map(r=>r[0]+r[2]))-x+54,Math.max(...p.map(r=>r[1]+r[3]))-z+54]
 }
 function option(value,text){return '<option value="'+value+'">'+safe(text)+'</option>'}
-function focus(n){measuring=false;zone=n;selected=-1;three=false;v=1;mark=[];refresh()}
+function focus(n){planCamera=null;measuring=false;zone=n;selected=-1;three=false;v=1;mark=[];refresh()}
+// The SVG camera is local to the view. Keep the full clip, scale and print
+// dimensions independent of zoom and use the inverse CTM for all pointer input.
+let planCamera=null
+function planFrame(){
+ const [l,t,w,h]=areaBox()
+ if(planCamera?.zone!==zone)planCamera=null
+ const {x,z,scale}=planCamera??{x:l+w/2,z:t+h/2,scale:1}
+ const frame=[x-w/(2*scale),z-h/(2*scale),w/scale,h/scale]
+ map.setAttribute('viewBox',frame.join(' '))
+ map.setAttribute('data-detail',scale>2?'yes':'no')
+ $('zoomIn').disabled=scale>=16
+ $('zoomOut').disabled=$('recenter').disabled=!planCamera
+ return frame
+}
+function movePlan(factor,from,to=from){
+ const [l,t,w,h]=areaBox()
+ const {x,z,scale}=planCamera??{x:l+w/2,z:t+h/2,scale:1}
+ const next=Math.max(1,Math.min(16,scale*factor))
+ const u=from?from.x-(to.x-x)*scale/next:x
+ const b=from?from.y-(to.y-z)*scale/next:z
+ planCamera=next<=1.00001?null:{zone,scale:next,x:Math.max(l,Math.min(l+w,u)),z:Math.max(t,Math.min(t+h,b))}
+ planFrame()
+}
 function floor(){
  const box=areaBox()
- map.setAttribute('viewBox',box.join(' '))
+ planFrame()
  stage.style.setProperty('--frame-ratio',box[3]/box[2])
  const finish=$('finish').selectedIndex
- let html=orientationSvg()+legendSvg()
+ let html='<g id="planLabels">'+orientationSvg()+legendSvg()+'</g>'
  const ids=items.map((_,i)=>i).filter(i=>!items[i].off)
  const layerOf=a=>isRug(a)?-1:portable(a)||a.k===nineMoods?1:0
- ids.sort((i,j)=>layerOf(items[i])-layerOf(items[j]))
- for(const i of ids)if(i!==selected||isRug(items[i])){
+ ids.sort((i,j)=>layerOf(items[i])-layerOf(items[j])||(i===selected)-(j===selected))
+ for(const i of ids){
   if(zone>=0&&!overlap(footprint(items[i]),box,0))continue
   const node=symbol(items[i],i)
   html+=belongsHere(items[i])?node:'<g opacity=".38" pointer-events="none">'+node+'</g>'
  }
- const front=(get()&&!get().off&&!isRug(get())?symbol(get(),selected):'')+overlays()
+ const front=overlays()
  // Keep the many fixed boards and fittings in the DOM while editing furniture.
  // The clip hides unrelated rooms in the margins of a non-square viewport.
  const layer=map.querySelector?.('#architecture')
@@ -107,7 +130,7 @@ function refresh(){
  }
  $('warning').textContent=warnings()
  $('plan').setAttribute('aria-pressed',String(!three));$('space').setAttribute('aria-pressed',String(three&&v===1))
- $('tip').textContent=three?'Zum Drehen ziehen · Zoomen mit Mausrad oder zwei Fingern':'Raum antippen zum Vergrößern · Möbel ziehen oder antippen'
+ $('tip').textContent=three?'Zum Drehen ziehen · Zoomen mit Mausrad oder zwei Fingern':'Mit Mausrad oder zwei Fingern zoomen · Freie Fläche ziehen · Begehen startet im Ausschnitt'
  if(v===2)$('tip').textContent='Ziehen zum Umsehen · Pfeile oder WASD zum Gehen · Startpunkt über Raumwahl'
  if(measuring)$('tip').textContent='Zwei Punkte im Plan antippen · Erneut tippen für neue Messung'
  map.style.visibility=three?'hidden':'visible'
@@ -166,17 +189,61 @@ function pick(typ=false){
  if(!$('picker').open)$('picker').showModal()
 }
 function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse())}
+const planPointers=new Map()
+function planGesture(){
+ const [a,b]=planPointers.values()
+ return {mid:point({clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2}),
+  distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+}
+function cancelPlanInput(){
+ planPointers.clear()
+ const prev=grab
+ grab=null
+ if(prev?.dragging){
+  items=JSON.parse(prev.old).items
+  selected=prev.selection
+  refresh()
+ }
+}
 map.onpointerdown=e=>{
- if(grab||e.button!==0)return
- if(measuring){const p=point(e);if(mark.length===2)mark=[];mark.push([p.x,p.y]);floor();return}
- const g=e.target.closest('[data-i]')
- if(!g){const target=e.target.closest('[data-zone]');if(target)focus(+target.dataset.zone);return}
- const p=point(e);selected=+g.dataset.i
- grab={pointer:e.pointerId,dx:get().x-p.x,dy:get().z-p.y,old:state(),x:e.clientX,y:e.clientY}
- map.setPointerCapture(e.pointerId);refresh()
+ if(three||e.button!==0||planPointers.size>=2)return
+ map.setPointerCapture(e.pointerId)
+ if(planPointers.size){
+  // A second finger changes the entire gesture to pan/zoom, even on a lamp.
+  const [first]=planPointers.values()
+  cancelPlanInput()
+  planPointers.set(first.pointerId,first)
+  planPointers.set(e.pointerId,e)
+  return
+ }
+ planPointers.set(e.pointerId,e)
+ const g=e.target.closest('[data-i]'),room=e.target.closest('[data-zone]')
+ const i=g&&!measuring?+g.dataset.i:-1,p=point(e)
+ grab={i,selection:selected,room:room?+room.dataset.zone:-1,
+  dx:items[i]?.x-p.x,dy:items[i]?.z-p.y,x:e.clientX,y:e.clientY}
 }
 map.onpointermove=e=>{
- if(!grab||grab.pointer!==e.pointerId||!get()||Math.hypot(grab.x-e.clientX,grab.y-e.clientY)<3)return
+ const last=planPointers.get(e.pointerId)
+ if(!last)return
+ if(planPointers.size===2){
+  const before=planGesture()
+  planPointers.set(e.pointerId,e)
+  const after=planGesture()
+  if(before.distance>5&&after.distance>5)movePlan(after.distance/before.distance,before.mid,after.mid)
+  return
+ }
+ planPointers.set(e.pointerId,e)
+ if(grab&&!grab.moved){
+  if(Math.hypot(grab.x-e.clientX,grab.y-e.clientY)<(e.pointerType==='touch'?7:3))return
+  grab.moved=true
+  if(grab.i>=0){
+   grab.dragging=true;grab.old=state();selected=grab.i;refresh()
+  }
+ }
+ if(!grab?.dragging){
+  if(planCamera)movePlan(1,point(last),point(e))
+  return
+ }
  const old={...get()}
  const p=point(e),step=px*+$('snap').value
  get().x=Math.max(viewLeft,Math.min(viewRight,leftEdge+Math.round((p.x+grab.dx-leftEdge)/step)*step))
@@ -194,10 +261,22 @@ map.onpointermove=e=>{
  $('warning').textContent=warnings()
 }
 map.onlostpointercapture=map.onpointercancel=map.onpointerup=e=>{
- if(!grab||grab.pointer!==e.pointerId)return
- if(zone>=0&&get()&&!belongsHere(get()))zone=whichRoom(get())
- if(grab.old!==state()){remember(grab.old);save()}
- grab=null;refresh()
+ if(!planPointers.delete(e.pointerId))return
+ if(e.type!=='pointerup'){cancelPlanInput();return}
+ const action=grab
+ grab=null
+ if(!action)return
+ if(action.dragging){
+  if(zone>=0&&get()&&!belongsHere(get()))zone=whichRoom(get())
+  if(action.old!==state()){remember(action.old);save()}
+  refresh()
+ }else if(!action.moved){
+  if(measuring){
+   const p=point(e);if(mark.length===2)mark=[]
+   mark.push([p.x,p.y]);floor()
+  }else if(action.i>=0){selected=action.i;refresh()}
+  else if(action.room>=0&&!planCamera&&action.room!==zone)focus(action.room)
+ }
 }
 
 const c=$('soft'),ctx=c.getContext('2d')
@@ -267,7 +346,7 @@ function walkScale(aspect){
  return walkZoom*(zones[zone]?.shower?Math.min(.91,aspect*1.08):1)
 }
 function resetInput(){
- pointers.clear();keys={}
+ pointers.clear();keys={};cancelPlanInput()
 }
 function setFull(enabled){
  full=enabled;resetInput()
@@ -285,7 +364,9 @@ function syncCameraLayout(){
   previousView=mode
  }
  stage.setAttribute('data-camera',three?'yes':'no')
- $('cameraBar').hidden=$('zoomBar').hidden=!three
+ $('cameraBar').hidden=!three
+ $('zoomBar').hidden=false
+ if(three)$('zoomIn').disabled=$('zoomOut').disabled=$('recenter').disabled=false
  $('cameraRoom').value=zone
  $('switchMode').textContent=v===2?'3D':'Begehen'
 }
@@ -294,6 +375,7 @@ function requestView(){
  pending=true;requestAnimationFrame(step)
 }
 function zoomBy(factor){
+ if(!three)return movePlan(factor)
  if(v===2)walkZoom=Math.max(.75,Math.min(3,walkZoom*factor))
  else zoom=Math.max(.5,Math.min(7,zoom*factor))
  requestView()
@@ -302,17 +384,19 @@ $('expand').onclick=()=>{setFull(!full);requestView()}
 $('zoomIn').onclick=()=>zoomBy(1.25)
 $('zoomOut').onclick=()=>zoomBy(.8)
 $('recenter').onclick=()=>{
+ if(!three){planCamera=null;planFrame();return}
  if(v===2)walk(zone)
  else overview()
 }
-$('switchMode').onclick=()=>v===2?overview():walk(zone)
+$('switchMode').onclick=()=>v===2?overview():startWalk()
 $('cameraRoom').onchange=e=>{
+ planCamera=null
  const n=+e.target.value
  if(v===2&&n>=0)walk(n)
  else{zone=n;selected=-1;overview()}
 }
 function preventPageGesture(e){
- if(three&&e.cancelable&&!e.target.closest('select'))e.preventDefault()
+ if((three||e.target.closest('#map'))&&e.cancelable&&!e.target.closest('select'))e.preventDefault()
 }
 for(const name of ['gesturestart','gesturechange','gestureend','touchmove'])
  stage.addEventListener(name,preventPageGesture,{passive:false})
@@ -339,7 +423,14 @@ stage.onpointermove=e=>{
  requestView()
 }
 stage.onlostpointercapture=stage.onpointerup=stage.onpointercancel=e=>pointers.delete(e.pointerId)
-stage.addEventListener('wheel',e=>{if(three){e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015))}},{passive:false})
+stage.addEventListener('wheel',e=>{
+ if(!three&&!e.target.closest('#map'))return
+ e.preventDefault()
+ const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1)
+ const factor=Math.exp(-delta*.0015)
+ if(three)zoomBy(factor)
+ else if(!planPointers.size)movePlan(factor,point(e))
+},{passive:false})
 window.onresize=requestView
 window.visualViewport?.addEventListener('resize',requestView)
 if(window.ResizeObserver)new ResizeObserver(requestView).observe(stage)
@@ -379,7 +470,7 @@ $('cameraRoom').innerHTML=$('level').innerHTML
 $('move').innerHTML=option(-1,'Außerhalb')+choices
 $('level').onchange=e=>selectRoom(+e.target.value)
 $('all').onclick=()=>selectRoom(-1)
-$('plan').onclick=()=>{v=1;three=false;measuring=false;mark=[];refresh()}
+$('plan').onclick=()=>{if(three&&planCamera)zone=planCamera.zone;v=1;three=false;measuring=false;mark=[];refresh()}
 $('space').onclick=()=>overview()
 $('high').onchange=()=>{if(v===2)refresh();else overview(three)}
 $('active').onchange=e=>{selected=+e.target.value;refresh()}
@@ -410,6 +501,7 @@ for(const [id,key] of Object.entries({mount:'mount',b:'w',t:'d',h:'h',label:'nam
   const val=e.target.value.trim()
   if(!get()||(!val&&!['price','product'].includes(id))){refresh();return}
   const a={...get(),[key]:id==='label'||id==='color'||id==='product'?val:id==='cx'?leftEdge+px*Number(val):id==='cy'?topEdge+px*Number(val):Number(val)}
+  if(id==='price'&&!val)delete a.price
   if(validItems([a])&&validExtra(a))change(()=>{
    if(key==='x'||key==='z')carryLamps(get(),a,items)
    items[selected]=a

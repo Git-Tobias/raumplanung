@@ -56,7 +56,7 @@ zones[0].interior={
  beam:[198,544,300,14],backPanel:[661,682,1,232],kitchenOpening:[498,752,9,105]
 }
 const suggestions=[[42,43,50,51,52,53,54,0,1,2,41,40,3,4,5,6,7,8],[6,19,32,35,36,33],[17,18,19,13],[20,21,22,25],[10,12,11,13,9],[44,45,46,47,48,49,26,27,28,29,30,31,7,8]]
-// Retain historic slots as restore targets and for matching pre-cleanup drafts.
+// Historic slots for matching old drafts before compacting their inventory.
 function furnished(){
  const list:Furn[]=[]
  function put(k:number,x:number,y:number,w:number,d:number,r=0,name=''){
@@ -67,13 +67,13 @@ function furnished(){
  const sofa=additions.find(a=>a.id===melvaId)!
  list.push({...makeItem(sofa.k,sofa.x,sofa.z),r:sofa.r,seed:sofa.id})
  put(1,230,202,40,89,0,'Sofaverlängerung')
- list[1].off=true // Keep the extension restorable and the other item indices stable.
+ list[1].off=true // Former extension of the example sofa.
  put(2,270,180,111,107)
  list.push({...makeItem(homary,309,335),seed:homaryId})
  put(4,457,240,39,156,1);put(5,464,423,32,120,1);put(6,165,467,39,63,3)
  put(13,198,540,82,65);put(5,458,671,38,72,1);put(7,247,637,84,147,1)
  put(8,269,621,40,49);put(8,269,752,40,49,2);put(8,230,691,49,40,3);put(8,299,691,49,40,1)
- // Keep the former children’s room items available in the archive.
+ // Former children’s room, including archived items.
  put(9,713,146,72,173);put(14,955,174,55,101,1);put(11,967,275,43,134,1);put(13,861,359,106,50,2);put(12,805,372,53,37,2)
  put(17,615,464,80,37);put(20,819,460,75,32)
  put(10,810,693,200,173,1);put(11,824,587,168,62);put(12,989,649,27,40);put(4,674,594,41,123,3);put(13,674,780,50,129,3)
@@ -114,10 +114,11 @@ const deckArea=deck.reduce((sum,[,,w,d])=>sum+w*d,0)/(100*px)**2
 zones.push({name:'Dachterrasse',finish:'deck',area:'ca. '+deckArea.toFixed(1).replace('.',','),
  parts:deck,outdoor:terrace,label:[717,1100],start:[385,962,-2.16],color:'#c28b61'})
 suggestions.push([38,39,33,19,36,2,7,8,32])
-// Legacy terrace examples stay in the archive with their original IDs.
-additions.push({id:'deck-table',k:38,x:380,z:1092,r:1})
+// Identify old terrace examples without adding them to new drafts.
+const oldDeck: Addition[]=[]
+oldDeck.push({id:'deck-table',k:38,x:380,z:1092,r:1})
 for(const x of [295,465])for(const z of [1041,1092,1143]){
- additions.push({id:'deck-seat-'+x+'-'+z,k:39,x,z,r:x<380?3:1})
+ oldDeck.push({id:'deck-seat-'+x+'-'+z,k:39,x,z,r:x<380?3:1})
 }
 
 

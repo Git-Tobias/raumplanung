@@ -23,6 +23,8 @@ header,aside,.tools,#tip,#saved,#live,canvas,#pad,dialog{display:none!important}
 #map{visibility:visible!important;display:block;width:var(--paperWidth);height:var(--paperHeight);margin:8mm auto}#printhead{display:block;color:black}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 @media screen{
 header{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+#map{-webkit-touch-callout:none;-webkit-user-select:none}
+#map[data-detail=yes] #planLabels{display:none}
 #stage[data-camera=yes]{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
 #stage[data-camera=yes]:active{cursor:grabbing}
 #stage button,#stage select{touch-action:manipulation;cursor:pointer;min-height:44px;box-shadow:0 2px 9px #102e3220;border:1px solid #163b3826;font-size:16px;background:#fffffff5}
@@ -1595,7 +1597,8 @@ suggestions.push([
     8,
     32
 ]);
-additions.push({
+const oldDeck = [];
+oldDeck.push({
     id: 'deck-table',
     k: 38,
     x: 380,
@@ -1610,7 +1613,7 @@ for (const x of [
     1092,
     1143
 ]){
-    additions.push({
+    oldDeck.push({
         id: 'deck-seat-' + x + '-' + z,
         k: 39,
         x,
@@ -1843,6 +1846,62 @@ const showers = zones.flatMap((r)=>r.shower ? [
 const wetAreas = showers.map((s)=>s.area);
 const placementBarriers = barriers.concat(wetAreas, heating);
 const walkBarriers = barriers.concat(heating, showers.flatMap((s)=>s.glass));
+function walkFromPlan(x, z, room, list) {
+    let distance = Infinity, target = room;
+    if (room < 0) zones.forEach(({ parts }, i)=>{
+        for (const [u, b, w, h] of parts){
+            const d = Math.hypot(Math.max(u - x, 0, x - u - w), Math.max(b - z, 0, z - b - h));
+            if (d < distance) {
+                distance = d;
+                target = i;
+            }
+        }
+    });
+    const region = zones[target];
+    const obstacles = walkBarriers.concat(list.filter((a)=>!a.off && !isRug(a)).flatMap(furnitureAreas));
+    const clear = (u, b, pad)=>inside(u, b, region.parts) && !obstacles.some((p)=>overlap([
+                u - pad,
+                b - pad,
+                2 * pad,
+                2 * pad
+            ], p, 0));
+    const [, , heading] = region.start;
+    if (clear(x, z, 5)) return {
+        room: target,
+        start: [
+            x,
+            z,
+            heading
+        ]
+    };
+    for (const pad of [
+        18 * px,
+        5
+    ]){
+        let best = Infinity, start;
+        for (const [l, t, w, h] of region.parts){
+            for(let b = t + 5; b < t + h; b += 10 * px)for(let u = l + 5; u < l + w; u += 10 * px){
+                const d = (u - x) ** 2 + (b - z) ** 2;
+                if (d < best && clear(u, b, pad)) {
+                    best = d;
+                    start = [
+                        u,
+                        b,
+                        Math.atan2(u - x, b - z)
+                    ];
+                }
+            }
+        }
+        if (start) return {
+            room: target,
+            start
+        };
+    }
+    return {
+        room: target,
+        start: region.start
+    };
+}
 function showerInfo(room) {
     if (!room.shower) return '';
     const { width, depth } = showerLayout(room, room.shower);
@@ -2329,24 +2388,19 @@ const ande = 43, andeId = 'living-nooma-fur1087';
 const besta = 50, setago = 51, nineMoods = 52, varmblixt = 53, stoneware = 54;
 const livingProducts = {
     50: {
-        product: 'https://www.ikea.com/de/de/p/besta-tv-bank-mit-tueren-eicheneff-wlas-selsviken-hochglanz-weiss-s59330715/',
-        price: 220
+        product: 'https://www.ikea.com/de/de/p/besta-tv-bank-mit-tueren-eicheneff-wlas-selsviken-hochglanz-weiss-s59330715/'
     },
     51: {
-        product: 'https://www.breuninger.com/de/marken/andtradition/tischleuchte-setago-jh27/1001659416/p/?variant=7f55fb30d1594cd88fce70692fd79718',
-        price: 134.99
+        product: 'https://www.breuninger.com/de/marken/andtradition/tischleuchte-setago-jh27/1001659416/p/?variant=7f55fb30d1594cd88fce70692fd79718'
     },
     52: {
-        product: 'https://www.westwing.de/poster-nine-moods-163013.html?simple=DEQ24MAD48206-210308',
-        price: 52.99
+        product: 'https://www.westwing.de/poster-nine-moods-163013.html?simple=DEQ24MAD48206-210308'
     },
     53: {
-        product: 'https://www.ikea.com/de/de/p/varmblixt-tisch-wandleuchte-led-orange-glas-rund-80499199/',
-        price: 39.99
+        product: 'https://www.ikea.com/de/de/p/varmblixt-tisch-wandleuchte-led-orange-glas-rund-80499199/'
     },
     54: {
-        product: 'https://www.zarahome.com/de/kleine-steinguttischlampe-l46152047',
-        price: 59.99
+        product: 'https://www.zarahome.com/de/kleine-steinguttischlampe-l46152047'
     }
 };
 const portable = (a)=>catalog[a.k][1] === 'portable';
@@ -2423,17 +2477,13 @@ const isRug = (a)=>catalog[a.k][1] === 'rug';
 function makeItem(k, x, z) {
     const [name, , w, d, h, color] = catalog[k];
     const info = k === bodensee ? {
-        product: 'https://www.kibek.de/p/2127760017/bodensee',
-        price: 899
+        product: 'https://www.kibek.de/p/2127760017/bodensee'
     } : k === homary ? {
-        product: 'https://de.homary.com/lditem/modern-round-wood-rotating-tray-coffee-table-with-storage-metal-legs-in-natural-12774.html',
-        price: 329.99
+        product: 'https://de.homary.com/lditem/modern-round-wood-rotating-tray-coffee-table-with-storage-metal-legs-in-natural-12774.html'
     } : k === melva ? {
-        product: 'https://www.westwing.de/sofa-melva-3-sitzer-156176.html',
-        price: 1749
+        product: 'https://www.westwing.de/sofa-melva-3-sitzer-156176.html'
     } : k === ande ? {
-        product: 'https://noo.ma/de/products/ande-side-table-frosty-blue',
-        price: 155
+        product: 'https://noo.ma/de/products/ande-side-table-frosty-blue'
     } : livingProducts[k] ?? {};
     return {
         k,
@@ -2675,24 +2725,58 @@ function snapItem(a, list) {
     a.x += near(x, w, z, d, 0);
     a.z += near(z, d, x, w, 1);
 }
-function archiveExamples(list) {
+const oldPrices = {
+    40: 899,
+    41: 329.99,
+    42: 1749,
+    43: 155,
+    50: 220,
+    51: 134.99,
+    52: 52.99,
+    53: 39.99,
+    54: 59.99
+};
+function withoutShopPrice(a) {
+    if (a.price == null || a.price !== oldPrices[a.k]) return a;
+    const copy = {
+        ...a
+    };
+    delete copy.price;
+    return copy;
+}
+function exampleMatcher() {
     const slots = furnished();
-    const terrace = new Map(additions.filter((a)=>a.id.startsWith('deck-')).map((a)=>[
+    slots[0] = {
+        ...makeItem(0, 197.5, 324),
+        r: 3,
+        w: 333,
+        d: 78
+    };
+    slots[3] = {
+        ...makeItem(3, 309, 335),
+        w: 116,
+        d: 67,
+        r: 1
+    };
+    const terrace = new Map(oldDeck.map((a)=>[
             a.id,
             {
                 ...makeItem(a.k, a.x, a.z),
                 r: a.r
             }
         ]));
-    return list.map((a, i)=>{
-        if (a.off || a.gym !== undefined || gymFocus(whichRoom(a)) || a.price != null || a.product) return a;
+    return (a, i)=>{
+        if (a.gym !== undefined || a.price != null || a.product) return false;
         const ref = a.seed ? terrace.get(a.seed) : slots[i];
-        if (!ref || ref.seed || a.k !== ref.k || a.name !== ref.name || a.color !== ref.color || a.x !== ref.x || a.z !== ref.z || a.r !== ref.r || a.w !== ref.w || a.d !== ref.d || a.h !== ref.h) return a;
-        return {
+        return !!ref && a.k === ref.k && a.name === ref.name && a.color === ref.color && a.x === ref.x && a.z === ref.z && a.r === ref.r && a.w === ref.w && a.d === ref.d && a.h === ref.h;
+    };
+}
+function archiveExamples(list) {
+    const matches = exampleMatcher();
+    return list.map((a, i)=>!a.off && !gymFocus(whichRoom(a)) && matches(a, i) ? {
             ...a,
             off: true
-        };
-    });
+        } : a);
 }
 function seedFurniture(items, archive = false) {
     const ids = new Set(items.map((a)=>a.seed));
@@ -5940,7 +6024,7 @@ ctx.putImageData(g,0,0)
 const $=id=>document.getElementById(id), map=$('map'),prefix='gym.profiles.'
 const pi=Math.PI,C=Math.cos,S=Math.sin
 let profile=0,items=[],selected=-1,zone=-1,undo=[],grab=null,three=false,replace=false,mem=Object.create(null),gpu=null,dirty=true,yaw=.03,pitch=1.04,zoom=1,keys={}
-const get=()=>items[selected], state=()=>JSON.stringify({planId,orientationVersion:1,examplesArchived:true,items,light:lightState()}),safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const get=()=>items[selected], state=()=>JSON.stringify(snapshot(items,lightState())),safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 const names=['Wohnung']
 function save(){
@@ -5971,22 +6055,45 @@ function areaBox(){
  return [x-27,z-27,Math.max(...p.map(r=>r[0]+r[2]))-x+54,Math.max(...p.map(r=>r[1]+r[3]))-z+54]
 }
 function option(value,text){return '<option value="'+value+'">'+safe(text)+'</option>'}
-function focus(n){measuring=false;zone=n;selected=-1;three=false;v=1;mark=[];refresh()}
+function focus(n){planCamera=null;measuring=false;zone=n;selected=-1;three=false;v=1;mark=[];refresh()}
+// The SVG camera is local to the view. Keep the full clip, scale and print
+// dimensions independent of zoom and use the inverse CTM for all pointer input.
+let planCamera=null
+function planFrame(){
+ const [l,t,w,h]=areaBox()
+ if(planCamera?.zone!==zone)planCamera=null
+ const {x,z,scale}=planCamera??{x:l+w/2,z:t+h/2,scale:1}
+ const frame=[x-w/(2*scale),z-h/(2*scale),w/scale,h/scale]
+ map.setAttribute('viewBox',frame.join(' '))
+ map.setAttribute('data-detail',scale>2?'yes':'no')
+ $('zoomIn').disabled=scale>=16
+ $('zoomOut').disabled=$('recenter').disabled=!planCamera
+ return frame
+}
+function movePlan(factor,from,to=from){
+ const [l,t,w,h]=areaBox()
+ const {x,z,scale}=planCamera??{x:l+w/2,z:t+h/2,scale:1}
+ const next=Math.max(1,Math.min(16,scale*factor))
+ const u=from?from.x-(to.x-x)*scale/next:x
+ const b=from?from.y-(to.y-z)*scale/next:z
+ planCamera=next<=1.00001?null:{zone,scale:next,x:Math.max(l,Math.min(l+w,u)),z:Math.max(t,Math.min(t+h,b))}
+ planFrame()
+}
 function floor(){
  const box=areaBox()
- map.setAttribute('viewBox',box.join(' '))
+ planFrame()
  stage.style.setProperty('--frame-ratio',box[3]/box[2])
  const finish=$('finish').selectedIndex
- let html=orientationSvg()+legendSvg()
+ let html='<g id="planLabels">'+orientationSvg()+legendSvg()+'</g>'
  const ids=items.map((_,i)=>i).filter(i=>!items[i].off)
  const layerOf=a=>isRug(a)?-1:portable(a)||a.k===nineMoods?1:0
- ids.sort((i,j)=>layerOf(items[i])-layerOf(items[j]))
- for(const i of ids)if(i!==selected||isRug(items[i])){
+ ids.sort((i,j)=>layerOf(items[i])-layerOf(items[j])||(i===selected)-(j===selected))
+ for(const i of ids){
   if(zone>=0&&!overlap(footprint(items[i]),box,0))continue
   const node=symbol(items[i],i)
   html+=belongsHere(items[i])?node:'<g opacity=".38" pointer-events="none">'+node+'</g>'
  }
- const front=(get()&&!get().off&&!isRug(get())?symbol(get(),selected):'')+overlays()
+ const front=overlays()
  // Keep the many fixed boards and fittings in the DOM while editing furniture.
  // The clip hides unrelated rooms in the margins of a non-square viewport.
  const layer=map.querySelector?.('#architecture')
@@ -6046,7 +6153,7 @@ function refresh(){
  }
  $('warning').textContent=warnings()
  $('plan').setAttribute('aria-pressed',String(!three));$('space').setAttribute('aria-pressed',String(three&&v===1))
- $('tip').textContent=three?'Zum Drehen ziehen · Zoomen mit Mausrad oder zwei Fingern':'Raum antippen zum Vergrößern · Möbel ziehen oder antippen'
+ $('tip').textContent=three?'Zum Drehen ziehen · Zoomen mit Mausrad oder zwei Fingern':'Mit Mausrad oder zwei Fingern zoomen · Freie Fläche ziehen · Begehen startet im Ausschnitt'
  if(v===2)$('tip').textContent='Ziehen zum Umsehen · Pfeile oder WASD zum Gehen · Startpunkt über Raumwahl'
  if(measuring)$('tip').textContent='Zwei Punkte im Plan antippen · Erneut tippen für neue Messung'
  map.style.visibility=three?'hidden':'visible'
@@ -6105,17 +6212,61 @@ function pick(typ=false){
  if(!$('picker').open)$('picker').showModal()
 }
 function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse())}
+const planPointers=new Map()
+function planGesture(){
+ const [a,b]=planPointers.values()
+ return {mid:point({clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2}),
+  distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+}
+function cancelPlanInput(){
+ planPointers.clear()
+ const prev=grab
+ grab=null
+ if(prev?.dragging){
+  items=JSON.parse(prev.old).items
+  selected=prev.selection
+  refresh()
+ }
+}
 map.onpointerdown=e=>{
- if(grab||e.button!==0)return
- if(measuring){const p=point(e);if(mark.length===2)mark=[];mark.push([p.x,p.y]);floor();return}
- const g=e.target.closest('[data-i]')
- if(!g){const target=e.target.closest('[data-zone]');if(target)focus(+target.dataset.zone);return}
- const p=point(e);selected=+g.dataset.i
- grab={pointer:e.pointerId,dx:get().x-p.x,dy:get().z-p.y,old:state(),x:e.clientX,y:e.clientY}
- map.setPointerCapture(e.pointerId);refresh()
+ if(three||e.button!==0||planPointers.size>=2)return
+ map.setPointerCapture(e.pointerId)
+ if(planPointers.size){
+  // A second finger changes the entire gesture to pan/zoom, even on a lamp.
+  const [first]=planPointers.values()
+  cancelPlanInput()
+  planPointers.set(first.pointerId,first)
+  planPointers.set(e.pointerId,e)
+  return
+ }
+ planPointers.set(e.pointerId,e)
+ const g=e.target.closest('[data-i]'),room=e.target.closest('[data-zone]')
+ const i=g&&!measuring?+g.dataset.i:-1,p=point(e)
+ grab={i,selection:selected,room:room?+room.dataset.zone:-1,
+  dx:items[i]?.x-p.x,dy:items[i]?.z-p.y,x:e.clientX,y:e.clientY}
 }
 map.onpointermove=e=>{
- if(!grab||grab.pointer!==e.pointerId||!get()||Math.hypot(grab.x-e.clientX,grab.y-e.clientY)<3)return
+ const last=planPointers.get(e.pointerId)
+ if(!last)return
+ if(planPointers.size===2){
+  const before=planGesture()
+  planPointers.set(e.pointerId,e)
+  const after=planGesture()
+  if(before.distance>5&&after.distance>5)movePlan(after.distance/before.distance,before.mid,after.mid)
+  return
+ }
+ planPointers.set(e.pointerId,e)
+ if(grab&&!grab.moved){
+  if(Math.hypot(grab.x-e.clientX,grab.y-e.clientY)<(e.pointerType==='touch'?7:3))return
+  grab.moved=true
+  if(grab.i>=0){
+   grab.dragging=true;grab.old=state();selected=grab.i;refresh()
+  }
+ }
+ if(!grab?.dragging){
+  if(planCamera)movePlan(1,point(last),point(e))
+  return
+ }
  const old={...get()}
  const p=point(e),step=px*+$('snap').value
  get().x=Math.max(viewLeft,Math.min(viewRight,leftEdge+Math.round((p.x+grab.dx-leftEdge)/step)*step))
@@ -6133,10 +6284,22 @@ map.onpointermove=e=>{
  $('warning').textContent=warnings()
 }
 map.onlostpointercapture=map.onpointercancel=map.onpointerup=e=>{
- if(!grab||grab.pointer!==e.pointerId)return
- if(zone>=0&&get()&&!belongsHere(get()))zone=whichRoom(get())
- if(grab.old!==state()){remember(grab.old);save()}
- grab=null;refresh()
+ if(!planPointers.delete(e.pointerId))return
+ if(e.type!=='pointerup'){cancelPlanInput();return}
+ const action=grab
+ grab=null
+ if(!action)return
+ if(action.dragging){
+  if(zone>=0&&get()&&!belongsHere(get()))zone=whichRoom(get())
+  if(action.old!==state()){remember(action.old);save()}
+  refresh()
+ }else if(!action.moved){
+  if(measuring){
+   const p=point(e);if(mark.length===2)mark=[]
+   mark.push([p.x,p.y]);floor()
+  }else if(action.i>=0){selected=action.i;refresh()}
+  else if(action.room>=0&&!planCamera&&action.room!==zone)focus(action.room)
+ }
 }
 
 const c=$('soft'),ctx=c.getContext('2d')
@@ -6206,7 +6369,7 @@ function walkScale(aspect){
  return walkZoom*(zones[zone]?.shower?Math.min(.91,aspect*1.08):1)
 }
 function resetInput(){
- pointers.clear();keys={}
+ pointers.clear();keys={};cancelPlanInput()
 }
 function setFull(enabled){
  full=enabled;resetInput()
@@ -6224,7 +6387,9 @@ function syncCameraLayout(){
   previousView=mode
  }
  stage.setAttribute('data-camera',three?'yes':'no')
- $('cameraBar').hidden=$('zoomBar').hidden=!three
+ $('cameraBar').hidden=!three
+ $('zoomBar').hidden=false
+ if(three)$('zoomIn').disabled=$('zoomOut').disabled=$('recenter').disabled=false
  $('cameraRoom').value=zone
  $('switchMode').textContent=v===2?'3D':'Begehen'
 }
@@ -6233,6 +6398,7 @@ function requestView(){
  pending=true;requestAnimationFrame(step)
 }
 function zoomBy(factor){
+ if(!three)return movePlan(factor)
  if(v===2)walkZoom=Math.max(.75,Math.min(3,walkZoom*factor))
  else zoom=Math.max(.5,Math.min(7,zoom*factor))
  requestView()
@@ -6241,17 +6407,19 @@ $('expand').onclick=()=>{setFull(!full);requestView()}
 $('zoomIn').onclick=()=>zoomBy(1.25)
 $('zoomOut').onclick=()=>zoomBy(.8)
 $('recenter').onclick=()=>{
+ if(!three){planCamera=null;planFrame();return}
  if(v===2)walk(zone)
  else overview()
 }
-$('switchMode').onclick=()=>v===2?overview():walk(zone)
+$('switchMode').onclick=()=>v===2?overview():startWalk()
 $('cameraRoom').onchange=e=>{
+ planCamera=null
  const n=+e.target.value
  if(v===2&&n>=0)walk(n)
  else{zone=n;selected=-1;overview()}
 }
 function preventPageGesture(e){
- if(three&&e.cancelable&&!e.target.closest('select'))e.preventDefault()
+ if((three||e.target.closest('#map'))&&e.cancelable&&!e.target.closest('select'))e.preventDefault()
 }
 for(const name of ['gesturestart','gesturechange','gestureend','touchmove'])
  stage.addEventListener(name,preventPageGesture,{passive:false})
@@ -6278,7 +6446,14 @@ stage.onpointermove=e=>{
  requestView()
 }
 stage.onlostpointercapture=stage.onpointerup=stage.onpointercancel=e=>pointers.delete(e.pointerId)
-stage.addEventListener('wheel',e=>{if(three){e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015))}},{passive:false})
+stage.addEventListener('wheel',e=>{
+ if(!three&&!e.target.closest('#map'))return
+ e.preventDefault()
+ const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1)
+ const factor=Math.exp(-delta*.0015)
+ if(three)zoomBy(factor)
+ else if(!planPointers.size)movePlan(factor,point(e))
+},{passive:false})
 window.onresize=requestView
 window.visualViewport?.addEventListener('resize',requestView)
 if(window.ResizeObserver)new ResizeObserver(requestView).observe(stage)
@@ -6318,7 +6493,7 @@ $('cameraRoom').innerHTML=$('level').innerHTML
 $('move').innerHTML=option(-1,'Außerhalb')+choices
 $('level').onchange=e=>selectRoom(+e.target.value)
 $('all').onclick=()=>selectRoom(-1)
-$('plan').onclick=()=>{v=1;three=false;measuring=false;mark=[];refresh()}
+$('plan').onclick=()=>{if(three&&planCamera)zone=planCamera.zone;v=1;three=false;measuring=false;mark=[];refresh()}
 $('space').onclick=()=>overview()
 $('high').onchange=()=>{if(v===2)refresh();else overview(three)}
 $('active').onchange=e=>{selected=+e.target.value;refresh()}
@@ -6349,6 +6524,7 @@ for(const [id,key] of Object.entries({mount:'mount',b:'w',t:'d',h:'h',label:'nam
   const val=e.target.value.trim()
   if(!get()||(!val&&!['price','product'].includes(id))){refresh();return}
   const a={...get(),[key]:id==='label'||id==='color'||id==='product'?val:id==='cx'?leftEdge+px*Number(val):id==='cy'?topEdge+px*Number(val):Number(val)}
+  if(id==='price'&&!val)delete a.price
   if(validItems([a])&&validExtra(a))change(()=>{
    if(key==='x'||key==='z')carryLamps(get(),a,items)
    items[selected]=a
@@ -6386,7 +6562,7 @@ const variantName=()=>versions().find(o=>o.id===variant)?.name||'Grundentwurf'
 function storeLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
 function initialPlan(i,old){
  const backup=old||(legacyPlan&&i>=0?read('flat.v1.'+i,null):null)
- const list=validItems(backup)&&backup.every(a=>a.gym===undefined&&validExtra(a))?backup:furnished()
+ const list=validItems(backup)&&backup.every(a=>a.gym===undefined&&validExtra(a))?backup:legacyPlan?furnished().filter(a=>a.seed):furnished()
  if(backup)for(const a of list)if(gymFocus(whichRoom(a)))a.off=true
  const p=legacyPlan&&i>=0&&read(prefix+i,i===0?read('tobiGym02',null):null)
  let gym=stock()
@@ -6410,10 +6586,16 @@ function checkPlan(q){
 function draft(q){
  const light=q.light.slice()
  if(!q.orientationVersion&&light[0]===0)light[0]=automaticNorth
- // Retire untouched placeholders before checking the new TV unit's footprint.
- // Keep restored examples on subsequent loads, links and undo.
- const items=seedFurniture(q.items.slice(),legacyPlan&&q.examplesArchived!==true)
- return {planId,orientationVersion:1,examplesArchived:true,items,light}
+ // Use the original indices through all older upgrades, then compact once.
+ let items=seedFurniture(q.items.slice(),legacyPlan&&q.examplesArchived!==true)
+ if(legacyPlan&&q.inventoryVersion!==1){
+  const matches=exampleMatcher()
+  items=items.filter((a,i)=>!a.off||!matches(a,i)).map(withoutShopPrice)
+ }
+ return snapshot(items,light)
+}
+function snapshot(items,light){
+ return {planId,orientationVersion:1,examplesArchived:true,inventoryVersion:1,items,light}
 }
 function lightState(){return [$('north').selectedIndex,+$('hour').value,$('finish').selectedIndex]}
 function applyState(q){
@@ -6466,6 +6648,7 @@ function roomButtons(){
  return zones.map((r,i)=>'<button data-room="'+i+'"><span>'+safe(r.name)+'</span><small>'+safe(r.area)+' m²</small></button>').join('')
 }
 function selectRoom(n){
+ planCamera=null
  if(!three){focus(n);return}
  if(v===2&&n>=0)walk(n)
  else{zone=n;selected=-1;overview()}
@@ -6519,6 +6702,7 @@ function roomControls(){
  $('reset').hidden=!whole
  $('roomInfo').textContent=room?.outdoor?deckInfo(room.outdoor):room?.shower?showerInfo(room):room?.name==='Küche'?'Nach Fotos nachgebildet. Schrankmaße, Geräte und Farbtöne sind angenähert.':''
  $('roomInfo').hidden=!$('roomInfo').textContent
+ $('cost').hidden=!active.some(a=>a.price!=null)
  $('cost').textContent=(whole?'Gesamt':room?.outdoor?'Terrasse':'Raum')+' · '+active.reduce((sum,o)=>sum+(o.price||0),0).toLocaleString('de-DE',{style:'currency',currency:'EUR'})
  const removed=items.filter(canRestore)
  $('bin').hidden=!removed.length
@@ -6565,13 +6749,18 @@ function updateControls(){
  $('lighting').textContent=gpu?'Vereinfachter Sonnenlauf für Mitteleuropa · keine standortgenaue Berechnung.':'Canvas aktiv · Sonnenlicht und Texturen benötigen WebGL.'
 
 }
-function favorites(){const list=read('library7.'+profile,[]);return validItems(list)?list.filter(a=>a.gym===undefined&&validExtra(a)):[]}
+function favorites(){
+ const saved=read('library7.'+profile,[]),list=Array.isArray(saved)?saved:saved?.items
+ if(!validItems(list))return []
+ const valid=list.filter(a=>a.gym===undefined&&validExtra(a))
+ return Array.isArray(saved)?valid.map(withoutShopPrice):valid
+}
 $('bookmark').onclick=()=>{
  const a=get();if(!a||a.gym!==undefined)return
  const list=favorites().filter(o=>o.name!==a.name)
- if(storeLocal('library7.'+profile,[...list,a]))$('saved').textContent=a.name+' · unter „Möbel hinzufügen“ gespeichert'
+ if(storeLocal('library7.'+profile,{items:[...list,a]}))$('saved').textContent=a.name+' · unter „Möbel hinzufügen“ gespeichert'
 }
-function favoritesList(q){return favorites().map((a,i)=>a.name.toLowerCase().includes(q)?'<button data-fav="'+i+'">★ '+safe(a.name)+' · '+(a.price||0)+' €</button>':'').join('')}
+function favoritesList(q){return favorites().map((a,i)=>a.name.toLowerCase().includes(q)?'<button data-fav="'+i+'">★ '+safe(a.name)+(a.price==null?'':' · '+a.price+' €')+'</button>':'').join('')}
 function useFavorite(i){
  const a=favorites()[i];if(!a||(!replace&&!canAdd()))return;delete a.seed
  change(()=>{if(replace&&get()){a.x=get().x;a.z=get().z;a.seed=get().seed;items[selected]=a}else{place(a,Math.max(0,zone));selected=items.push(a)-1}three=false;v=1})
@@ -6611,13 +6800,19 @@ function overview(keepAngle=false){
  zoom=1;frameRoom(w/px,h/px)
  refresh()
 }
-function walk(n){resetInput();walkZoom=1
+function walk(n,start){resetInput();walkZoom=1
  const i=n<0?0:n;zone=i;three=true;v=2;selected=-1;mark=[];measuring=false
- const [u,b,heading]=zones[i].start
+ const [u,b,heading]=start??zones[i].start
  x=(u-leftEdge)/px;z=(b-topEdge)/px;pitch=zones[i].lookDown??(zones[i].shower ? .32 : .21);yaw=heading
  refresh()
 }
-$('walk').onclick=()=>walk(zone)
+function startWalk(){
+ if(v!==2&&planCamera){
+  const spot=walkFromPlan(planCamera.x,planCamera.z,zone,items)
+  walk(spot.room,spot.start)
+ }else walk(zone)
+}
+$('walk').onclick=startWalk
 let pending=false,last=0
 function wake(){if(v===2)requestView()}
 function free(x,z){const u=x*px+leftEdge,b=z*px+topEdge
@@ -6649,13 +6844,13 @@ for(const b of $('pad').children){
 for(const id of ['finish','north','hour'])$(id).onchange=()=>{save();refresh()}
 $('print').onclick=()=>{
  const scale=+$('paper').value
- const old={zone,selected,mark}
- zone=selected=-1;mark=[];floor()
+ const old={zone,selected,mark,planCamera}
+ zone=selected=-1;mark=[];planCamera=null;floor()
  const [,,w,h]=areaBox()
  map.style.setProperty('--paperWidth',10*w/px/scale+'mm')
  map.style.setProperty('--paperHeight',10*h/px/scale+'mm')
  $('printhead').innerHTML='<h2>Wohnung · '+safe(variantName())+' · 1 : '+scale+'</h2><p>Maße aus der Vorlage geschätzt · Kontrollstrecke 1 m</p><div style="border-top:1mm solid black;width:'+1000/scale+'mm"></div>'
- window.onafterprint=()=>{zone=old.zone;selected=old.selected;mark=old.mark;refresh();window.onafterprint=null}
+ window.onafterprint=()=>{zone=old.zone;selected=old.selected;mark=old.mark;planCamera=old.planCamera;refresh();window.onafterprint=null}
  window.print()
 }
 
@@ -6755,7 +6950,7 @@ function combine(old,local,remote){
  if(equal(old,remote)||equal(remote,local))return local
  const sameLight=equal(old.light,local.light)
  if(!sameLight&&!equal(old.light,remote.light)&&!equal(local.light,remote.light))return null
- const out={planId,orientationVersion:1,examplesArchived:true,items:[],light:sameLight?remote.light:local.light}
+ const out=snapshot([],sameLight?remote.light:local.light)
  if(local.items.length<old.items.length||remote.items.length<old.items.length)return null
  for(let i=0;i<old.items.length;i++){
   const a=old.items[i],b=local.items[i],d=remote.items[i]

@@ -51,7 +51,7 @@ legacy.items=legacy.items.filter(o=>!o.seed)
 legacy.light=[0,12,2]
 const revised=draft(legacy)
 assert.equal(revised.light[0],automaticNorth)
-assert.equal(revised.items.length,legacy.items.length+22)
+assert.equal(revised.items.length,legacy.items.length+15)
 assert.equal(draft(revised).items.length,revised.items.length)
 revised.light[0]=0
 assert.equal(draft(revised).light[0],0,'explizite Wahl des Nordpfeils merken')
@@ -61,17 +61,24 @@ const rug=rugs[0],coffee=revised.items.find(o=>o.k===homary)
 const sofa=items[0]
 assert.equal(sofa.seed,melvaId)
 assert.equal(sofa.k,melva)
-assert.equal(sofa.price,1749)
+assert.equal(sofa.price,undefined)
 assert(sofa.product.endsWith('sofa-melva-3-sitzer-156176.html'))
 assert.deepEqual([sofa.w,sofa.d,sofa.h,sofa.r,sofa.z],[238,101,75,3,coffee.z])
-assert(items[1].off&&!sofa.off)
+assert(!sofa.off&&items.length===25&&items.every(a=>!a.off&&a.price===undefined))
 assert(footprint(sofa)[0]>165&&whichRoom(sofa)===0)
 const gap=(coffee.x-sofa.x)/px-(coffee.w+sofa.d)/2
 assert(gap>38&&gap<40)
 selected=0
 assert.equal(warnings(),'')
 selected=-1
-const preMelva=JSON.parse(state())
+// Build the historic slot layout explicitly for pre-inventory migration tests.
+function oldInventory(){
+ const q=JSON.parse(state())
+ const deckExamples=oldDeck.map(({id,k,x,z,r})=>({...makeItem(k,x,z),r,seed:id,off:true}))
+ q.items=[...furnished().map(a=>a.seed?a:{...a,off:true}),...q.items.slice(2),...deckExamples]
+ return q
+}
+const preMelva=oldInventory()
 preMelva.items[0]={...makeItem(0,197.5,324),r:3,w:333,d:78}
 preMelva.items[1].off=false
 const migrated=draft(preMelva)
@@ -112,7 +119,7 @@ for(let r=0;r<4;r++){
 }
 const side=items.find(a=>a.seed===andeId)
 assert.equal(side.k,ande)
-assert.deepEqual([side.w,side.d,side.h,side.price],[40,40.8,57,155])
+assert.deepEqual([side.w,side.d,side.h,side.price],[40,40.8,57,undefined])
 assert(side.product.endsWith('ande-side-table-frosty-blue')&&!side.off)
 assert.equal(whichRoom(side),0)
 selected=items.indexOf(side)
@@ -141,16 +148,16 @@ for(let r=0;r<4;r++){
 assert.equal(whichRoom(rug),0)
 assert(isRug(rug)&&isRug(makeItem(32,0,0)))
 assert.equal(rug.product,'https://www.kibek.de/p/2127760017/bodensee')
-assert.equal(rug.price,899)
+assert.equal(rug.price,undefined)
 assert.deepEqual([rug.w,rug.d,rug.h,rug.x,rug.z],[200,250,1,coffee.x,coffee.z])
 assert(covers([footprint(rug)],footprint(coffee)))
-assert.equal(coffee.price,329.99)
+assert.equal(coffee.price,undefined)
 assert(coffee.product.endsWith('natural-12774.html'))
 assert.deepEqual([coffee.w,coffee.d,coffee.h],[60,60,40])
-const beforeTable=JSON.parse(state())
+const beforeTable=oldInventory()
 beforeTable.items[3]={...makeItem(3,309,335),w:116,d:67,r:1}
 const upgraded=draft(beforeTable)
-assert.equal(upgraded.items.length,items.length)
+assert.equal(upgraded.items.length,beforeTable.items.length)
 assert.equal(upgraded.items[3].seed,homaryId)
 assert.equal(upgraded.items.filter(o=>o.k===homary).length,1)
 const moved=JSON.parse(JSON.stringify(beforeTable))
@@ -187,11 +194,11 @@ for(let r=0;r<4;r++){
 }
 rug.off=true
 assert(draft(revised).items.find(o=>o.seed===rug.seed).off,'entfernter Teppich bleibt entfernt')
-assert(map.innerHTML.indexOf('data-i="'+items.findIndex(o=>o.k===bodensee)+'"')<map.innerHTML.indexOf('data-i="3"'))
+assert(map.innerHTML.indexOf('data-i="'+items.findIndex(o=>o.k===bodensee)+'"')<map.innerHTML.indexOf('data-i="1"'))
 const activeOutside=list=>list.filter(a=>!a.off&&a.gym===undefined&&whichRoom(a)!==gymZone)
 assert.deepEqual(activeOutside(items).map(a=>a.k).sort(),[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54])
 assert.equal(items.filter(a=>a.gym!==undefined&&!a.off).length,10)
-assert(items.filter(a=>a.seed?.startsWith('deck-')).every(a=>a.off))
+assert(!items.some(a=>a.seed?.startsWith('deck-')))
 assert.deepEqual(activeOutside(initialPlan(-1).items).map(a=>a.k).sort(),[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54])
 const kitchen=list=>list.filter(a=>a.seed?.startsWith('kitchen-'))
 const units=kitchen(items)
@@ -206,7 +213,7 @@ for(const unit of units){
  if(unit.k===48)assert(parts.filter(s=>s.tilt).length===16&&parts.some(s=>s.surface.mapKind==='frosted'))
  if(unit.k===46)assert(parts.filter(s=>s.axis===10).length>=8)
 }
-const previousKitchen=JSON.parse(state())
+const previousKitchen=oldInventory()
 previousKitchen.items=previousKitchen.items.filter(a=>!a.seed?.startsWith('kitchen-'))
 assert.deepEqual(kitchen(draft(previousKitchen).items),units)
 previousKitchen.items[26].off=false
@@ -230,7 +237,7 @@ const lights=items.filter(portable)
 assert.deepEqual(lights.map(l=>lightHeight(l,items,[rug])),[55,38,38])
 assert(lights.every(l=>l.lit&&!l.off))
 const added=items.filter(a=>a.k>=50)
-assert.equal(Math.round(added.reduce((v,a)=>v+a.price,0)*100),50796)
+assert(added.every(a=>a.price===undefined))
 for(const lamp of lights){
  const shapes=[]
  furniture(shapes,lamp,3,38)
@@ -256,30 +263,45 @@ $('lightToggle').onclick()
 assert(!get().lit)
 $('undo').onclick()
 assert.equal(state(),beforeLights)
-const archived=state(),older=JSON.parse(archived)
-delete older.examplesArchived
-for(const a of older.items)if(a.gym===undefined&&!gymFocus(whichRoom(a)))a.off=false
-const extra=makeItem(9,865,768)
-older.items.push(extra,{...older.items[2]})
+assert($('bin').hidden&&$('cost').hidden)
+const older=oldInventory()
+delete older.inventoryVersion
+for(const o of older.items)if(oldPrices[o.k])o.price=oldPrices[o.k]
+assert.deepEqual(draft(older).items,items)
+const historical=JSON.stringify(older)
+older.items[20].off=false // deliberately restored
 older.items[4].color='#223344'
 older.items[5].x+=5
 older.items[6].price=25
 older.items.find(a=>a.seed==='deck-table').name='Mein Tisch'
+older.items.push({...older.items[2]})
+older.items[0].price=562
 const copied=JSON.stringify(older),clean=draft(older)
 assert.equal(JSON.stringify(older),copied)
-assert(clean.items[2].off&&!clean.items.at(-1).off&&!clean.items.at(-2).off)
-assert(!clean.items[4].off&&!clean.items[5].off&&!clean.items[6].off)
-assert(!clean.items.find(a=>a.seed==='deck-table').off)
+assert.deepEqual(draft(clean),clean)
+assert.equal(clean.items.length,items.length+6)
+assert.equal(clean.items[0].price,562)
+assert(clean.items.some(a=>a.k===20&&!a.off))
+assert.equal(clean.items.filter(a=>a.off).length,5)
+assert.equal(clean.items.at(-1).name,'Sessel')
 assert.deepEqual(clean.items.filter(a=>a.gym!==undefined),older.items.filter(a=>a.gym!==undefined))
-focus(patio)
-const restored=items.findIndex(a=>a.seed==='deck-table')
-restore(restored)
-assert(!draft(JSON.parse(state())).items[restored].off)
-$('undo').onclick()
-assert.equal(state(),archived)
+const early=JSON.parse(historical)
+delete early.examplesArchived
+for(const a of early.items)if(a.gym===undefined&&!gymFocus(whichRoom(a)))a.off=false
+assert.deepEqual(draft(early).items,items)
+storeLocal('library7.'+profile,[older.items[3]])
+assert(!favoritesList('').includes('€'))
+selected=0
+$('price').onchange({target:{value:'1749'}})
+assert(!$('cost').hidden&&draft(JSON.parse(state())).items[0].price===1749)
+$('price').onchange({target:{value:''}})
+assert($('cost').hidden&&!('price' in get()))
+$('undo').onclick();$('undo').onclick()
+assert.deepEqual(draft(JSON.parse(historical)).items,items)
 focus(-1)
 assert(map.innerHTML.includes('stoneBed'))
 // Exercise the room controls with a populated test fixture in every room.
+items=JSON.parse(historical).items.map(withoutShopPrice)
 for(const a of items)if(!gymFocus(whichRoom(a))&&whichRoom(a)!==5&&whichRoom(a)!==0&&a.k!==1)a.off=false
 refresh()
 const original=state()
@@ -361,6 +383,70 @@ for(const i of [-1,patio,gymZone]){
 `)
 db.clear()
 run(`
+const original=state()
+assert.deepEqual(planFrame(),areaBox())
+$('zoomIn').onclick();assert.equal(planCamera.scale,1.25)
+$('zoomOut').onclick();assert.equal(planCamera,null)
+const anchor={x:850,y:740}
+movePlan(4,anchor)
+const [l,t,w,h]=areaBox(),frame=planFrame()
+assert.equal((anchor.x-l)/w,(anchor.x-frame[0])/frame[2])
+assert.equal((anchor.y-t)/h,(anchor.y-frame[1])/frame[3])
+const center={x:planCamera.x,y:planCamera.z}
+movePlan(1,anchor,{x:anchor.x-16,y:anchor.y+5})
+assert.equal(planCamera.x,center.x+16)
+assert.equal(planCamera.z,center.y-5)
+movePlan(20)
+assert.equal(planCamera.scale,16)
+assert.equal(state(),original)
+const detail=planFrame()
+$('walk').onclick()
+assert.equal(zone,4)
+assert(Math.abs(x*px+leftEdge-planCamera.x)<1e-6&&Math.abs(z*px+topEdge-planCamera.z)<1e-6)
+$('plan').onclick()
+assert.equal(zone,-1)
+assert.deepEqual(planFrame(),detail)
+$('recenter').onclick()
+assert.deepEqual(planFrame(),areaBox())
+for(const [u,b,n] of [[222,213,0],[479,335,0],[844,1410,6],[754,550,2],[637,736,5],[923,265,1],[930,521,3]]){
+ const spot=walkFromPlan(u,b,-1,items),[a,c,heading]=spot.start
+ assert.equal(spot.room,n)
+ assert(Number.isFinite(heading)&&free((a-leftEdge)/px,(c-topEdge)/px))
+ assert(inside(a,c,zones[n].parts)&&!items.some(o=>!o.off&&!isRug(o)&&inside(a,c,furnitureAreas(o))))
+}
+focus(0)
+const lamp=items.findIndex(o=>o.k===setago)
+map.setPointerCapture=()=>{}
+map.querySelector=()=>null
+map.getScreenCTM=()=>({inverse:()=>null})
+globalThis.DOMPoint=class{constructor(x,y){this.x=x;this.y=y}matrixTransform(){return this}}
+const touch=(pointerId,clientX,clientY)=>({pointerId,clientX,clientY,button:0,pointerType:'touch',
+ target:{closest:q=>q==='[data-i]'?{dataset:{i:lamp}}:null},type:'pointerup'})
+const first=touch(1,222,213),second=touch(2,260,213)
+map.onpointerdown(first)
+map.onpointermove(touch(1,235,213))
+assert.notEqual(state(),original)
+map.onpointerdown(second)
+map.onpointermove(touch(2,290,213))
+map.onpointerup(second);map.onpointerup(first)
+assert(planCamera.scale>2)
+assert.equal(state(),original)
+assert.equal(selected,-1);assert.equal(undo.length,0)
+map.onpointerdown(first);map.onpointerup(first)
+assert.equal(selected,lamp)
+$('ruler').onclick()
+map.onpointerdown(first);map.onpointerdown(second)
+map.onpointerup(first);map.onpointerup(second)
+assert.equal(mark.length,0)
+map.onpointerdown(first);map.onpointerup(first)
+assert.deepEqual(mark,[[222,213]])
+focus(5)
+assert.equal(planCamera,null)
+$('walk').onclick()
+assert.equal(x,(zones[5].start[0]-leftEdge)/px)
+`)
+db.clear()
+run(`
 const bath=zones.findIndex(r=>r.shower)
 assert(bath>=0)
 const s=showers[0], browse=(u,v)=>free((u-leftEdge)/px,(v-topEdge)/px)
@@ -402,7 +488,7 @@ focus(bath)
 assert($('roomInfo').textContent.includes('geschätzt'))
 assert(map.innerHTML.includes('data-fixture="shower"'))
 assert(!roomItems().length&&$('clearRoom').disabled)
-restore(items.findIndex(a=>a.k===20&&whichRoom(a)===bath))
+choose(20)
 const before=state()
 globalThis.confirm=()=>true
 $('clearRoom').onclick()
@@ -504,14 +590,20 @@ for(let k=0;k<catalog.length;k++)for(let r=0;r<4;r++){
  const svg=symbol(a,42)
  assert(svg.includes('rotate('+90*r+')')&&!/NaN|undefined/.test(svg),a.name)
 }
+// The zoomed view never changes the physical 1 m scale or printed bounds.
+focus(4)
+movePlan(4,{x:840,y:760})
+const viewBeforePrint=planFrame()
 const print={}
 window.print=()=>{}
 $('paper').value=75
 map.style.setProperty=(key,val)=>print[key]=parseFloat(val)
 $('print').onclick()
+assert.deepEqual(planFrame(),areaBox())
 assert(Math.abs(print['--paperWidth']-(viewRight-viewLeft+40)*10/px/75)<1e-6)
 assert(print['--paperWidth']<194&&print['--paperHeight']<240)
 window.onafterprint()
+assert.deepEqual(planFrame(),viewBeforePrint)
 `)
 // An unrelated address must work with a different scale, no gym and no access to the first plan's slots.
 const alternate=src.slice(0,src.indexOf('const planId ='))+`
@@ -594,6 +686,6 @@ gpu=createView(mock,Mock,$('gl'));overview();assert(gpu&&renders)
 const allocatedBefore=allocated;drawFlat();assert.equal(allocatedBefore,allocated);overview();assert.equal(allocatedBefore,allocated)
 walk(1);assert(gpu);gpu.dispose();assert(released>5)
 `)
-console.log('OK · BESTÅ, SETAGO, MADO, VARMBLIXT, Steingut, Fotoküche, Beispielmöbel archivieren und wiederherstellen, Ande Frosty Blue, Westwing Melva, Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 55 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
+console.log('OK · Planzoom, Touch, Rundgang ab Ausschnitt, BESTÅ, SETAGO, MADO, VARMBLIXT, Steingut, Fotoküche, Beispielmöbel bereinigen, optionale Preise, Ande Frosty Blue, Westwing Melva, Homary 12774, Kibek Bodensee, Fotovorlage, Dielenverlauf, Stahlträger, Heizkörper, Küchenbelag, Sportzimmer, Badwand, Duschzugang, Glas, Maßstab, Flurwand, Dachterrasse, 7 Räume, Leerräumen und Rückgängig, Türkorrektur, Planwechsel, 55 Möbel, Geräte, Druck, 3D, Rundgang, Varianten, Migration, Links, Konflikte')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})
