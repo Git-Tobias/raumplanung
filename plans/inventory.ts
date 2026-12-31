@@ -11,7 +11,8 @@ function furnished(){
  put(1,230,202,40,89,0,'Sofaverlängerung')
  list[1].off=true // Former extension of the example sofa.
  put(2,270,180,111,107)
- list.push({...makeItem(homary,309,335),seed:homaryId})
+ const table=additions.find(a=>a.id===homaryId)!
+ list.push({...makeItem(table.k,table.x,table.z),r:table.r,seed:table.id})
  put(4,457,240,39,156,1);put(5,464,423,32,120,1);put(6,165,467,39,63,3)
  put(13,198,540,82,65);put(5,458,671,38,72,1);put(7,247,637,84,147,1)
  put(8,269,621,40,49);put(8,269,752,40,49,2);put(8,230,691,49,40,3);put(8,299,691,49,40,1)

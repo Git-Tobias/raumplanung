@@ -298,7 +298,19 @@ $('removed').onclick=e=>{
  restore(+el.dataset.restore)
 }
 $('undo').onclick=()=>{if(undo.length){applyState(JSON.parse(undo.pop()));selected=-1;save();refresh()}}
-$('reset').onclick=()=>{if(zone<0&&confirm('Einrichtung und Licht der ganzen Wohnung einschließlich Terrasse zurücksetzen?'))change(()=>{applyState(initialPlan(-1));selected=zone=-1})}
+$('reset').onclick=()=>{
+ if(zone>=0)return
+ const shared=cloud?' Die Änderung wird mit allen Beteiligten synchronisiert.':''
+ if(!confirm('Standard für die gesamte Wohnung inklusive Sportzimmer und Terrasse wiederherstellen? Eigene Möbel, Anordnungen, Preise und Lichteinstellungen im aktuellen Entwurf werden ersetzt.'+shared+' Du kannst diesen Schritt rückgängig machen.'))return
+ change(()=>{
+  applyState(standardPlan())
+  selected=-1
+  planCamera=null
+  measuring=false
+  mark=[]
+ })
+ if(compact?.matches)panelState(false,true)
+}
 for(const [id,key] of Object.entries({mount:'mount',b:'w',t:'d',h:'h',label:'name',color:'color',product:'product',cx:'x',cy:'z'})){
  $(id).onchange=e=>{
   const val=e.target.value.trim()

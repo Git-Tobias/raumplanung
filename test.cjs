@@ -249,6 +249,15 @@ assert(map.innerHTML.indexOf('data-i="'+items.findIndex(o=>o.k===bodensee)+'"')<
 const activeOutside=list=>list.filter(a=>!a.off&&a.gym===undefined&&whichRoom(a)!==gymZone)
 assert.deepEqual(activeOutside(items).map(a=>a.k).sort(),[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54])
 assert.equal(items.filter(a=>a.gym!==undefined&&!a.off).length,10)
+const baseline=standardPlan()
+assert.deepEqual(baseline.items,items)
+for(const entry of additions){
+ const matches=baseline.items.filter(a=>a.seed===entry.id)
+ assert.equal(matches.length,1,entry.id)
+ const [a]=matches
+ assert(!a.off&&a.k===entry.k,entry.id)
+ assert(Math.hypot(a.x-entry.x,a.z-entry.z)<1e-6,entry.id)
+}
 assert(!items.some(a=>a.seed?.startsWith('deck-')))
 assert.deepEqual(activeOutside(initialPlan(-1).items).map(a=>a.k).sort(),[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54])
 const kitchen=list=>list.filter(a=>a.seed?.startsWith('kitchen-'))
@@ -391,6 +400,15 @@ items=JSON.parse(historical).items.map(withoutShopPrice)
 for(const a of items)if(!gymFocus(whichRoom(a))&&whichRoom(a)!==5&&whichRoom(a)!==0&&a.k!==1)a.off=false
 refresh()
 const original=state()
+globalThis.confirm=()=>false
+$('reset').onclick()
+assert.equal(state(),original)
+globalThis.confirm=()=>true
+$('reset').onclick()
+assert.deepEqual(JSON.parse(state()),baseline)
+assert.equal(undo.length,1)
+$('undo').onclick()
+assert.equal(state(),original)
 assert($('clearRoom').hidden&&$('panel').hidden&&$('erg').hidden)
 assert(!$('rooms').hidden&&!$('reset').hidden)
 assert.equal(($('rooms').innerHTML.match(/data-room=/g)||[]).length,zones.length)
@@ -405,6 +423,8 @@ for(const [i,r] of zones.entries()){
  assert.equal($('panel').hidden,!gymFocus(i))
  assert.equal($('erg').hidden,!gymFocus(i))
  assert(!$('clearRoom').hidden&&!$('clearRoom').disabled&&$('reset').hidden)
+ $('reset').onclick()
+ assert.equal(state(),original)
  assert(!map.innerHTML.includes('NaN'))
  if(!gymFocus(i)){
   $('erg').onclick();$('presets').children[1].onclick()

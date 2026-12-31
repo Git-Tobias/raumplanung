@@ -79,6 +79,30 @@ def tap_sofa(page):
     page.touchscreen.tap(*xy)
     assert page.evaluate('get()?.k===melva')
 
+def standard(browser):
+    pg=page_for(browser,390,844)
+    start=pg.evaluate('state()')
+    pg.evaluate("change(()=>{items[0].off=true;items[1].price=321;$('hour').value=9})")
+    edited=pg.evaluate('state()')
+    assert edited!=start
+    pg.locator('#inspector').tap()
+    button=pg.get_by_role('button',name='Standard wiederherstellen')
+    pg.once('dialog',lambda dialog:dialog.dismiss())
+    button.tap()
+    assert pg.evaluate('state()')==edited
+    pg.once('dialog',lambda dialog:dialog.accept())
+    button.tap()
+    assert pg.evaluate('state()')==start
+    pg.locator('#undo').tap()
+    assert pg.evaluate('state()')==edited
+    pg.locator('#inspector').tap()
+    pg.once('dialog',lambda dialog:dialog.accept())
+    button.tap()
+    pg.reload()
+    pg.wait_for_selector('#map #architecture')
+    assert pg.evaluate('state()')==start and not pg.errors
+    pg.close()
+
 def mobile(browser,w,h):
     pg=page_for(browser,w,h)
     if w==390:snapshot(pg,'mobil')
@@ -321,6 +345,7 @@ if __name__=='__main__':
         for size in [(320,568),(360,740),(375,812),(390,844),(568,320),(844,390)]:
             mobile(browser,*size)
         print('Mobile layouts OK',flush=True)
+        standard(browser)
         prices(browser)
         interaction(browser)
         desktop(browser)

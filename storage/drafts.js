@@ -11,6 +11,8 @@ const versions=()=>{
 }
 const variantName=()=>versions().find(o=>o.id===variant)?.name||'Grundentwurf'
 function storeLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
+// A negative slot skips both legacy browser backups and gym profiles.
+function standardPlan(){return initialPlan(-1)}
 function initialPlan(i,old){
  const backup=old||(legacyPlan&&i>=0?read('flat.v1.'+i,null):null)
  const list=validItems(backup)&&backup.every(a=>a.gym===undefined&&validExtra(a))?backup:legacyPlan?furnished().filter(a=>a.seed):furnished()

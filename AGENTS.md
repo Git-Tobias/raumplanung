@@ -8,6 +8,8 @@
 - Bei Produktlinks oder Recherchen belegte Europreise der genauen Variante mit Quelle und Datum in `catalog/prices.ts` hinterlegen. „Noch kaufen“ bleibt standardmäßig aus. Nur bei eingeschaltetem Schalter den Preis zeigen und mitrechnen. Private Preisangaben bleiben im Entwurf.
 - Mobile Bedienung zuerst. [Design](docs/design.md) und vorhandene Aktionen wiederverwenden. Entwürfe lokal ohne Profilwahl. Alte Varianten, Rückgängig, Offline-Modus, Export, Import und unabhängige Kopierlinks erhalten. Nur ausdrücklich gewählte gemeinsame Bearbeitung synchronisieren.
 
+- Jede im Chat vereinbarte Möblierung und Position als neuen Wohnungsstandard in `plans/inventory.ts` pflegen. Start und „Standard wiederherstellen“ müssen übereinstimmen. Änderungen im Browser bleiben im jeweiligen Entwurf.
+
 ## Änderungen
 
 - Kleine zusammenhängende Änderungen mit überprüfbarem Ergebnis. [Modulzuordnung](docs/architektur.md) beachten. TypeScript strict für Modell und Plandaten. Planlogik von WebGL trennen. Nur bei Bedarf rendern, Ressourcen teilen und freigeben.

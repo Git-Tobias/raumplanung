@@ -16,6 +16,8 @@ Im Bad bleibt das Außenfenster erhalten. Die bodengleiche Dusche davor nutzt im
 
 ## Einrichten
 
+Unter **Ganze Wohnung → Details → Standard wiederherstellen** lädt der aktuelle Entwurf nach Bestätigung die zuletzt veröffentlichte Einrichtung samt Sportzimmer, Terrasse und Licht. Die im Chat abgestimmten Möbel und Positionen bilden den Standard. Eigene Änderungen im Browser bleiben davon getrennt. „Rückgängig“ holt den vorherigen Stand in einem Schritt zurück. Für eine dauerhafte Sicherung vorher unter „Entwürfe“ eine Kopie anlegen.
+
 - Mit dem Mausrad oder zwei Fingern direkt über einem Objekt zoomen. Alternativ + und − verwenden. Auf freier Fläche ziehen oder mit zwei Fingern verschieben. ◎ zeigt wieder den ganzen Raum oder die ganze Wohnung.
 - „Begehen“ startet in der Mitte des vergrößerten Ausschnitts. Bei Hindernissen sucht der Planer in der Nähe einen freien Platz. Ohne Zoom gilt der gewohnte Raumstart. Der Ausdruck zeigt immer den vollständigen Grundriss.
 - Alte Beispielmöbel entfallen aus „Entfernte Objekte“. Eigene Möbel lassen sich weiterhin wiederherstellen.

@@ -352,6 +352,7 @@ input.buySwitch:checked::before{transform:translateX(18px)}
  <details id=bin><summary id=count>Entfernte Möbel</summary><div id=removed></div></details>
  <p id=roomInfo hidden></p>
  <button id=all>Ganze Wohnung</button>
+ <button id=reset>Standard wiederherstellen</button>
  <details id=options><summary>Raster und Einrasten</summary>
  <label class=row><input id=magnet type=checkbox checked>An Wänden und Möbeln einrasten</label>
 <label>Raster beim Ziehen<select id=snap><option value=1>1 cm</option><option value=5>5 cm</option><option value=10>10 cm</option></select></label>
@@ -368,7 +369,6 @@ input.buySwitch:checked::before{transform:translateX(18px)}
 </details>
  <details><summary>Zum Grundriss</summary><p id=description></p><p id=notePlan></p></details>
  <button hidden id=clearRoom class=danger>Raum leerräumen</button>
- <button id=reset class=danger>Ganze Wohnung zurücksetzen</button>
 </aside>
 </main>
 <dialog id=priceList aria-labelledby=priceTitle>
@@ -2892,9 +2892,11 @@ function furnished() {
     put(1, 230, 202, 40, 89, 0, 'Sofaverlängerung');
     list[1].off = true;
     put(2, 270, 180, 111, 107);
+    const table = additions.find((a)=>a.id === homaryId);
     list.push({
-        ...makeItem(homary, 309, 335),
-        seed: homaryId
+        ...makeItem(table.k, table.x, table.z),
+        r: table.r,
+        seed: table.id
     });
     put(4, 457, 240, 39, 156, 1);
     put(5, 464, 423, 32, 120, 1);
@@ -6982,7 +6984,19 @@ $('removed').onclick=e=>{
  restore(+el.dataset.restore)
 }
 $('undo').onclick=()=>{if(undo.length){applyState(JSON.parse(undo.pop()));selected=-1;save();refresh()}}
-$('reset').onclick=()=>{if(zone<0&&confirm('Einrichtung und Licht der ganzen Wohnung einschließlich Terrasse zurücksetzen?'))change(()=>{applyState(initialPlan(-1));selected=zone=-1})}
+$('reset').onclick=()=>{
+ if(zone>=0)return
+ const shared=cloud?' Die Änderung wird mit allen Beteiligten synchronisiert.':''
+ if(!confirm('Standard für die gesamte Wohnung inklusive Sportzimmer und Terrasse wiederherstellen? Eigene Möbel, Anordnungen, Preise und Lichteinstellungen im aktuellen Entwurf werden ersetzt.'+shared+' Du kannst diesen Schritt rückgängig machen.'))return
+ change(()=>{
+  applyState(standardPlan())
+  selected=-1
+  planCamera=null
+  measuring=false
+  mark=[]
+ })
+ if(compact?.matches)panelState(false,true)
+}
 for(const [id,key] of Object.entries({mount:'mount',b:'w',t:'d',h:'h',label:'name',color:'color',product:'product',cx:'x',cy:'z'})){
  $(id).onchange=e=>{
   const val=e.target.value.trim()
@@ -7023,6 +7037,8 @@ const versions=()=>{
 }
 const variantName=()=>versions().find(o=>o.id===variant)?.name||'Grundentwurf'
 function storeLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
+// A negative slot skips both legacy browser backups and gym profiles.
+function standardPlan(){return initialPlan(-1)}
 function initialPlan(i,old){
  const backup=old||(legacyPlan&&i>=0?read('flat.v1.'+i,null):null)
  const list=validItems(backup)&&backup.every(a=>a.gym===undefined&&validExtra(a))?backup:legacyPlan?furnished().filter(a=>a.seed):furnished()
