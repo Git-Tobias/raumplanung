@@ -1,3 +1,13 @@
+// Keep edited fields and the permanent slot when loading the earlier finish.
+function updateBestaFinish(a:Furn):Furn{
+ if(a.k!==besta)return a
+ const copy={...a}
+ if(a.h===38&&(a.name==='IKEA BESTÅ · Selsviken Hochglanzweiß'||a.product?.endsWith('-s59330715/')))copy.h=catalog[besta][4]
+ if(a.name==='IKEA BESTÅ · Selsviken Hochglanzweiß')copy.name=catalog[besta][0]
+ if(a.color.toLowerCase()==='#ded0ba')copy.color=catalog[besta][5]
+ if(a.product==='https://www.ikea.com/de/de/p/besta-tv-bank-mit-tueren-eicheneff-wlas-selsviken-hochglanz-weiss-s59330715/')copy.product=models[besta].product
+ return copy
+}
 function validItems(items:Furn[]){
  return Array.isArray(items)&&items.length<=maxItems&&items.every(a=>a&&Number.isInteger(a.k)&&catalog[a.k]&&typeof a.name==='string'&&a.name.length<=60&&(a.lit===undefined||typeof a.lit==='boolean')&&(a.mount===undefined||Number.isFinite(a.mount)&&a.mount>=0&&a.mount<=H)&&(a.trayOpen===undefined||typeof a.trayOpen==='boolean')&&typeof a.off==='boolean'&&typeof a.color==='string'&&(a.seed===undefined||typeof a.seed==='string'&&a.seed.length<=80)&&/^#[a-f0-9]{6}$/i.test(a.color)&&[0,1,2,3].includes(a.r)&&[a.w,a.d,a.h].every(n=>Number.isFinite(n)&&n>0&&n<=1200)&&[a.x,a.z].every(n=>Number.isFinite(n)&&Math.abs(n)<5000))
 }

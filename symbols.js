@@ -36,10 +36,10 @@ function symbol(a,i){
     break
    }
    case 'besta':
-    patch(0,0,1,.95,tone,1)
+    patch(0,0,1,1,tone,1)
     for(let i=1;i<7;i++)patch(.035,.124*i,.93,.01,'#986d4633',0)
     patch(.456,0,.088,.13,'#685c4d',1)
-    for(let j=0;j<3;j++)patch(.002+j/3,.95,.329,.05,'#fff',0)
+    for(let j=0;j<3;j++)patch(.002+j/3,.98,.329,.02,'#f9f9f6',0)
     break
    case 'print':
     patch(0,-2,1,5,'transparent',0)

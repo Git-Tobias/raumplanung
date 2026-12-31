@@ -44,7 +44,7 @@ function draft(q){
   const matches=exampleMatcher()
   items=items.filter((a,i)=>!a.off||!matches(a,i)).map(withoutShopPrice)
  }
- return snapshot(items,light)
+ return snapshot(items.map(updateBestaFinish),light)
 }
 function snapshot(items,light){
  return {planId,orientationVersion:1,examplesArchived:true,inventoryVersion:1,items,light}

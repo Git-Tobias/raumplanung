@@ -6,7 +6,7 @@ const shopQuotes:Partial<Record<ModelId,Quote>>={
  'homary-12774':{eur:329.99,source:'Früherer Shoppreis'},
  'westwing-melva-200415':{eur:1749,source:'Früherer Shoppreis'},
  'nooma-ande-fur1087':{eur:155,source:'Früherer Shoppreis'},
- 'ikea-besta-59330715':{eur:220,source:'Früherer Shoppreis'},
+ 'ikea-besta-59330715':{eur:135+50,source:'IKEA 31.12.2026 · LAPPVIKEN weiß 893.306.91 + Eichenplatte 804.963.65 (Annahme)'},
  'setago-jh27':{eur:134.99,source:'Früherer Shoppreis'},
  'mado-210308':{eur:52.99,source:'Früherer Shoppreis'},
  'ikea-varmblixt-80499199':{eur:39.99,source:'Früherer Shoppreis'},

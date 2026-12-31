@@ -1640,15 +1640,15 @@ const definitions = [
     {
         id: 'ikea-besta-59330715',
         spec: [
-            'IKEA BESTÅ · Selsviken Hochglanzweiß',
+            'IKEA BESTÅ · Weiß mit Eichenplatte',
             'besta',
             180,
             42,
-            38,
-            '#ded0ba'
+            40.2,
+            '#c5935e'
         ],
         source: 'Produkt',
-        product: 'https://www.ikea.com/de/de/p/besta-tv-bank-mit-tueren-eicheneff-wlas-selsviken-hochglanz-weiss-s59330715/',
+        product: 'https://www.ikea.com/de/de/p/besta-tv-bank-mit-tueren-weiss-lappviken-weiss-s89330691/',
         top: 'flat',
         onRug: true
     },
@@ -1767,8 +1767,8 @@ const shopQuotes = {
         source: 'Früherer Shoppreis'
     },
     'ikea-besta-59330715': {
-        eur: 220,
-        source: 'Früherer Shoppreis'
+        eur: 135 + 50,
+        source: 'IKEA 31.12.2026 · LAPPVIKEN weiß 893.306.91 + Eichenplatte 804.963.65 (Annahme)'
     },
     'setago-jh27': {
         eur: 134.99,
@@ -3335,6 +3335,17 @@ function snapItem(a, list) {
     a.z += near(z, d, x, w, 1);
 }
 
+function updateBestaFinish(a) {
+    if (a.k !== besta) return a;
+    const copy = {
+        ...a
+    };
+    if (a.h === 38 && (a.name === 'IKEA BESTÅ · Selsviken Hochglanzweiß' || a.product?.endsWith('-s59330715/'))) copy.h = catalog[besta][4];
+    if (a.name === 'IKEA BESTÅ · Selsviken Hochglanzweiß') copy.name = catalog[besta][0];
+    if (a.color.toLowerCase() === '#ded0ba') copy.color = catalog[besta][5];
+    if (a.product === 'https://www.ikea.com/de/de/p/besta-tv-bank-mit-tueren-eicheneff-wlas-selsviken-hochglanz-weiss-s59330715/') copy.product = models[besta].product;
+    return copy;
+}
 function validItems(items) {
     return Array.isArray(items) && items.length <= maxItems && items.every((a)=>a && Number.isInteger(a.k) && catalog[a.k] && typeof a.name === 'string' && a.name.length <= 60 && (a.lit === undefined || typeof a.lit === 'boolean') && (a.mount === undefined || Number.isFinite(a.mount) && a.mount >= 0 && a.mount <= H) && (a.trayOpen === undefined || typeof a.trayOpen === 'boolean') && typeof a.off === 'boolean' && typeof a.color === 'string' && (a.seed === undefined || typeof a.seed === 'string' && a.seed.length <= 80) && /^#[a-f0-9]{6}$/i.test(a.color) && [
             0,
@@ -5179,26 +5190,25 @@ function furniture(out, a, index, lift = 0) {
             break;
         case 'besta':
             {
-                const front = 0xf9f9f6;
-                b(0, .057, 0, .957, .114, .83, tint(color, .73), 'oak');
-                b(0, .505, -.024, 1, .91, .952, color, 'oak');
-                b(0, .534, .453, .995, .894, .012, 0x625e55);
-                b(0, .98, .023, 1, .04, .858, color, 'oak');
+                const front = 0xf9f9f6, cap = 2.2 / 40.2, top = 1 - cap / 2;
+                b(0, .057, 0, .957, .114, .83, tint(front, .79));
+                b(0, .4975, -.024, .968, .895, .952, front, 'enamel');
+                b(0, .51, .453, .995, .86, .012, 0x625e55);
+                b(0, top, .047, 1, cap, .906, color, 'oak');
                 for (const sign of [
                     -1,
                     1
                 ]){
-                    b(sign * .272, .98, -.453, .456, .04, .094, color, 'oak');
-                    b(sign * .492, .485, -.022, .016, .929, .952, tint(color, .94), 'oak');
+                    b(sign * .272, top, -.453, .456, cap, .094, color, 'oak');
+                    b(sign * .492, .4975, -.024, .016, .895, .952, front, 'enamel');
                 }
-                b(0, .963, -.453, .088, .005, .094, 0x665c52);
+                b(0, .948, -.453, .088, .005, .094, 0x665c52);
                 for (const side of [
                     -1,
                     0,
                     1
                 ]){
-                    b(side / 3, .521, .477, .331, .935, .046, front, 'splash');
-                    b(side / 3, .984, .479, .33, .007, .042, 0xeeeae6);
+                    b(side / 3, .494, .477, .331, .893, .046, front, 'enamel');
                     for (const end of [
                         -1,
                         1
@@ -5837,10 +5847,10 @@ function symbol(a,i){
     break
    }
    case 'besta':
-    patch(0,0,1,.95,tone,1)
+    patch(0,0,1,1,tone,1)
     for(let i=1;i<7;i++)patch(.035,.124*i,.93,.01,'#986d4633',0)
     patch(.456,0,.088,.13,'#685c4d',1)
-    for(let j=0;j<3;j++)patch(.002+j/3,.95,.329,.05,'#fff',0)
+    for(let j=0;j<3;j++)patch(.002+j/3,.98,.329,.02,'#f9f9f6',0)
     break
    case 'print':
     patch(0,-2,1,5,'transparent',0)
@@ -7046,7 +7056,7 @@ function draft(q){
   const matches=exampleMatcher()
   items=items.filter((a,i)=>!a.off||!matches(a,i)).map(withoutShopPrice)
  }
- return snapshot(items,light)
+ return snapshot(items.map(updateBestaFinish),light)
 }
 function snapshot(items,light){
  return {planId,orientationVersion:1,examplesArchived:true,inventoryVersion:1,items,light}

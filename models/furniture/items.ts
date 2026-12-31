@@ -44,20 +44,19 @@ function furniture(out:Shape[],a:Furn,index:number,lift=0){
   case 'portable':tableLight(out,a,index,lift,color);break
   case 'print':moodsPrint(out,a,index,color);break
   case 'besta':{
-   const front=0xf9f9f6
-   // White-stained oak shell, inset plinth, cable slot and three flush fronts.
-   b(0,.057,0,.957,.114,.83,tint(color,.73),'oak')
-   b(0,.505,-.024,1,.91,.952,color,'oak')
-   b(0,.534,.453,.995,.894,.012,0x625e55)
-   b(0,.98,.023,1,.04,.858,color,'oak')
+   const front=0xf9f9f6,cap=2.2/40.2,top=1-cap/2
+   // White shell with natural oak top, inset plinth, cable slot and three flush fronts.
+   b(0,.057,0,.957,.114,.83,tint(front,.79))
+   b(0,.4975,-.024,.968,.895,.952,front,'enamel')
+   b(0,.51,.453,.995,.86,.012,0x625e55)
+   b(0,top,.047,1,cap,.906,color,'oak')
    for(const sign of [-1,1]){
-    b(sign*.272,.98,-.453,.456,.04,.094,color,'oak')
-    b(sign*.492,.485,-.022,.016,.929,.952,tint(color,.94),'oak')
+    b(sign*.272,top,-.453,.456,cap,.094,color,'oak')
+    b(sign*.492,.4975,-.024,.016,.895,.952,front,'enamel')
    }
-   b(0,.963,-.453,.088,.005,.094,0x665c52)
+   b(0,.948,-.453,.088,.005,.094,0x665c52)
    for(const side of [-1,0,1]){
-    b(side/3,.521,.477,.331,.935,.046,front,'splash')
-    b(side/3,.984,.479,.33,.007,.042,0xeeeae6)
+    b(side/3,.494,.477,.331,.893,.046,front,'enamel')
     for(const end of [-1,1])b(side/3+end*.141,.023,0,.03,.046,.68,0x4b4945)
    }
    break

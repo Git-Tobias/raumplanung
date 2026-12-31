@@ -280,12 +280,26 @@ const fresh=draft(beforeFive),again=draft(fresh)
 assert.deepEqual(again,fresh)
 assert.deepEqual(fresh.items,items)
 const bench=items.find(a=>a.k===besta),art=items.find(a=>a.k===nineMoods)
+assert.equal(bench.color,'#c5935e')
+assert.equal(purchasePrice({...bench,toBuy:true}),185)
+const oldBench={...bench,h:38,color:'#ded0ba',name:'IKEA BESTÅ · Selsviken Hochglanzweiß',product:'https://www.ikea.com/de/de/p/besta-tv-bank-mit-tueren-eicheneff-wlas-selsviken-hochglanz-weiss-s59330715/'}
+assert.deepEqual(draft({...fresh,items:items.map(x=>x===bench?oldBench:x)}).items,items)
+const customBank={...bench,color:'#123456',name:'TV',product:'privat',price:99}
+assert.deepEqual(updateBestaFinish(customBank),customBank)
+for(const r of [0,1,2,3]){
+ const parts=[]
+ furniture(parts,{...bench,r},0)
+ const oak=parts.filter(p=>p.surface.mapKind==='oak')
+ assert.equal(oak.length,3)
+ assert(oak.every(p=>p.y>.38&&Math.abs(p.h-.022)<1e-8&&p.surface.color===0xc5935e))
+ assert.equal(parts.filter(p=>p.surface.color===0xf9f9f6&&p.surface.mapKind==='enamel').length,6)
+}
 assert.equal(bench.z,items[0].z)
 assert.equal(art.mount,112)
 assert(art.product.endsWith('simple=DEQ24MAD48206-210308'))
-assert.deepEqual(items.filter(a=>a.k>=50).map(a=>[a.w,a.d,a.h]),[[180,42,38],[18,18,22],[50,2,70],[30,30,11],[24,24,27]])
+assert.deepEqual(items.filter(a=>a.k>=50).map(a=>[a.w,a.d,a.h]),[[180,42,40.2],[18,18,22],[50,2,70],[30,30,11],[24,24,27]])
 const lights=items.filter(portable)
-assert.deepEqual(lights.map(l=>lightHeight(l,items,[rug])),[55,38,38])
+assert.deepEqual(lights.map(l=>lightHeight(l,items,[rug])),[55,40.2,40.2])
 assert(lights.every(l=>l.lit&&!l.off))
 const added=items.filter(a=>a.k>=50)
 assert(added.every(a=>a.price===undefined))

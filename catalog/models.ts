@@ -59,7 +59,7 @@ const definitions=[
  {id:'kueche-spueler', spec:['Geschirrspüler · Glasoberschrank','kitchen',55,60,231,'#eee3d1'], source:'Fotos'},
  {id:'kueche-spuele', spec:['Spüle · Armatur und Glasoberschrank','kitchen',62,60,231,'#eee3d1'], source:'Fotos'},
  {id:'kueche-fenster', spec:['Fensterzeile · Ecke und Unterschränke','kitchen',185,60,231,'#eee3d1'], source:'Fotos'},
- {id:'ikea-besta-59330715', spec:['IKEA BESTÅ · Selsviken Hochglanzweiß','besta',180,42,38,'#ded0ba'], source:'Produkt', product:'https://www.ikea.com/de/de/p/besta-tv-bank-mit-tueren-eicheneff-wlas-selsviken-hochglanz-weiss-s59330715/', top:'flat', onRug:true},
+ {id:'ikea-besta-59330715', spec:['IKEA BESTÅ · Weiß mit Eichenplatte','besta',180,42,40.2,'#c5935e'], source:'Produkt', product:'https://www.ikea.com/de/de/p/besta-tv-bank-mit-tueren-weiss-lappviken-weiss-s89330691/', top:'flat', onRug:true},
  {id:'setago-jh27', spec:['&Tradition SETAGO JH27 · Cognac, Weiß, Blau','portable',18,18,22,'#ac5934'], source:'Produkt', product:'https://www.breuninger.com/de/marken/andtradition/tischleuchte-setago-jh27/1001659416/p/?variant=7f55fb30d1594cd88fce70692fd79718'},
  {id:'mado-210308', spec:['MADO Nine Moods · 50 × 70 cm','print',50,2,70,'#bd8b59'], source:'Produkt', product:'https://www.westwing.de/poster-nine-moods-163013.html?simple=DEQ24MAD48206-210308'},
  {id:'ikea-varmblixt-80499199', spec:['IKEA VARMBLIXT · Glas Orange','portable',30,30,11,'#eb792b'], source:'Produkt', product:'https://www.ikea.com/de/de/p/varmblixt-tisch-wandleuchte-led-orange-glas-rund-80499199/'},
