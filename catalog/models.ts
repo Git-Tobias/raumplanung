@@ -1,4 +1,4 @@
-type ModelKind='besta'|'portable'|'print'|'kitchen'|'ande'|'melva'|'trayTable'|'sofa'|'pad'|'table'|'tv'|'cab'|'shelf'|'chair'|'bed'|'sink'|'wc'|'shower'|'tub'|'washer'|'fridge'|'hob'|'rug'|'plant'|'lamp'|'patioTable'|'patioChair'
+type ModelKind='melvaStool'|'besta'|'portable'|'print'|'kitchen'|'ande'|'melva'|'trayTable'|'sofa'|'pad'|'table'|'tv'|'cab'|'shelf'|'chair'|'bed'|'sink'|'wc'|'shower'|'tub'|'washer'|'fridge'|'hob'|'rug'|'plant'|'lamp'|'patioTable'|'patioChair'
 type Spec=[name:string,kind:ModelKind,width:number,depth:number,height:number,color:string]
 const maxItems=500
 
@@ -64,6 +64,7 @@ const definitions=[
  {id:'mado-210308', spec:['MADO Nine Moods · 50 × 70 cm','print',50,2,70,'#bd8b59'], source:'Produkt', product:'https://www.westwing.de/poster-nine-moods-163013.html?simple=DEQ24MAD48206-210308'},
  {id:'ikea-varmblixt-80499199', spec:['IKEA VARMBLIXT · Glas Orange','portable',30,30,11,'#eb792b'], source:'Produkt', product:'https://www.ikea.com/de/de/p/varmblixt-tisch-wandleuchte-led-orange-glas-rund-80499199/'},
  {id:'zara-6152047712', spec:['Zara Home · Steingut und Leinen · Off-White','portable',24,24,27,'#e5daca'], source:'Produkt', product:'https://www.zarahome.com/de/kleine-steinguttischlampe-l46152047'},
+ {id:'westwing-melva-203072', spec:['Westwing Melva · XL-Hocker · Webstoff Off-White','melvaStool',116,72,45,'#eee6d9'], source:'Produkt', product:'https://www.westwing.de/xl-hocker-melva-158008.html?simple=DEQ23WES46090-203072', onRug:true},
 ] as const satisfies readonly ModelDefinition[]
 type ModelId=typeof definitions[number]['id']
 const models:readonly ModelDefinition[]=definitions
@@ -82,6 +83,7 @@ const bodensee=slot('kibek-2127760017')
 // the pin (listing headline rounds to 61 cm). Checked on 30.12.2026.
 const homary=slot('homary-12774'),homaryId='living-homary-12774'
 // Westwing Collection DEQ23WES84556-200415, Webstoff Off White, 31.12.2026.
+const melvaStool=slot('westwing-melva-203072')
 const melva=slot('westwing-melva-200415'),melvaId='living-westwing-200415'
 // noo.ma FUR1087, 31.12.2026. Drawing 400 × 408 × 570 mm, FAQ Ø25 mm.
 const ande=slot('nooma-ande-fur1087'),andeId='living-nooma-fur1087'

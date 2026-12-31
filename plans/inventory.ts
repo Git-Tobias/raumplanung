@@ -57,3 +57,6 @@ additions.push(
  {id:'living-mado-210308',k:slot('mado-210308'),x:497.1,z:335,r:1},
  {id:'living-varmblixt-80499199',k:slot('ikea-varmblixt-80499199'),x:479,z:384.8,r:1},
  {id:'living-zara-6152047712',k:slot('zara-6152047712'),x:479,z:285.2,r:1})
+
+// Window end, 2 cm gap to the sofa. Clear of the open Homary tray.
+additions.push({id:'living-westwing-203072',k:melvaStool,x:301.715,z:266.11,r:0})

@@ -1703,6 +1703,20 @@ const definitions = [
         ],
         source: 'Produkt',
         product: 'https://www.zarahome.com/de/kleine-steinguttischlampe-l46152047'
+    },
+    {
+        id: 'westwing-melva-203072',
+        spec: [
+            'Westwing Melva · XL-Hocker · Webstoff Off-White',
+            'melvaStool',
+            116,
+            72,
+            45,
+            '#eee6d9'
+        ],
+        source: 'Produkt',
+        product: 'https://www.westwing.de/xl-hocker-melva-158008.html?simple=DEQ23WES46090-203072',
+        onRug: true
     }
 ];
 const models = definitions;
@@ -1718,6 +1732,7 @@ function slot(id) {
 }
 const bodensee = slot('kibek-2127760017');
 const homary = slot('homary-12774'), homaryId = 'living-homary-12774';
+const melvaStool = slot('westwing-melva-203072');
 const melva = slot('westwing-melva-200415'), melvaId = 'living-westwing-200415';
 const ande = slot('nooma-ande-fur1087'), andeId = 'living-nooma-fur1087';
 const besta = slot('ikea-besta-59330715'), setago = slot('setago-jh27'), nineMoods = slot('mado-210308'), varmblixt = slot('ikea-varmblixt-80499199'), stoneware = slot('zara-6152047712');
@@ -1750,6 +1765,10 @@ function makeItem(k, x, z) {
 }
 
 const shopQuotes = {
+    'westwing-melva-203072': {
+        eur: 699,
+        source: 'Westwing 31.12.2026 · DEQ23WES46090-203072'
+    },
     'kibek-2127760017': {
         eur: 899,
         source: 'Shoppreis vom 30.12.2026'
@@ -2582,6 +2601,7 @@ zones[0].interior = {
 const suggestions = [
     [
         slot('westwing-melva-200415'),
+        slot('westwing-melva-203072'),
         slot('nooma-ande-fur1087'),
         slot('ikea-besta-59330715'),
         slot('setago-jh27'),
@@ -3019,6 +3039,13 @@ additions.push({
     z: 285.2,
     r: 1
 });
+additions.push({
+    id: 'living-westwing-203072',
+    k: melvaStool,
+    x: 301.715,
+    z: 266.11,
+    r: 0
+});
 
 const leftEdge = Math.min(...walls.map((p)=>p[0])), topEdge = Math.min(...walls.map((p)=>p[1]));
 const rightEdge = Math.max(...walls.map((p)=>p[0] + p[2])), bottomEdge = Math.max(...walls.map((p)=>p[1] + p[3]));
@@ -3424,6 +3451,10 @@ function seedFurniture(items, archive = false) {
             r,
             seed: id
         };
+        if (k === melvaStool) {
+            const area = footprint(next);
+            next.off = !items.some((a)=>!a.off && a.k === melva && whichRoom(a) === 0) || !withinPlan(area) || placementBarriers.concat(doorAreas).some((p)=>overlap(area, p)) || items.some((a)=>!a.off && !isRug(a) && !separated(next, a) && furnitureAreas(a).some((p)=>overlap(area, p)));
+        }
         if ([
             besta,
             setago,
@@ -5221,6 +5252,22 @@ function furniture(out, a, index, lift = 0) {
         case 'kitchen':
             photoKitchen(out, a, index);
             break;
+        case 'melvaStool':
+            {
+                b(0, 24.5 / 45, 0, 1, 41 / 45, 1, color, 'weave', 11);
+                b(0, 3.8 / 45, 0, 108 / 116, 1.2 / 45, 64 / 72, 0x423e37);
+                for (const x of [
+                    -52,
+                    52
+                ])for (const z of [
+                    -30,
+                    30
+                ]){
+                    b(x / 116, 2.15 / 45, z / 72, 5 / 116, 3.7 / 45, 5 / 72, 0x292724, undefined, 6);
+                    b(x / 116, .15 / 45, z / 72, 4.5 / 116, .3 / 45, 4.5 / 72, 0x49443e, undefined, 6);
+                }
+                break;
+            }
         case 'melva':
             melvaSofa(out, a, index, lift, color);
             break;
@@ -5834,6 +5881,11 @@ function symbol(a,i){
    cushion(0,0,1,1,dark,k==='table'?3:radius)
   }else patch(0,0,1,1,'transparent')
   switch(k){
+   case 'melvaStool':
+    cushion(0,0,1,1,tone,5)
+    patch(.016,.026,.968,.948,'none',5,'stroke="#78624d50" stroke-width=".6"')
+    patch(.07,.048,.86,.018,'#fff9',1)
+    break
    case 'melva':{
     // Two joined modules, 29 cm arms set back from the full-width front.
     const arm=29/238,back=29/101,depth=84/101

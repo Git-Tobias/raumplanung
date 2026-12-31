@@ -33,7 +33,7 @@ zones[0].interior={
  radiators:[[245,171,168,8.5],[176,654,10,162]],
  beam:[198,544,300,14],backPanel:[661,682,1,232],kitchenOpening:[498,752,9,105]
 }
-const suggestions=[[slot('westwing-melva-200415'),slot('nooma-ande-fur1087'),slot('ikea-besta-59330715'),slot('setago-jh27'),slot('mado-210308'),slot('ikea-varmblixt-80499199'),slot('zara-6152047712'),slot('sofa'),slot('ottomane'),slot('sessel'),slot('homary-12774'),slot('kibek-2127760017'),slot('couchtisch'),slot('tv-board'),slot('sideboard'),slot('regal'),slot('esstisch'),slot('stuhl')],
+const suggestions=[[slot('westwing-melva-200415'),slot('westwing-melva-203072'),slot('nooma-ande-fur1087'),slot('ikea-besta-59330715'),slot('setago-jh27'),slot('mado-210308'),slot('ikea-varmblixt-80499199'),slot('zara-6152047712'),slot('sofa'),slot('ottomane'),slot('sessel'),slot('homary-12774'),slot('kibek-2127760017'),slot('couchtisch'),slot('tv-board'),slot('sideboard'),slot('regal'),slot('esstisch'),slot('stuhl')],
  [slot('regal'),slot('sitzbank'),slot('teppich'),slot('stehlampe'),slot('hocker'),slot('pflanze')],
  [slot('garderobe'),slot('schuhschrank'),slot('sitzbank'),slot('kommode')],
  [slot('waschtisch'),slot('badschrank'),slot('wc'),slot('waschmaschine')],

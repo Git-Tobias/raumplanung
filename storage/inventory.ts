@@ -42,6 +42,12 @@ function seedFurniture(items:Furn[],archive=false){
  const ids=new Set(items.map(a=>a.seed))
  for(const {id,k,x,z,r} of additions)if(!ids.has(id)&&items.length<maxItems){
   const next:Furn={...makeItem(k,x,z),r,seed:id}
+  if(k===melvaStool){
+   const area=footprint(next)
+   next.off=!items.some(a=>!a.off&&a.k===melva&&whichRoom(a)===0)||
+    !withinPlan(area)||placementBarriers.concat(doorAreas).some(p=>overlap(area,p))||
+    items.some(a=>!a.off&&!isRug(a)&&!separated(next,a)&&furnitureAreas(a).some(p=>overlap(area,p)))
+  }
   if([besta,setago,nineMoods,varmblixt,stoneware].includes(k)){
    if(archive){items=archiveExamples(items);archive=false}
    if(portable(next)){

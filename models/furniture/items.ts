@@ -62,6 +62,16 @@ function furniture(out:Shape[],a:Furn,index:number,lift=0){
    break
   }
   case 'kitchen':photoKitchen(out,a,index);break
+  case 'melvaStool':{
+   // Same curved upholstered section as the Melva seat, on four inset black glides.
+   b(0,24.5/45,0,1,41/45,1,color,'weave',11)
+   b(0,3.8/45,0,108/116,1.2/45,64/72,0x423e37)
+   for(const x of [-52,52])for(const z of [-30,30]){
+    b(x/116,2.15/45,z/72,5/116,3.7/45,5/72,0x292724,undefined,6)
+    b(x/116,.15/45,z/72,4.5/116,.3/45,4.5/72,0x49443e,undefined,6)
+   }
+   break
+  }
   case 'melva':melvaSofa(out,a,index,lift,color);break
   case 'sofa':{
    feet(.13)

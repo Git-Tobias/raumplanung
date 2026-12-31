@@ -21,6 +21,11 @@ function symbol(a,i){
    cushion(0,0,1,1,dark,k==='table'?3:radius)
   }else patch(0,0,1,1,'transparent')
   switch(k){
+   case 'melvaStool':
+    cushion(0,0,1,1,tone,5)
+    patch(.016,.026,.968,.948,'none',5,'stroke="#78624d50" stroke-width=".6"')
+    patch(.07,.048,.86,.018,'#fff9',1)
+    break
    case 'melva':{
     // Two joined modules, 29 cm arms set back from the full-width front.
     const arm=29/238,back=29/101,depth=84/101

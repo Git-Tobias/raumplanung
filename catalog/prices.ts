@@ -2,6 +2,7 @@
 // catalog/models.ts. Archived quotes from commit 28f493a are not live offers.
 type Quote={eur:number,source:string}
 const shopQuotes:Partial<Record<ModelId,Quote>>={
+ 'westwing-melva-203072':{eur:699,source:'Westwing 31.12.2026 · DEQ23WES46090-203072'},
  'kibek-2127760017':{eur:899,source:'Shoppreis vom 30.12.2026'},
  'homary-12774':{eur:329.99,source:'Früherer Shoppreis'},
  'westwing-melva-200415':{eur:1749,source:'Früherer Shoppreis'},
