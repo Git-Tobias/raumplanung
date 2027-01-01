@@ -335,38 +335,6 @@ def webgl(browser):
     assert not pg.errors,pg.errors
     pg.close()
 
-def court(browser):
-    pg=page_for(browser,390,844)
-    pg.evaluate("location.hash='#sporthalle'")
-    pg.wait_for_selector('#court[open]')
-    for i,expected in enumerate(['40,00','28,00','18,00','13,40','40,00','40,00','40,00']):
-        pg.locator('#ctSports button').nth(i).tap()
-        pg.locator('#ctExamples button').first.tap()
-        assert pg.inner_text('#ctDistance')==expected+' m'
-    pg.locator('#ctSports button').nth(2).tap()
-    def tap(x,y):
-        a,b=pg.evaluate("""([x,y])=>{
-          const p=new DOMPoint(x,y).matrixTransform($('ctMap').getScreenCTM())
-          return [p.x,p.y]
-        }""",[x,y])
-        pg.touchscreen.tap(a,b)
-    tap(-3,-2)
-    tap(3,3)
-    assert pg.inner_text('#ctDistance')=='6,00 m'
-    pg.tap('#ctMode')
-    tap(0,0)
-    tap(3,4)
-    assert abs(float(pg.inner_text('#ctDistance').split()[0].replace(',','.'))-5)<.1
-    pg.tap('#ctLayers')
-    pg.locator('#ctSports button').first.tap()
-    assert pg.inner_text('#ctSize')=='2 Spielfelder'
-    pg.tap('#ctPlus')
-    assert pg.evaluate("$('ctMap').viewBox.baseVal.width<40")
-    pg.tap('#ctClose')
-    pg.wait_for_selector('#court',state='hidden')
-    assert not pg.errors,pg.errors
-    pg.close()
-
 if __name__=='__main__':
     file=ROOT/'tests'/'views.json'
     record='--record' in sys.argv
@@ -377,7 +345,6 @@ if __name__=='__main__':
         for size in [(320,568),(360,740),(375,812),(390,844),(568,320),(844,390)]:
             mobile(browser,*size)
         print('Mobile layouts OK',flush=True)
-        court(browser)
         standard(browser)
         prices(browser)
         interaction(browser)

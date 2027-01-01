@@ -84,38 +84,9 @@
 <div class=row><button id=export>Exportieren</button><button id=import>Entwurf laden</button></div><input hidden type=file id=file accept=".json">
 </details>
  <details><summary>Zum Grundriss</summary><p id=description></p><p id=notePlan></p></details>
- <button id=openCourt aria-haspopup=dialog>Sporthalle · Abstände messen</button>
  <button hidden id=clearRoom class=danger>Raum leerräumen</button>
 </aside>
 </main>
-<dialog id=court aria-labelledby=courtTitle>
- <div class=ctHead><h2 id=courtTitle>Sporthalle</h2><span id=ctSize></span><button id=ctClose aria-label="Sporthalle schließen">×</button></div>
- <div id=ctSports></div>
- <div class=ctTools>
-  <button id=ctLayers aria-pressed=false>Überlagern</button>
-  <button id=ctMode aria-pressed=true>Linienfang</button>
-  <button id=ctMinus aria-label="Verkleinern">−</button><button id=ctFit>Gesamt</button><button id=ctPlus aria-label="Vergrößern">+</button>
- </div>
- <svg id=ctMap xmlns="http://www.w3.org/2000/svg" aria-label="Spielfeld zum Messen">
-  <defs>
-   <pattern id=ctWood width="6" height="1" patternUnits="userSpaceOnUse">
-    <rect width="6" height="1" fill="#f3d9b4"/>
-    <path d="M0 0H6V.25H0M1 .5H5V.75H1" fill="#eed0a6"/>
-    <path d="M0 0H6M0 .25H6M0 .5H6M0 .75H6M1 0V.25M4 .25V.5M2 .5V.75M5 .75V1" stroke="#99683d" opacity=".19" stroke-width=".017"/>
-   </pattern>
-  </defs>
-  <rect x="-22.5" y="-13.5" width="45" height="27" fill="url(#ctWood)"/>
-  <g id=ctLines fill="none" stroke-linecap="round"></g>
-  <g id=ctMeasure></g>
- </svg>
- <div class=ctRead aria-live=polite><strong id=ctDistance></strong><div id=ctInfo></div><button id=ctReset>Neu messen</button></div>
- <div id=ctExamples></div>
- <p id=ctNote></p>
- <details><summary>Wie wird gemessen?</summary>
-  <p>Tippe zwei Linien an. Bei parallelen Geraden mit gemeinsamem Abschnitt gilt der senkrechte Abstand. Bei Bögen und anderen Linien zählen die angetippten Punkte. Ohne Linienfang misst du frei. Ziehen verschiebt den Ausschnitt, zwei Finger oder das Mausrad zoomen.</p>
-  <p>Modell einer 45 × 27 m großen Halle mit mittig angeordneten Feldern. Nennmaße in Metern, Striche zur Lesbarkeit verstärkt. Die Farben, die Lage der Felder zueinander und die Ausstattung deiner Halle können abweichen. Bei Überlagerungen für eine eindeutige Auswahl eine Sportart einzeln anzeigen.</p>
- </details>
-</dialog>
 <dialog id=priceList aria-labelledby=priceTitle>
  <div class=priceHead><h2 id=priceTitle>Preisliste</h2><button id=closePrices aria-label="Preisliste schließen" autofocus>×</button></div>
  <div class=priceBody>
