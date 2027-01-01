@@ -54,3 +54,9 @@ Im Sportzimmer kannst du den RowErg direkt im Plan aufbauen oder zerlegen. Bei a
 ## Entwicklung
 
 [Architektur](docs/architektur.md) · [Gestaltung](docs/design.md) · [Modelle ergänzen](docs/modellierung.md) · [Entscheidungen](docs/entscheidungen.md) · [Fehlerlog](docs/fehlerlog.md) · [Prüfung](docs/pruefung.md)
+
+## Sporthalle
+
+[Interaktive Sporthalle öffnen](https://git-tobias.github.io/raumplanung/#sporthalle) oder unter Details „Sporthalle · Abstände messen“ wählen. Zwei Linien antippen, für freie Messpunkte den Linienfang ausschalten. „Überlagern“ einschalten und weitere Sportarten wählen. Die Messbeispiele beziehen sich auf das zuletzt eingeblendete Feld. Der Dialog ändert keinen Wohnungsentwurf.
+
+Die Grafik zeigt die wichtigsten Spielmarkierungen als Nennmaße, keine Ausführungszeichnung. Maßquellen sind die Spielregeln von [IHF](https://www.ihf.info/sites/default/files/2025-07/09A%20-%20Rules%20of%20the%20Game_Indoor%20Handball_E.pdf), [FIBA](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2024-v10a.pdf), [FIVB](https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf), [Badminton](https://www.bmhs.de/bm/files/Regelposter-Badminton.pdf), [Futsal](https://assets.dfb.de/uploads/000/341/436/original_Futsal_Laws_of_the_Game_2026-2027_EN.pdf) und [FIH](https://www.fih.hockey/static-assets/pdf/04_2026-11-10_fih_rules_of_indoor_hockey_2027_clean.pdf). Hallenfußball nutzt beispielhaft Handballmarkierungen. Die gemeinsame Mittellage, 45 × 27 m Hallengröße und Farben sind Annahmen.

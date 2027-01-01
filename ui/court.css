@@ -1,0 +1,33 @@
+#court{width:min(1100px,100vw);max-width:100vw;max-height:100dvh;padding:16px 22px;background:#fcfcf9;overscroll-behavior:contain}
+#court button{margin:0;padding:7px 11px;font-size:13px;border-radius:10px}
+#court h2{margin:0;font-size:23px}
+.ctHead,.ctTools,#ctSports,#ctExamples,.ctRead{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ctHead,#ctSports,.ctTools,.ctRead{margin-bottom:10px}
+#ctSize,#court p,#ctInfo{font-size:14px;color:var(--muted)}
+#ctClose,#ctMinus{margin-left:auto!important}
+#ctClose,#ctMinus,#ctPlus{min-width:44px;font-size:21px!important}
+#ctSports button{flex:auto}
+#ctSports button:before{content:'';width:10px;height:10px;border-radius:50%;background:var(--sport);box-shadow:0 0 0 1px #ffffff90}
+#ctSports button[aria-pressed=true]{background:var(--sport);color:white}
+#ctMap{display:block;width:100%;height:clamp(240px,52dvh,580px);border-radius:14px;background:#e6ece9;touch-action:none;user-select:none;cursor:crosshair}
+.ctRead{background:#e2f2eb;padding:10px 14px;border-radius:12px;margin-top:10px;gap:14px}
+#ctDistance{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#ctInfo{flex:1;min-width:135px;color:#234843}
+#ctExamples button{background:#f1f4f2}
+#court summary{font-size:14px}
+@media(max-width:710px){
+ #court{border-radius:0;padding:10px var(--right) var(--bottom) var(--left)}
+ #court button{font-size:12px;padding:5px 7px;gap:4px}
+ #ctSports,.ctTools,.ctRead,#ctExamples{gap:4px}
+ #ctSports button{flex:1 0 22%}
+ #ctMap{height:clamp(198px,34dvh,370px)}
+ #ctInfo{flex-basis:100%;order:3;font-size:13px}
+ #ctReset{margin-left:auto!important}
+ .ctRead{padding:7px 10px}
+ #ctSize{font-size:12px}
+ #ctExamples button{flex:auto}
+}
+@media(max-width:440px){
+ #ctSports button{white-space:nowrap;flex:1 0 auto;padding-inline:5px}
+ #ctSports button:before{width:7px;height:7px}
+}

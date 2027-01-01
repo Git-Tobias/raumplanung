@@ -12,6 +12,20 @@ const env={localStorage:{getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)},
 return vm.runInNewContext(program+';\n'+test,env)
 }
 async function test(){
+run(`
+for(const [i,[name,color,l,w]] of courtSports.entries()){
+ const marks=courtLines(i)
+ assert(marks.length>=7)
+ for(const m of marks)for(const [x,y] of m.points){
+  assert(Math.abs(x)<=l/2+.16 && Math.abs(y)<=w/2+.16,m.name)
+ }
+ const [a,b]=marks.filter(m=>/^(Torlinie|Grundlinie)/.test(m.name))
+ const [p,q]=courtMeasure(courtNearest([-30,2],a),courtNearest([30,-3],b),a,b)
+ assert.equal(Math.hypot(p[0]-q[0],p[1]-q[1]),l)
+}
+const threePointArc=courtLines(1).find(m=>m.name.startsWith('Dreierbogen'))
+assert(Math.abs(courtNearest([-12,0],threePointArc)[0]+5.675)<.001)
+`)
 const legacyIds=JSON.parse(fs.readFileSync('tests/catalog.json','utf8'))
 run(`
 const prior=${JSON.stringify(legacyIds)}

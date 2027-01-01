@@ -15,6 +15,7 @@ Die Seite wird als eine HTML-Datei ausgeliefert. Der Build fügt die Quellen in 
 | Grundriss, WebGL, Canvas | `rendering/architecture.js`, `symbols.js`, `view.js`, `canvas.js` |
 | Plan- und Kameragesten | `interaction/plan.js`, `interaction/camera.js` |
 | Shoppreise, Kaufstatus, Summen und Preisliste | `catalog/prices.ts`, `ui/prices.js`, `ui/prices.css` |
+| Sporthalle als Messhilfe ohne Zugriff auf Entwürfe | `geometry/court.ts`, `ui/court.js`, `ui/court.css` |
 | Bedienleiste, Tastaturbefehle und Layout | `ui/controls.js`, `ui/theme.css`, `planner.html` |
 | Zustand, Bearbeitung, Anzeige und Raumwerkzeuge | `wohnung.js`, `tools.js` |
 | Speichern, Migration, Varianten und Teilen | `storage/`, `sync.js` |
